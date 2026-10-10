@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 1,
+	"id": "dungeonmanager",
+	"version": "${version}",
+	"name": "dungeonManager",
+	"description": "Dungeon Manager Mod",
+	"authors": [
+		"Gosksus"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/dungeonmanager/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"gabriel.dgm.DungeonManager"
+		],
+		"client": [
+			"gabriel.dgm.client.DungeonManagerClient"
+		],
+		"fabric-datagen": [
+			"gabriel.dgm.client.DungeonManagerDataGenerator"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.18.3",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"fabric-api": "*"
+	}
+}

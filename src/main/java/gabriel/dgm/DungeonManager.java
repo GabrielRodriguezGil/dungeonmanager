@@ -1,0 +1,454 @@
+package gabriel.dgm;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.mojang.brigadier.CommandDispatcher;
+
+import gabriel.dgm.command.DungeonCommand;
+import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.DungeonSelection;
+import gabriel.dgm.model.SpawnDefinition;
+import gabriel.dgm.network.DungeonNetworking;
+import gabriel.dgm.storage.DungeonStorage;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.command.CommandRegistryAccess;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.util.WorldSavePath;
+
+public class DungeonManager implements ModInitializer {
+	public static final String MOD_ID = "dungeonmanager";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	private static DungeonManager INSTANCE;
+	private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
+
+	private final Map<String, DungeonDefinition> dungeons = new LinkedHashMap<>();
+	private final Map<UUID, DungeonSelection> playerSelections = new LinkedHashMap<>();
+	private MinecraftServer server;
+	private Path savePath;
+	private boolean storageDirty;
+
+	public DungeonManager() {
+		INSTANCE = this;
+	}
+
+	@Override
+	public void onInitialize() {
+		CommandRegistrationCallback.EVENT.register(this::registerCommands);
+		ServerLifecycleEvents.SERVER_STARTED.register(this::onServerStarted);
+		ServerLifecycleEvents.SERVER_STOPPING.register(this::onServerStopping);
+		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> {
+			if (storageDirty) {
+				save();
+			}
+		});
+		ServerTickEvents.END_SERVER_TICK.register(this::onServerTick);
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+			if (untrackLivingEntity(entity)) {
+				storageDirty = true;
+			}
+		});
+		ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> {
+			if (transferLivingEntity(previous, converted)) {
+				storageDirty = true;
+			}
+		});
+		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+			if (trackLoadedEntity(entity)) {
+				storageDirty = true;
+			}
+		});
+		ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+			if (entity instanceof LivingEntity livingEntity && livingEntity.isDead()
+					&& untrackLivingEntity(livingEntity)) {
+				storageDirty = true;
+			}
+		});
+		DungeonNetworking.registerServerReceivers();
+		LOGGER.info("Dungeon Manager initialized.");
+	}
+
+	private void registerCommands(CommandDispatcher<ServerCommandSource> dispatcher, CommandRegistryAccess registryAccess, CommandManager.RegistrationEnvironment environment) {
+		DungeonCommand.register(dispatcher, registryAccess);
+	}
+
+	private void onServerStarted(MinecraftServer server) {
+		this.server = server;
+		this.savePath = server.getSavePath(WorldSavePath.ROOT).resolve("dungeon_manager.json");
+		load();
+		LOGGER.info("Loaded {} dungeon definitions from {}.", dungeons.size(), savePath);
+	}
+
+	private void onServerStopping(MinecraftServer server) {
+		save();
+	}
+
+	public static DungeonManager getInstance() {
+		return INSTANCE;
+	}
+
+	public void setSelection(UUID playerId, DungeonSelection selection) {
+		if (selection == null) {
+			playerSelections.remove(playerId);
+			return;
+		}
+		playerSelections.put(playerId, selection);
+	}
+
+	public DungeonSelection getSelection(UUID playerId) {
+		return playerSelections.get(playerId);
+	}
+
+	public void handleGuiAction(net.minecraft.server.network.ServerPlayerEntity player, String action,
+			String dungeonName, String value1, String value2, String value3, double x, double y, double z,
+			int interval, int batchSize) {
+		if (!player.getCommandSource().hasPermissionLevel(2)) {
+			DungeonNetworking.sendState(player, "You need operator permission to manage dungeons.");
+			return;
+		}
+
+		String response;
+		try {
+			switch (action) {
+				case "refresh":
+					response = "Dungeon data refreshed.";
+					break;
+				case "pos1":
+				case "pos2":
+				case "pos1_coords":
+				case "pos2_coords":
+					DungeonSelection previous = getSelection(player.getUuid());
+					RegistryKey<World> dimension = player.getWorld().getRegistryKey();
+					boolean explicitCoordinates = action.endsWith("_coords");
+					if (explicitCoordinates && (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+							|| Math.abs(x) > 30_000_000D || Math.abs(z) > 30_000_000D || y < -2048D || y > 2048D)) {
+						response = "Selection coordinates are outside the allowed range.";
+						break;
+					}
+					BlockPos position = explicitCoordinates ? BlockPos.ofFloored(x, y, z) : player.getBlockPos();
+					BlockPos first = previous != null && previous.getDimension().equals(dimension) ? previous.getFirst() : null;
+					BlockPos second = previous != null && previous.getDimension().equals(dimension) ? previous.getSecond() : null;
+					if (action.startsWith("pos1")) {
+						first = position;
+					} else {
+						second = position;
+					}
+					setSelection(player.getUuid(), new DungeonSelection(first, second, dimension));
+					response = action + " set to " + position + ".";
+					break;
+				case "create":
+					if (!SAFE_NAME.matcher(dungeonName).matches()) {
+						response = "Dungeon name must use 1-32 letters, numbers, underscores, or hyphens.";
+						break;
+					}
+					DungeonSelection selection = getSelection(player.getUuid());
+					if (selection == null || !selection.isComplete()) {
+						response = "Set both region corners before creating a dungeon.";
+						break;
+					}
+					if (getDungeon(dungeonName).isPresent()) {
+						response = "A dungeon with that name already exists.";
+						break;
+					}
+					if (!selection.getDimension().equals(player.getWorld().getRegistryKey())) {
+						response = "The selection belongs to a different dimension.";
+						break;
+					}
+					DungeonDefinition newDungeon = new DungeonDefinition(
+						dungeonName, selection.getDimension().getValue().toString(),
+						selection.getFirst(), selection.getSecond());
+					addDungeon(newDungeon);
+					response = "Dungeon '" + dungeonName + "' created.";
+					break;
+				case "delete":
+					response = removeDungeon(dungeonName)
+						? "Dungeon '" + dungeonName + "' deleted."
+						: "Dungeon '" + dungeonName + "' was not found.";
+					break;
+				case "add_spawn":
+				case "update_spawn":
+					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize);
+					break;
+				case "toggle_spawn":
+					response = toggleGuiSpawn(dungeonName, value1);
+					break;
+				case "remove_spawn":
+					response = removeGuiSpawn(dungeonName, value1);
+					break;
+				default:
+					response = "Unknown GUI action.";
+					break;
+			}
+		} catch (RuntimeException exception) {
+			LOGGER.warn("Rejected invalid dungeon GUI request '{}'.", action, exception);
+			response = "The request could not be processed. Check the entered values.";
+		}
+		DungeonNetworking.sendState(player, response);
+	}
+
+	private String updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
+			double x, double y, double z, int interval, int batchSize) {
+		if (!SAFE_NAME.matcher(spawnId).matches()) {
+			return "Spawn ID must use 1-32 letters, numbers, underscores, or hyphens.";
+		}
+		if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+				|| x < -30_000_000D || x > 30_000_000D || z < -30_000_000D || z > 30_000_000D
+				|| y < -2048D || y > 2048D) {
+			return "Spawn coordinates are outside the allowed range.";
+		}
+		if (interval < 1 || interval > 72_000 || batchSize < 1 || batchSize > 64) {
+			return "Interval must be 1-72000 ticks and amount must be 1-64.";
+		}
+		Identifier entityIdentifier = Identifier.tryParse(entityId);
+		if (entityIdentifier == null || !Registries.ENTITY_TYPE.containsId(entityIdentifier)
+				|| !Registries.ENTITY_TYPE.get(entityIdentifier).isSummonable()) {
+			return "Entity type is not a valid summonable registered entity.";
+		}
+
+		Optional<DungeonDefinition> selectedDungeon = getDungeon(dungeonName);
+		if (selectedDungeon.isEmpty()) {
+			return "Dungeon '" + dungeonName + "' does not exist.";
+		}
+		DungeonDefinition dungeon = selectedDungeon.get();
+		BlockPos spawnPos = BlockPos.ofFloored(x, y, z);
+		if (!dungeon.contains(spawnPos)) {
+			return "Spawn position must be inside the dungeon bounds.";
+		}
+
+		Optional<SpawnDefinition> existing = action.equals("update_spawn")
+			? dungeon.getSpawn(previousSpawnId)
+			: Optional.empty();
+		Optional<SpawnDefinition> conflicting = dungeon.getSpawn(spawnId);
+		if (action.equals("add_spawn") && conflicting.isPresent()) {
+			return "That spawn ID already exists.";
+		}
+		if (action.equals("update_spawn") && existing.isEmpty()) {
+			return "The selected spawn no longer exists.";
+		}
+		if (action.equals("update_spawn") && conflicting.isPresent()
+				&& conflicting.get() != existing.orElseThrow()) {
+			return "Another spawn already uses that ID.";
+		}
+
+		SpawnDefinition spawn = existing.orElseGet(SpawnDefinition::new);
+		spawn.setId(spawnId);
+		spawn.setEntityId(entityIdentifier.toString());
+		spawn.setDimension(dungeon.getDimension());
+		spawn.setX(x);
+		spawn.setY(y);
+		spawn.setZ(z);
+		spawn.setIntervalTicks(interval);
+		spawn.setBatchSize(batchSize);
+		if (existing.isEmpty()) {
+			dungeon.addSpawn(spawn);
+		}
+		save();
+		return action.equals("add_spawn") ? "Spawn '" + spawnId + "' added." : "Spawn '" + spawnId + "' updated.";
+	}
+
+	private String toggleGuiSpawn(String dungeonName, String spawnId) {
+		Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
+		if (dungeon.isEmpty()) {
+			return "Dungeon '" + dungeonName + "' does not exist.";
+		}
+		Optional<SpawnDefinition> spawn = dungeon.get().getSpawn(spawnId);
+		if (spawn.isEmpty()) {
+			return "Spawn '" + spawnId + "' does not exist.";
+		}
+		spawn.get().setEnabled(!spawn.get().isEnabled());
+		save();
+		return "Spawn '" + spawnId + "' is now " + (spawn.get().isEnabled() ? "enabled." : "disabled.");
+	}
+
+	private String removeGuiSpawn(String dungeonName, String spawnId) {
+		Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
+		if (dungeon.isEmpty()) {
+			return "Dungeon '" + dungeonName + "' does not exist.";
+		}
+		if (dungeon.get().getSpawn(spawnId).isEmpty()) {
+			return "Spawn '" + spawnId + "' does not exist.";
+		}
+		dungeon.get().removeSpawn(spawnId);
+		save();
+		return "Spawn '" + spawnId + "' removed.";
+	}
+
+	public List<DungeonDefinition> getDungeons() {
+		return Collections.unmodifiableList(new ArrayList<>(dungeons.values()));
+	}
+
+	public Optional<DungeonDefinition> getDungeon(String name) {
+		if (name == null) {
+			return Optional.empty();
+		}
+		String normalized = name.toLowerCase(Locale.ROOT);
+		return Optional.ofNullable(dungeons.get(normalized));
+	}
+
+	public void addDungeon(DungeonDefinition dungeon) {
+		if (dungeon == null || dungeon.getName() == null || dungeon.getName().isBlank()) {
+			return;
+		}
+		dungeons.put(dungeon.getNormalizedName(), dungeon);
+		save();
+	}
+
+	public boolean removeDungeon(String name) {
+		if (name == null) {
+			return false;
+		}
+		boolean removed = dungeons.remove(name.toLowerCase(Locale.ROOT)) != null;
+		if (removed) {
+			save();
+		}
+		return removed;
+	}
+
+	public void save() {
+		if (server == null || savePath == null) {
+			return;
+		}
+		try {
+			DungeonStorage.save(savePath, new ArrayList<>(dungeons.values()));
+			storageDirty = false;
+		} catch (Exception e) {
+			LOGGER.warn("Failed to save dungeons.", e);
+		}
+	}
+
+	public void load() {
+		if (server == null || savePath == null) {
+			return;
+		}
+		dungeons.clear();
+		for (DungeonDefinition dungeon : DungeonStorage.load(savePath)) {
+			if (dungeon != null && dungeon.getName() != null && !dungeon.getName().isBlank()) {
+				dungeons.put(dungeon.getNormalizedName(), dungeon);
+			}
+		}
+	}
+
+	private void onServerTick(MinecraftServer server) {
+		if (server == null) {
+			return;
+		}
+		long tick = server.getTicks();
+		if (storageDirty && tick % 20L == 0L) {
+			save();
+		}
+		for (DungeonDefinition dungeon : dungeons.values()) {
+			String dimension = dungeon.getDimension();
+			Identifier identifier = Identifier.tryParse(dimension);
+			if (identifier == null) {
+				continue;
+			}
+			RegistryKey<World> worldKey = RegistryKey.of(RegistryKeys.WORLD, identifier);
+			World world = server.getWorld(worldKey);
+			if (world == null) {
+				continue;
+			}
+			for (SpawnDefinition spawn : dungeon.getSpawns()) {
+				if (!spawn.isEnabled() || spawn.hasLivingEntities() || spawn.getNextRunTick() > tick) {
+					continue;
+				}
+				Identifier entityId = Identifier.tryParse(spawn.getEntityId());
+				if (entityId == null || !Registries.ENTITY_TYPE.containsId(entityId)) {
+					continue;
+				}
+				EntityType<?> entityType = Registries.ENTITY_TYPE.get(entityId);
+				if (entityType == null || !entityType.isSummonable()) {
+					continue;
+				}
+				BlockPos pos = new BlockPos((int) Math.floor(spawn.getX()), (int) Math.floor(spawn.getY()), (int) Math.floor(spawn.getZ()));
+				if (!dungeon.contains(pos)) {
+					continue;
+				}
+				for (int i = 0; i < spawn.getBatchSize(); i++) {
+					Entity entity = entityType.create(world);
+					if (!(entity instanceof LivingEntity livingEntity)) {
+						continue;
+					}
+					entity.refreshPositionAndAngles(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);
+					entity.addCommandTag(spawn.getTrackingTag());
+					if (world.spawnEntity(entity)) {
+						spawn.trackLivingEntity(livingEntity.getUuid());
+						storageDirty = true;
+					}
+				}
+				spawn.setNextRunTick(tick + spawn.getIntervalTicks());
+			}
+		}
+	}
+
+	private boolean untrackLivingEntity(LivingEntity entity) {
+		boolean changed = false;
+		for (DungeonDefinition dungeon : dungeons.values()) {
+			for (SpawnDefinition spawn : dungeon.getSpawns()) {
+				changed |= spawn.untrackLivingEntity(entity.getUuid());
+				if (entity.getCommandTags().contains(spawn.getTrackingTag())) {
+					entity.getCommandTags().remove(spawn.getTrackingTag());
+					changed = true;
+				}
+			}
+		}
+		return changed;
+	}
+
+	private boolean trackLoadedEntity(Entity entity) {
+		if (!(entity instanceof LivingEntity livingEntity)) {
+			return false;
+		}
+		boolean changed = false;
+		for (DungeonDefinition dungeon : dungeons.values()) {
+			for (SpawnDefinition spawn : dungeon.getSpawns()) {
+				if (livingEntity.getCommandTags().contains(spawn.getTrackingTag())) {
+					changed |= spawn.trackLivingEntity(livingEntity.getUuid());
+				}
+			}
+		}
+		return changed;
+	}
+
+	private boolean transferLivingEntity(LivingEntity previous, LivingEntity converted) {
+		for (DungeonDefinition dungeon : dungeons.values()) {
+			for (SpawnDefinition spawn : dungeon.getSpawns()) {
+				if (spawn.untrackLivingEntity(previous.getUuid())
+						|| previous.getCommandTags().contains(spawn.getTrackingTag())) {
+					previous.getCommandTags().remove(spawn.getTrackingTag());
+					converted.addCommandTag(spawn.getTrackingTag());
+					spawn.trackLivingEntity(converted.getUuid());
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+}
