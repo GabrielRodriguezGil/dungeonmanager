@@ -1,7 +1,10 @@
 package gabriel.dgm.model;
 
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -16,6 +19,7 @@ public class SpawnDefinition {
 	private int batchSize = 1;
 	private boolean enabled = true;
 	private long nextRunTick = 0L;
+	private Map<String, Long> trackedEntities = new LinkedHashMap<>();
 	private Set<UUID> livingEntityIds = new HashSet<>();
 	private String trackingTag = "dungeonmanager.spawn." + UUID.randomUUID();
 
@@ -100,15 +104,61 @@ public class SpawnDefinition {
 	}
 
 	public boolean hasLivingEntities() {
-		return !getLivingEntityIds().isEmpty();
+		return !getTrackedEntities().isEmpty() || !getLivingEntityIds().isEmpty();
 	}
 
-	public boolean trackLivingEntity(UUID entityId) {
-		return getLivingEntityIds().add(entityId);
+	public boolean trackLivingEntity(UUID entityId, int chunkX, int chunkZ) {
+		long chunk = packChunk(chunkX, chunkZ);
+		Long previous = getTrackedEntitiesMap().put(entityId.toString(), chunk);
+		getLivingEntityIds().remove(entityId);
+		return previous == null || previous.longValue() != chunk;
 	}
 
 	public boolean untrackLivingEntity(UUID entityId) {
-		return getLivingEntityIds().remove(entityId);
+		boolean wasTracked = getTrackedEntitiesMap().remove(entityId.toString()) != null;
+		return getLivingEntityIds().remove(entityId) || wasTracked;
+	}
+
+	public Map<UUID, Long> getTrackedEntities() {
+		Map<String, Long> trackedEntities = getTrackedEntitiesMap();
+		Map<UUID, Long> entities = new LinkedHashMap<>();
+		Iterator<Map.Entry<String, Long>> iterator = trackedEntities.entrySet().iterator();
+		while (iterator.hasNext()) {
+			Map.Entry<String, Long> entry = iterator.next();
+			try {
+				entities.put(UUID.fromString(entry.getKey()), entry.getValue());
+			} catch (IllegalArgumentException ignored) {
+				iterator.remove();
+			}
+		}
+		return entities;
+	}
+
+	private Map<String, Long> getTrackedEntitiesMap() {
+		if (trackedEntities == null) {
+			trackedEntities = new LinkedHashMap<>();
+		}
+		return trackedEntities;
+	}
+
+	public boolean forgetTrackedEntity(UUID entityId) {
+		return getTrackedEntitiesMap().remove(entityId.toString()) != null;
+	}
+
+	public void clearLegacyTracking() {
+		getLivingEntityIds().clear();
+	}
+
+	public static long packChunk(int chunkX, int chunkZ) {
+		return ((long) chunkX << 32) | (chunkZ & 0xffffffffL);
+	}
+
+	public static int unpackChunkX(long packed) {
+		return (int) (packed >> 32);
+	}
+
+	public static int unpackChunkZ(long packed) {
+		return (int) packed;
 	}
 
 	public String getTrackingTag() {

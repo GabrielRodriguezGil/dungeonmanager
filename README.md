@@ -9,7 +9,8 @@ A Fabric 1.20.1 server-side dungeon manager focused on compatibility and multipl
 - `/dungeon list`, `/dungeon info <name>`, and `/dungeon delete <name>` to manage saved data.
 - Per-dungeon spawn creation via `/dungeon spawn add <dungeon> <spawnId> <entityId>`.
 - Spawn toggling and listing for active server-side logic.
-- Spawn points wait until all living entities they created have died before starting another spawn cycle. Spawn ownership tags and entity IDs persist with the dungeon data, and loaded entities restore tracking after chunk reloads.
+- Spawn points wait until all living entities they created have died before starting another spawn cycle. Spawn ownership tags and entity IDs persist with the dungeon data, loaded entities restore tracking after chunk reloads, and stale tracking is reconciled against loaded chunks so deaths during world loading do not permanently block a spawn.
+- Spawn retry deadlines are reset when the world loads because server tick counts restart with each server process; this avoids carrying an old absolute tick deadline across a relog.
 - Spawn tracking data is saved while the entities' chunk unloads, so unloading a dungeon does not reset its active spawn state.
 - Data persistence in the world save directory as `dungeon_manager.json`.
 - A server-synced management GUI accessible with the `G` key.

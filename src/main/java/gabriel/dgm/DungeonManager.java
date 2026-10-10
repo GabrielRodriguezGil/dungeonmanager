@@ -42,6 +42,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.WorldSavePath;
 
 public class DungeonManager implements ModInitializer {
@@ -52,6 +53,7 @@ public class DungeonManager implements ModInitializer {
 
 	private final Map<String, DungeonDefinition> dungeons = new LinkedHashMap<>();
 	private final Map<UUID, DungeonSelection> playerSelections = new LinkedHashMap<>();
+	private final List<LoadedChunk> pendingChunkReconciliations = new ArrayList<>();
 	private MinecraftServer server;
 	private Path savePath;
 	private boolean storageDirty;
@@ -70,6 +72,11 @@ public class DungeonManager implements ModInitializer {
 				save();
 			}
 		});
+		ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
+			int chunkX = chunk.getPos().x;
+			int chunkZ = chunk.getPos().z;
+			pendingChunkReconciliations.add(new LoadedChunk(world, chunkX, chunkZ));
+		});
 		ServerTickEvents.END_SERVER_TICK.register(this::onServerTick);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
 			if (untrackLivingEntity(entity)) {
@@ -87,9 +94,14 @@ public class DungeonManager implements ModInitializer {
 			}
 		});
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
-			if (entity instanceof LivingEntity livingEntity && livingEntity.isDead()
-					&& untrackLivingEntity(livingEntity)) {
-				storageDirty = true;
+			if (entity instanceof LivingEntity livingEntity) {
+				if (livingEntity.isDead()) {
+					if (untrackLivingEntity(livingEntity)) {
+						storageDirty = true;
+					}
+				} else if (trackLoadedEntity(livingEntity)) {
+					storageDirty = true;
+				}
 			}
 		});
 		DungeonNetworking.registerServerReceivers();
@@ -108,6 +120,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private void onServerStopping(MinecraftServer server) {
+		refreshTrackedEntityLocations(server);
 		save();
 	}
 
@@ -351,6 +364,10 @@ public class DungeonManager implements ModInitializer {
 		dungeons.clear();
 		for (DungeonDefinition dungeon : DungeonStorage.load(savePath)) {
 			if (dungeon != null && dungeon.getName() != null && !dungeon.getName().isBlank()) {
+				for (SpawnDefinition spawn : dungeon.getSpawns()) {
+					spawn.clearLegacyTracking();
+					spawn.setNextRunTick(0L);
+				}
 				dungeons.put(dungeon.getNormalizedName(), dungeon);
 			}
 		}
@@ -360,6 +377,11 @@ public class DungeonManager implements ModInitializer {
 		if (server == null) {
 			return;
 		}
+		for (LoadedChunk loadedChunk : pendingChunkReconciliations) {
+			reconcileLoadedChunk(loadedChunk.world(), loadedChunk.chunkX(), loadedChunk.chunkZ());
+		}
+		pendingChunkReconciliations.clear();
+
 		long tick = server.getTicks();
 		if (storageDirty && tick % 20L == 0L) {
 			save();
@@ -371,11 +393,12 @@ public class DungeonManager implements ModInitializer {
 				continue;
 			}
 			RegistryKey<World> worldKey = RegistryKey.of(RegistryKeys.WORLD, identifier);
-			World world = server.getWorld(worldKey);
+			ServerWorld world = server.getWorld(worldKey);
 			if (world == null) {
 				continue;
 			}
 			for (SpawnDefinition spawn : dungeon.getSpawns()) {
+				reconcileTrackedEntities(world, spawn);
 				if (!spawn.isEnabled() || spawn.hasLivingEntities() || spawn.getNextRunTick() > tick) {
 					continue;
 				}
@@ -399,13 +422,56 @@ public class DungeonManager implements ModInitializer {
 					entity.refreshPositionAndAngles(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);
 					entity.addCommandTag(spawn.getTrackingTag());
 					if (world.spawnEntity(entity)) {
-						spawn.trackLivingEntity(livingEntity.getUuid());
+						spawn.trackLivingEntity(livingEntity.getUuid(), livingEntity.getBlockPos().getX() >> 4,
+							livingEntity.getBlockPos().getZ() >> 4);
 						storageDirty = true;
 					}
 				}
 				spawn.setNextRunTick(tick + spawn.getIntervalTicks());
 			}
 		}
+	}
+
+	private void reconcileLoadedChunk(ServerWorld world, int chunkX, int chunkZ) {
+		boolean changed = refreshTrackedEntityLocations(world);
+		Identifier dimension = world.getRegistryKey().getValue();
+		for (DungeonDefinition dungeon : dungeons.values()) {
+			if (!dimension.toString().equals(dungeon.getDimension())) {
+				continue;
+			}
+			for (SpawnDefinition spawn : dungeon.getSpawns()) {
+				for (Map.Entry<UUID, Long> entry : spawn.getTrackedEntities().entrySet()) {
+					if (SpawnDefinition.unpackChunkX(entry.getValue()) == chunkX
+							&& SpawnDefinition.unpackChunkZ(entry.getValue()) == chunkZ
+							&& world.getEntity(entry.getKey()) == null) {
+						changed |= spawn.forgetTrackedEntity(entry.getKey());
+					}
+				}
+			}
+		}
+		if (changed) {
+			storageDirty = true;
+			save();
+		}
+	}
+
+	private boolean refreshTrackedEntityLocations(MinecraftServer server) {
+		boolean changed = false;
+		for (ServerWorld world : server.getWorlds()) {
+			changed |= refreshTrackedEntityLocations(world);
+		}
+		return changed;
+	}
+
+	private record LoadedChunk(ServerWorld world, int chunkX, int chunkZ) {
+	}
+
+	private boolean refreshTrackedEntityLocations(ServerWorld world) {
+		boolean changed = false;
+		for (Entity entity : world.iterateEntities()) {
+			changed |= trackLoadedEntity(entity);
+		}
+		return changed;
 	}
 
 	private boolean untrackLivingEntity(LivingEntity entity) {
@@ -430,7 +496,8 @@ public class DungeonManager implements ModInitializer {
 		for (DungeonDefinition dungeon : dungeons.values()) {
 			for (SpawnDefinition spawn : dungeon.getSpawns()) {
 				if (livingEntity.getCommandTags().contains(spawn.getTrackingTag())) {
-					changed |= spawn.trackLivingEntity(livingEntity.getUuid());
+					changed |= spawn.trackLivingEntity(livingEntity.getUuid(),
+						livingEntity.getBlockPos().getX() >> 4, livingEntity.getBlockPos().getZ() >> 4);
 				}
 			}
 		}
@@ -444,11 +511,36 @@ public class DungeonManager implements ModInitializer {
 						|| previous.getCommandTags().contains(spawn.getTrackingTag())) {
 					previous.getCommandTags().remove(spawn.getTrackingTag());
 					converted.addCommandTag(spawn.getTrackingTag());
-					spawn.trackLivingEntity(converted.getUuid());
+					spawn.trackLivingEntity(converted.getUuid(),
+						converted.getBlockPos().getX() >> 4, converted.getBlockPos().getZ() >> 4);
 					return true;
 				}
 			}
 		}
 		return false;
+	}
+
+	private void reconcileTrackedEntities(ServerWorld world, SpawnDefinition spawn) {
+		for (Map.Entry<UUID, Long> entry : spawn.getTrackedEntities().entrySet()) {
+			Entity entity = world.getEntity(entry.getKey());
+			if (entity instanceof LivingEntity livingEntity && livingEntity.isAlive()) {
+				if (spawn.trackLivingEntity(livingEntity.getUuid(),
+						livingEntity.getBlockPos().getX() >> 4, livingEntity.getBlockPos().getZ() >> 4)) {
+					storageDirty = true;
+				}
+				continue;
+			}
+			if (entry.getValue() == null) {
+				spawn.forgetTrackedEntity(entry.getKey());
+				storageDirty = true;
+				continue;
+			}
+			int chunkX = SpawnDefinition.unpackChunkX(entry.getValue());
+			int chunkZ = SpawnDefinition.unpackChunkZ(entry.getValue());
+			if (world.isChunkLoaded(chunkX, chunkZ)) {
+				spawn.forgetTrackedEntity(entry.getKey());
+				storageDirty = true;
+			}
+		}
 	}
 }
