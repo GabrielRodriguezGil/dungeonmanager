@@ -23,9 +23,18 @@ public class ModItems {
             )
     );
 
+    /** Fragment of mana crystal, dropped by the mana crystals of the mines. Crafting material. */
+    public static final Item MANA_SHARD = Registry.register(
+            Registries.ITEM,
+            new Identifier(DungeonManager.MOD_ID, "mana_shard"),
+            new Item(new FabricItemSettings())
+    );
+
     public static void registerModItems() {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
                 .register(entries -> entries.add(SIMPLESWORD));
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS)
+                .register(entries -> entries.add(MANA_SHARD));
     }
 
     private ModItems() {

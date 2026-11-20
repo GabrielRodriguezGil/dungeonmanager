@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "dungeonmanager:block/mana_crystal_large"
+    },
+    "half=upper": {
+      "model": "dungeonmanager:block/mana_crystal_large_top"
+    }
+  }
+}

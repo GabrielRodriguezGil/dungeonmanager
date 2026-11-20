@@ -11,6 +11,7 @@ import java.util.Optional;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import gabriel.dgm.DungeonManager;
+import gabriel.dgm.blocks.DepletableOre;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.MineOre;
@@ -51,6 +52,10 @@ public final class MineManager {
 		if (state.isAir() || state.hasBlockEntity()) {
 			return false;
 		}
+		if (state.getBlock() instanceof DepletableOre ore && !ore.isCapturable(state)) {
+			// Extra part of a multi-block ore (the top of a large mana crystal): the mine tracks its base.
+			return false;
+		}
 		if (state.isIn(ConventionalBlockTags.ORES) || state.isIn(MINE_ORES)) {
 			return true;
 		}
@@ -74,6 +79,10 @@ public final class MineManager {
 	}
 
 	private BlockState fillerFor(MineDefinition mine, BlockState ore) {
+		if (ore.getBlock() instanceof DepletableOre depletable) {
+			// Ores of this mod have their own mined-out look (e.g. a dull mana crystal), above any filler.
+			return depletable.getDepletedState(ore);
+		}
 		if (!mine.getFiller().isEmpty()) {
 			Optional<BlockState> filler = parseState(mine.getFiller());
 			if (filler.isPresent()) {
@@ -104,13 +113,16 @@ public final class MineManager {
 	 * in creative the ore is removed from the mine (that is how admins edit a mine).
 	 * Returns true when the saved data changed.
 	 */
-	public boolean onBlockBroken(ServerWorld world, DungeonDefinition dungeon, BlockPos pos, boolean creative, long now) {
+	public boolean onBlockBroken(ServerWorld world, DungeonDefinition dungeon, BlockPos pos, BlockState broken,
+			boolean creative, long now) {
+		// Breaking any part of a multi-block ore counts as breaking the block the mine tracks.
+		BlockPos orePos = broken.getBlock() instanceof DepletableOre depletable ? depletable.getOrePos(broken, pos) : pos;
 		boolean changed = false;
 		for (MineDefinition mine : dungeon.getMines()) {
-			if (!mine.contains(pos)) {
+			if (!mine.contains(orePos)) {
 				continue;
 			}
-			MineOre ore = mine.getOre(pos);
+			MineOre ore = mine.getOre(orePos);
 			if (ore == null) {
 				continue;
 			}
@@ -185,7 +197,14 @@ public final class MineManager {
 		if (!world.getEntitiesByClass(LivingEntity.class, new Box(pos), LivingEntity::isAlive).isEmpty()) {
 			return false;
 		}
-		world.setBlockState(pos, oreState, Block.NOTIFY_ALL);
+		if (oreState.getBlock() instanceof DepletableOre depletable) {
+			if (!depletable.canRestore(world, pos, oreState)) {
+				return false;
+			}
+			depletable.restore(world, pos, oreState);
+		} else {
+			world.setBlockState(pos, oreState, Block.NOTIFY_ALL);
+		}
 		ore.setDepletedUntil(0L);
 		return true;
 	}

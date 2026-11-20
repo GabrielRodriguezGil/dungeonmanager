@@ -16,7 +16,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 7 | Goblin minero grande (taladro) | ✅ |
 | 8 | Minas regenerables | ✅ |
 | 9 | Goblin chamán (círculos mágicos: erupción y raíces) | ✅ |
-| 10+ | Primera prueba en el servidor, campamentos (cofre), boss del piso 5 | 💬 |
+| 10 | Mena de maná (cristales de maná y mana shards) | ✅ |
+| 11+ | Primera prueba en el servidor, campamentos (cofre), boss del piso 5 | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -411,6 +412,27 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 - [x] El modelo se parece al dibujo, la gema brilla y el bastón se clava justo cuando estalla la erupción.
 - [x] Salen los mensajes de muerte y sus drops.
 - [x] Probado con Combat Roll. Al reiniciar con alguien enraizado, nadie se queda bloqueado.
+
+---
+
+## Fase 10: Mena de maná ✅
+
+**Contexto:** la dungeon es un cúmulo de maná al estilo *DanMachi*, que crece cuanto más se baja (cuevas arriba, ecosistemas internos más abajo). En las minas del piso 1 aflora como cristales de maná que sueltan *mana shards*, material de crafteos futuros (las recetas se verán más adelante).
+
+**Diseño acordado (decisiones del usuario):**
+- **Tres tamaños** de cristal, como la foto de referencia: pequeño y mediano (en cualquier cara, como los brotes de amatista) y grande (aguja de 2 bloques con rocas en la base, solo en el suelo).
+- **Colores:** blanco hielo translúcido con núcleo cian; dan luz (4, 6 y 9).
+- **Drops:** 1–2, 2–3 y 4–6 *mana shards*; Fortuna suma (+0..nivel); Toque de seda **no** da el bloque. Pico de hierro o mejor.
+- **Agotado:** dentro de una mina queda un **cristal apagado propio** del mismo tamaño (no piedra). Interfaz `DepletableOre`, que `MineManager` consulta antes que el relleno; también resuelve el cristal grande de 2 bloques (se captura la mitad de abajo y espera a tener sitio para regenerarse).
+- Los cristales van en la etiqueta `dungeonmanager:mine_ores`, así que se capturan sin rellenar *Extra*.
+
+**Terminado cuando:**
+- [x] Los tres cristales se ven translúcidos y brillan en una cueva oscura; pequeño y mediano en paredes y techo; el grande ocupa 2 bloques.
+- [x] Con pico de piedra no sueltan nada; con hierro, los shards de su tamaño; Fortuna III da más; Toque de seda da shards.
+- [x] Romper la mitad de arriba del grande suelta los shards una sola vez.
+- [x] En una mina se capturan (el grande cuenta como 1), al picarlos queda el cristal apagado correcto y vuelven al intervalo, también tras TNT y tras reiniciar.
+- [x] Con un bloque encima del grande, no se regenera hasta que se quita.
+- [x] Funciona en el servidor dedicado.
 
 ---
 

@@ -124,5 +124,12 @@
   "gui.dungeonmanager.mine.info": "%s menas · %s agotadas · %s×%s×%s",
   "gui.dungeonmanager.mine.hint": "Marca las esquinas y pulsa Añadir: se capturan las menas de la zona.",
   "gui.dungeonmanager.confirm.remove_mine": "Pulsa Eliminar otra vez para confirmar. Las menas agotadas se regeneran antes.",
-  "gui.dungeonmanager.error.mine_numbers": "Las esquinas tienen que ser números enteros y el intervalo, en segundos."
+  "gui.dungeonmanager.error.mine_numbers": "Las esquinas tienen que ser números enteros y el intervalo, en segundos.",
+  "block.dungeonmanager.mana_crystal_small": "Cristal de maná pequeño",
+  "block.dungeonmanager.mana_crystal_medium": "Cristal de maná",
+  "block.dungeonmanager.mana_crystal_large": "Cristal de maná grande",
+  "block.dungeonmanager.depleted_mana_crystal_small": "Cristal de maná pequeño agotado",
+  "block.dungeonmanager.depleted_mana_crystal_medium": "Cristal de maná agotado",
+  "block.dungeonmanager.depleted_mana_crystal_large": "Cristal de maná grande agotado",
+  "item.dungeonmanager.mana_shard": "Fragmento de maná"
 }

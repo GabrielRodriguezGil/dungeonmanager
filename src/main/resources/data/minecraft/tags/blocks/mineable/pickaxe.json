@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "dungeonmanager:mana_crystal_small",
+    "dungeonmanager:mana_crystal_medium",
+    "dungeonmanager:mana_crystal_large",
+    "dungeonmanager:depleted_mana_crystal_small",
+    "dungeonmanager:depleted_mana_crystal_medium",
+    "dungeonmanager:depleted_mana_crystal_large"
+  ]
+}

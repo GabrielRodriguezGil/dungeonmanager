@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.items.ModItems;
 import gabriel.dgm.mines.MineManager;
 import gabriel.dgm.model.MineDefinition;
@@ -121,13 +122,14 @@ public class DungeonManager implements ModInitializer {
 			long now = System.currentTimeMillis();
 			for (DungeonDefinition dungeon : dungeons.values()) {
 				if (dimension.equals(dungeon.getDimension()) && dungeon.contains(pos)
-						&& mineManager.onBlockBroken(serverWorld, dungeon, pos, player.isCreative(), now)) {
+						&& mineManager.onBlockBroken(serverWorld, dungeon, pos, state, player.isCreative(), now)) {
 					storageDirty = true;
 				}
 			}
 		});
 		DungeonNetworking.registerServerReceivers();
 		LOGGER.info("Dungeon Manager initialized.");
+		ModBlocks.register();
 		ModItems.registerModItems();
 		ModEffects.register();
 		ModMobs.register();

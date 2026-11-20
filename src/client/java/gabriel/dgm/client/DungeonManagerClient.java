@@ -11,7 +11,10 @@ import gabriel.dgm.client.mobs.GreatGoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GoblinShamanRenderer;
 import gabriel.dgm.client.mobs.ShamanCircleRenderer;
 import gabriel.dgm.client.mobs.ShamanRootRenderer;
+import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.mobs.ModMobs;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.minecraft.client.render.RenderLayer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -37,6 +40,12 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.GOBLIN_SHAMAN, GoblinShamanRenderer::new);
 		EntityRendererRegistry.register(ModMobs.SHAMAN_CIRCLE, ShamanCircleRenderer::new);
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
+		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
+			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),
+			ModBlocks.DEPLETED_MANA_CRYSTAL_SMALL, ModBlocks.DEPLETED_MANA_CRYSTAL_MEDIUM,
+			ModBlocks.DEPLETED_MANA_CRYSTAL_LARGE);
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,

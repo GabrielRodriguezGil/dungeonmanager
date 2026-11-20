@@ -124,5 +124,12 @@
   "gui.dungeonmanager.mine.info": "%s ores · %s mined out · %s×%s×%s",
   "gui.dungeonmanager.mine.hint": "Set the corners and press Add: the ores in the area are captured.",
   "gui.dungeonmanager.confirm.remove_mine": "Press Remove again to confirm. Mined-out ores are regenerated first.",
-  "gui.dungeonmanager.error.mine_numbers": "Corners must be whole numbers and the interval must be in seconds."
+  "gui.dungeonmanager.error.mine_numbers": "Corners must be whole numbers and the interval must be in seconds.",
+  "block.dungeonmanager.mana_crystal_small": "Small Mana Crystal",
+  "block.dungeonmanager.mana_crystal_medium": "Mana Crystal",
+  "block.dungeonmanager.mana_crystal_large": "Large Mana Crystal",
+  "block.dungeonmanager.depleted_mana_crystal_small": "Depleted Small Mana Crystal",
+  "block.dungeonmanager.depleted_mana_crystal_medium": "Depleted Mana Crystal",
+  "block.dungeonmanager.depleted_mana_crystal_large": "Depleted Large Mana Crystal",
+  "item.dungeonmanager.mana_shard": "Mana Shard"
 }

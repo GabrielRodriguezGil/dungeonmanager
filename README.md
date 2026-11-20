@@ -4,6 +4,10 @@ Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rec
 
 Está pensado para un servidor dedicado multijugador (modpack objetivo: *Prominence II RPG: Hasturian Era 3.9.12*). El servidor es quien manda: guarda los datos, decide cuándo aparece cada mob y valida todo lo que llega desde el cliente.
 
+### La idea de la dungeon
+
+La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto más se baja. Los primeros pisos son cuevas pobladas de goblins; más abajo habrá auténticos ecosistemas internos, con más criaturas y más interacciones piso a piso. El maná aflora en las minas del piso 1 como **cristales de maná**, que los jugadores pican para conseguir *mana shards*.
+
 ---
 
 ## Índice
@@ -12,7 +16,7 @@ Está pensado para un servidor dedicado multijugador (modpack objetivo: *Promine
 2. [Requisitos e instalación](#requisitos-e-instalación)
 3. [Flujo de trabajo rápido](#flujo-de-trabajo-rápido)
 4. [Reglas de los spawns](#reglas-de-los-spawns)
-5. [Minas regenerables](#minas-regenerables)
+5. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
 6. [Abrir la interfaz](#abrir-la-interfaz)
 7. [Interfaz gráfica](#interfaz-gráfica)
 8. [Persistencia de datos](#persistencia-de-datos)
@@ -143,7 +147,7 @@ Al capturar, un bloque cuenta como mena si cumple **cualquiera** de estas condic
 
 1. Tiene la etiqueta `c:ores` (la convención de Fabric que usan la mayoría de mods).
 2. Su ID termina en `_ore` o contiene `_ore_` (por ejemplo `algúnmod:mana_ore`).
-3. Está en la etiqueta `dungeonmanager:mine_ores`. Viene vacía y se puede ampliar con un datapack.
+3. Está en la etiqueta `dungeonmanager:mine_ores`. Trae los [cristales de maná](#cristales-de-maná) del mod y se puede ampliar con un datapack.
 4. Está en el campo **Extra** de esa mina: IDs de bloque separados por comas (por ejemplo `otromod:mana_crystal, otromod:veta`). El servidor comprueba que existan.
 
 Así, una mena nueva que se añada al modpack funciona sin tocar el mod: si no la detectan las reglas 1–3, se escribe en **Extra** y se pulsa **Guardar**. Se guarda el estado completo del bloque (con sus propiedades), así que se restaura tal cual.
@@ -152,6 +156,7 @@ Así, una mena nueva que se añada al modpack funciona sin tocar el mod: si no l
 
 - **Al picar una mena** (en supervivencia o aventura), suelta su **drop vanilla** (con Fortuna y Toque de seda, como siempre) y en su sitio aparece el **relleno**. La mena queda *agotada*.
 - **Relleno**:
+  - Las menas del mod tienen su propio aspecto agotado, que tiene prioridad sobre el relleno: un cristal de maná deja su **cristal apagado** del mismo tamaño.
   - Por defecto (*auto*): `deepslate` para las menas de pizarra profunda, `netherrack` para las del Nether, `end_stone` para las del End y `stone` para el resto.
   - En el campo **Relleno** se puede poner otro bloque para toda la mina (por ejemplo `minecraft:tuff`). No puede ser un bloque con inventario.
 - **Regeneración**: la mena vuelve **en su sitio** cuando se cumple el intervalo de la mina, contado desde que se picó.
@@ -167,6 +172,24 @@ Así, una mena nueva que se añada al modpack funciona sin tocar el mod: si no l
 - **Regenerar**: repone al momento todas las menas agotadas de las zonas cargadas, sin esperar al intervalo.
 - **Eliminar una mina** (o la dungeon entera) repone antes sus menas agotadas, para no dejar la construcción con huecos.
 - El mod **no protege** la mina ni el resto de la dungeon: los jugadores pueden picar el relleno y otros bloques como en cualquier otro sitio.
+
+### Cristales de maná
+
+La mena propia del mod. Son cristales translúcidos de color blanco hielo con un núcleo cian que da luz en las cuevas. Están en la pestaña *Bloques naturales* del creativo y la mina los captura sin rellenar *Extra*.
+
+| Bloque | ID | Forma | Luz | Drop |
+|---|---|---|---|---|
+| Cristal de maná pequeño | `dungeonmanager:mana_crystal_small` | Bajo; en suelo, paredes o techo | 4 | 1–2 *mana shards* |
+| Cristal de maná | `dungeonmanager:mana_crystal_medium` | 1 bloque; en suelo, paredes o techo | 6 | 2–3 |
+| Cristal de maná grande | `dungeonmanager:mana_crystal_large` | Aguja de **2 bloques** con rocas en la base; solo en el suelo | 9 | 4–6 |
+
+- Hace falta un **pico de hierro** o mejor; con otra herramienta no sueltan nada.
+- **Fortuna** suma de 0 a su nivel en shards. **Toque de seda** no da el cristal: suelta shards igual.
+- En el grande, romper cualquiera de las dos mitades rompe el cristal entero y suelta los shards **una vez**. La mina guarda solo la mitad de abajo y, al regenerarlo, espera a que el bloque de encima esté libre.
+- Se rompen si se quita el bloque que los sostiene (como la amatista), y los pistones los destruyen.
+- Dentro de una mina, al picarlos queda su **cristal apagado** (`dungeonmanager:depleted_mana_crystal_small/medium/large`): un muñón gris sin brillo que no suelta nada. Fuera de una mina se rompen como una mena normal y no vuelven.
+- **Mana shard** (`dungeonmanager:mana_shard`, *Fragmento de maná*): material para crafteos futuros. Por ahora no tiene recetas.
+- **Modelos:** son modelos de bloque 3D hechos con cubos (`models/block/*mana_crystal*.json`) que se abren y se editan en **Blockbench** (formato *Java Block/Item*). El cristal grande está entero en el modelo de la mitad de abajo (`mana_crystal_large.json`, hasta y = 32); la de arriba no tiene geometría. Las texturas de las caras (`mana_crystal`, `depleted_mana_crystal` y `mana_rock`) y los iconos del cristal grande y del shard se generan con `doc/tools/generate_mana_crystal_textures.ps1`.
 
 ---
 
@@ -459,7 +482,9 @@ src/main/java/gabriel/dgm/
 ├── mines/MineManager.java           Minas: captura de menas, agotado al picarlas y regeneración
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
-├── items/ModItems.java             Objetos del mod
+├── items/ModItems.java             Objetos del mod (mana shard)
+├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre
+│                                   (aspecto agotado en las minas) y ModBlocks (registro)
 └── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán),
                                     sus IA propias, la flecha de goblin, el círculo y las raíces del chamán,
                                     el efecto Enraizado, ModMobs y ModEffects (registro)
