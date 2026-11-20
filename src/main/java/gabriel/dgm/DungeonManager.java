@@ -241,8 +241,8 @@ public class DungeonManager implements ModInitializer {
 				|| y < -2048D || y > 2048D) {
 			return GuiResult.error("Spawn coordinates are outside the allowed range.");
 		}
-		if (interval < 1 || interval > 72_000 || batchSize < 1 || batchSize > 64) {
-			return GuiResult.error("Interval must be 1-72000 ticks and amount must be 1-64.");
+		if (interval < 1 || interval > 1_728_000 || batchSize < 1 || batchSize > 64) {
+			return GuiResult.error("Interval must be between 0.05 seconds and 24 hours, and amount between 1 and 64.");
 		}
 		Identifier entityIdentifier = Identifier.tryParse(entityId);
 		if (entityIdentifier == null || !Registries.ENTITY_TYPE.containsId(entityIdentifier)

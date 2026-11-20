@@ -38,7 +38,7 @@ Una dungeon puede tener tantos spawns como quieras. Cada spawn tiene:
 | `id` | Nombre del spawn, único dentro de su dungeon | — |
 | `entityId` | Entidad a invocar, p. ej. `minecraft:skeleton` | `minecraft:zombie` |
 | `x, y, z` | Posición exacta donde aparecen los mobs | Posición del jugador |
-| `intervalTicks` | Tiempo mínimo entre oleadas (20 ticks = 1 segundo) | `200` (10 s) |
+| `intervalTicks` | Tiempo que tarda en salir la siguiente oleada desde que muere el último mob (en el JSON se guarda en ticks: 20 ticks = 1 segundo; en la GUI se escribe en segundos) | `200` (10 s) |
 | `batchSize` | Cuántos mobs salen en cada oleada | `1` |
 | `enabled` | Si el spawn está activo o pausado | `true` |
 
@@ -66,8 +66,8 @@ Para usar el comando y la GUI hace falta **permiso de operador nivel 2** (`/op`)
 3. Ve a la esquina opuesta                 →  Esquina 2 · Mi posición
 4. Escribe un nombre ("cripta")            →  Crear dungeon  (se selecciona sola)
 5. Colócate donde quieras que salgan mobs  →  Posición · Aquí
-6. Rellena ID, Entidad (minecraft:zombie), Intervalo (200) y Cantidad (3)  →  Añadir
-7. Listo: cuando mueren los 3 zombis y han pasado al menos 10 s, salen otros 3.
+6. Rellena ID, Entidad (minecraft:zombie), Intervalo (10 segundos) y Cantidad (3)  →  Añadir
+7. Listo: 10 s después de que muera el último de los 3 zombis, salen otros 3.
 ```
 
 ---
@@ -146,7 +146,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 │   torre     1 │ SPAWNS (3)   [+] │ ID        [entrada      ] │
 │               │ ● entrada        │ Entidad   [minecraft:…  ] │
 │               │ ● pasillo        │ Posición  [x][y][z][Aquí]│
-│               │ ○ jefe           │ Intervalo [200] = 10.0 s │
+│               │ ○ jefe           │ Intervalo [10] segundos  │
 │               │                  │ Cantidad  [3]            │
 │ [+ Nueva]     │                  │ [Guardar][Pausar][Elimin.]│
 ├───────────────┴──────────────────┴──────────────────────────┤
@@ -170,7 +170,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro) y un contorno naranja parpadeante alrededor del bloque de cada spawn. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
 - **Lista de spawns**: ● activo, ○ pausado. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
-- **Formulario**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en ticks (con su equivalencia en segundos) y Cantidad.
+- **Formulario**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") y Cantidad.
 - **Añadir / Guardar**: dice "Añadir" si estás creando un spawn nuevo y "Guardar" si estás editando uno (también permite renombrarlo).
 - **Pausar / Reanudar** y **Eliminar** (con doble confirmación).
 
@@ -227,7 +227,7 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Nombre de dungeon / id de spawn | 1–32 caracteres: letras, números, `_` o `-` |
 | Coordenadas X/Z | ±30 000 000 |
 | Coordenada Y | −2048 a 2048 |
-| Intervalo (GUI) | 1–72 000 ticks (hasta 1 hora) |
+| Intervalo (GUI) | 0,05 s – 24 horas |
 | Cantidad por oleada (GUI) | 1–64 |
 | Selección | Las dos esquinas tienen que estar en la misma dimensión |
 | Spawn | Tiene que estar dentro de los límites de su dungeon |

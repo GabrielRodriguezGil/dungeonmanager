@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -291,7 +290,7 @@ public class DungeonManagementScreen extends Screen {
 			Text.translatable(KEY + "here"), button -> fillWithPlayerPosition(spawnXField, spawnYField, spawnZField, true),
 			FlatButton.Style.NORMAL)));
 		row += ROW_STEP;
-		intervalField = spawnField(fieldX, row, 48, 6);
+		intervalField = spawnField(fieldX, row, 48, 8);
 		row += ROW_STEP;
 		amountField = spawnField(fieldX, row, 48, 2);
 		row += ROW_STEP + 4;
@@ -413,7 +412,8 @@ public class DungeonManagementScreen extends Screen {
 			double x = Double.parseDouble(spawnXField.getText().trim());
 			double y = Double.parseDouble(spawnYField.getText().trim());
 			double z = Double.parseDouble(spawnZField.getText().trim());
-			int interval = Integer.parseInt(intervalField.getText().trim());
+			// The GUI works in seconds; the protocol and the save file keep ticks (1 s = 20 ticks).
+			int interval = (int) Math.min(Integer.MAX_VALUE, Math.round(parseSeconds(intervalField.getText()) * 20.0D));
 			int amount = Integer.parseInt(amountField.getText().trim());
 			boolean updating = findSelectedSpawn().isPresent();
 			String spawnId = spawnIdField.getText().trim();
@@ -454,7 +454,7 @@ public class DungeonManagementScreen extends Screen {
 		spawnXField.setText(format(spawn.getX()));
 		spawnYField.setText(format(spawn.getY()));
 		spawnZField.setText(format(spawn.getZ()));
-		intervalField.setText(Integer.toString(spawn.getIntervalTicks()));
+		intervalField.setText(format(spawn.getIntervalTicks() / 20.0D));
 		amountField.setText(Integer.toString(spawn.getBatchSize()));
 	}
 
@@ -466,7 +466,7 @@ public class DungeonManagementScreen extends Screen {
 		spawnXField.setText("");
 		spawnYField.setText("");
 		spawnZField.setText("");
-		intervalField.setText("200");
+		intervalField.setText("10");
 		amountField.setText("1");
 	}
 
@@ -507,6 +507,33 @@ public class DungeonManagementScreen extends Screen {
 	private boolean isEntityIdValid() {
 		Identifier id = Identifier.tryParse(entityIdField.getText().trim());
 		return id != null && Registries.ENTITY_TYPE.containsId(id);
+	}
+
+	/** Accepts "30", "2.5" or "2,5". */
+	private static double parseSeconds(String text) {
+		double seconds = Double.parseDouble(text.trim().replace(',', '.'));
+		if (!Double.isFinite(seconds)) {
+			throw new NumberFormatException("Not a finite number");
+		}
+		return seconds;
+	}
+
+	/** 90 -> "1 min 30 s", 5400 -> "1 h 30 min". */
+	private static String humanDuration(long totalSeconds) {
+		long hours = totalSeconds / 3600;
+		long minutes = (totalSeconds % 3600) / 60;
+		long seconds = totalSeconds % 60;
+		StringBuilder builder = new StringBuilder();
+		if (hours > 0) {
+			builder.append(hours).append(" h");
+		}
+		if (minutes > 0) {
+			builder.append(builder.isEmpty() ? "" : " ").append(minutes).append(" min");
+		}
+		if (seconds > 0 && hours == 0) {
+			builder.append(builder.isEmpty() ? "" : " ").append(seconds).append(" s");
+		}
+		return builder.toString();
 	}
 
 	private static String format(double value) {
@@ -629,13 +656,17 @@ public class DungeonManagementScreen extends Screen {
 		label(context, "spawn.position", formX, row + 2 * ROW_STEP);
 		label(context, "spawn.interval", formX, row + 3 * ROW_STEP);
 		label(context, "spawn.amount", formX, row + 4 * ROW_STEP);
+		Text intervalHint = Text.translatable(KEY + "seconds");
 		try {
-			int ticks = Integer.parseInt(intervalField.getText().trim());
-			context.drawText(textRenderer, Text.translatable(KEY + "seconds", String.format(Locale.ROOT, "%.1f", ticks / 20.0D)),
-				formX + labelWidth + 54, row + 3 * ROW_STEP, UiTheme.TEXT_DIM, false);
+			long seconds = Math.round(parseSeconds(intervalField.getText()));
+			if (seconds >= 60) {
+				intervalHint = Text.translatable(KEY + "seconds_equals", humanDuration(seconds));
+			}
 		} catch (NumberFormatException ignored) {
 			// Invalid input is reported on save.
 		}
+		UiTheme.drawTrimmed(context, textRenderer, intervalHint, formX + labelWidth + 54, row + 3 * ROW_STEP,
+			formWidth - labelWidth - 54, UiTheme.TEXT_DIM);
 		context.drawText(textRenderer, Text.translatable(KEY + "spawn.amount_hint"),
 			formX + labelWidth + 54, row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
 		if (!entityIdField.getText().isBlank() && !isEntityIdValid()) {
