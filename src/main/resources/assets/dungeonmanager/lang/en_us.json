@@ -7,6 +7,10 @@
   "entity.dungeonmanager.goblin_arrow": "Goblin Arrow",
   "death.attack.dungeonmanager.goblin_arrow": "%1$s was shot by %2$s",
   "death.attack.dungeonmanager.goblin_arrow.item": "%1$s was shot by %2$s using %3$s",
+  "entity.dungeonmanager.great_goblin": "Great Goblin",
+  "item.dungeonmanager.great_goblin_spawn_egg": "Great Goblin Spawn Egg",
+  "death.attack.dungeonmanager.great_goblin_slam": "%1$s was crushed by %2$s",
+  "death.attack.dungeonmanager.great_goblin_slam.item": "%1$s was crushed by %2$s using %3$s",
   "key.dungeonmanager.open_gui": "Open Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 

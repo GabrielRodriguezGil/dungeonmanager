@@ -38,6 +38,17 @@ public final class ModMobs {
 	public static final Item GOBLIN_ARCHER_SPAWN_EGG = Registry.register(Registries.ITEM, id("goblin_archer_spawn_egg"),
 		new SpawnEggItem(GOBLIN_ARCHER, 0x4E7A2E, 0x2F3D22, new FabricItemSettings()));
 
+	/** Mini boss of the goblin camps. */
+	public static final EntityType<GreatGoblinEntity> GREAT_GOBLIN = Registry.register(Registries.ENTITY_TYPE,
+		id("great_goblin"),
+		EntityType.Builder.create(GreatGoblinEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(1.0F, 2.1F)
+			.maxTrackingRange(10)
+			.build("great_goblin"));
+
+	public static final Item GREAT_GOBLIN_SPAWN_EGG = Registry.register(Registries.ITEM, id("great_goblin_spawn_egg"),
+		new SpawnEggItem(GREAT_GOBLIN, 0x3E5F28, 0x6B4426, new FabricItemSettings()));
+
 	/** Arrow shot by goblin archers (own type so other mods' arrow tweaks do not apply). */
 	public static final EntityType<GoblinArrowEntity> GOBLIN_ARROW = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_arrow"),
@@ -53,9 +64,11 @@ public final class ModMobs {
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(GOBLIN, GoblinEntity.createGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_ARCHER, GoblinArcherEntity.createGoblinArcherAttributes());
+		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
+			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 		});
 	}
 

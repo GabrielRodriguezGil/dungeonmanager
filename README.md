@@ -266,9 +266,10 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 |---|---|---|---|---|---|---|
 | Goblin | `dungeonmanager:goblin` | 16 (8 ❤) | 3 | 0,32 (zombi: 0,23) | 2 | Pequeño (1,2 bloques), rápido y frágil. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
 | Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta 0–3 flechas (más con botín) y 0–1 pepita de oro. |
+| Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 800 | 5 (escala vanilla) | 0,25 | 8 | Mini boss de los campamentos: grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta 4–9 pepitas de oro (más con botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de experiencia. |
 | *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
 
-Las stats del goblin son de prueba. Las del goblin arquero ya están pensadas para jugadores de nivel 50–65.
+Las stats del goblin son de prueba. Las del goblin arquero y el gran goblin ya están pensadas para jugadores de nivel 50–65.
 
 **Goblin arquero:**
 - Su **daño** (`attack_damage`, el campo *Daño* de la pestaña Stats) es el daño de cada flecha, antes de la armadura.
@@ -278,6 +279,15 @@ Las stats del goblin son de prueba. Las del goblin arquero ya están pensadas pa
   - Dispara su propia **flecha** (`dungeonmanager:goblin_arrow`) con su propio **tipo de daño** (`dungeonmanager:goblin_arrow`, etiquetado como proyectil). La flecha ignora el daño vanilla y aplica directamente el `attack_damage` del arquero.
 - Sus flechas **atraviesan a los demás mobs del mod**, así que no hiere a los goblins de su grupo ni se pelea con ellos. No se pueden recoger y desaparecen al impactar.
 
+**Gran goblin:**
+- **Golpe en área:** si tiene a un jugador a 4 bloques o menos y han pasado 8 s desde el último (3 s al empezar el combate), se para, gruñe y levanta el garrote (0,75 s de aviso). Al golpear el suelo:
+  - Daña a todos los **jugadores** en un radio de 4 bloques con su `attack_damage` y los empuja hacia fuera.
+  - Después se queda quieto un momento, que es la oportunidad de los jugadores para contraatacar.
+- El campo *Daño* de la pestaña Stats ajusta a la vez el golpe normal y el golpe en área.
+- El golpe en área **no afecta a los mobs del mod**, así que no hiere a los goblins de su campamento.
+- Usa su propio tipo de daño (`dungeonmanager:great_goblin_slam`), con su propio mensaje de muerte ("fue aplastado por Gran goblin").
+- Mide 2,1 bloques: no cabe por pasillos de 2 bloques de alto. Tenlo en cuenta al construir los campamentos.
+
 **Ojo con el daño en Prominence:** el modpack escala el daño de **todos** los mobs, también los nuestros:
 - *SimplySkills* (DAS) les suma daño y vida según el nivel de los jugadores cercanos.
 - *Prominent Talents* multiplica todo el daño que reciben los jugadores según su nivel: ×8 a nivel 50.
@@ -285,7 +295,9 @@ Las stats del goblin son de prueba. Las del goblin arquero ya están pensadas pa
 
 Por eso el campo **Daño** tiene que ir en escala vanilla (unos 2–6). Detalles en la sección "Balance objetivo" de `doc/roadmap.md`.
 
-Las texturas se generan con `doc/tools/generate_goblin_texture.ps1` y `doc/tools/generate_goblin_archer_texture.ps1`, y se pueden retocar libremente. Los sonidos son provisionales: los del zombi con un tono más agudo, y el del esqueleto al disparar.
+Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1` y `generate_great_goblin_texture.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
+- Goblins: los del zombi con un tono más agudo, y el del esqueleto al disparar.
+- Gran goblin: los del zombi con un tono más grave, y el golpe del gólem de hierro con una pequeña explosión en el golpe en área.
 
 ### Stats por spawn
 
@@ -319,7 +331,8 @@ src/main/java/gabriel/dgm/
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod
-└── mobs/                           DungeonMobEntity (base de los mobs), GoblinEntity y ModMobs (registro)
+└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero y gran goblin),
+                                    sus IA propias, la flecha de goblin y ModMobs (registro)
 
 src/client/java/gabriel/dgm/client/
 ├── DungeonManagerClient.java       Punto de entrada del cliente y atajo de teclado (sin asignar)

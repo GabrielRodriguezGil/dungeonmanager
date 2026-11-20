@@ -11,7 +11,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 2 | Base de mobs propios + primer mob de prueba | ✅ |
 | 3 | Estadísticas personalizadas por spawn desde la GUI | ✅ |
 | 4 | Goblin arquero | ✅ |
-| 5+ | Great Goblin y campamentos, resto de goblins, boss del piso 5 | 💬 |
+| 5 | Great Goblin (mini boss) | 🔄 |
+| 6+ | Campamentos (cofre), resto de goblins, boss del piso 5, minas | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -216,9 +217,48 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
+## Fase 5: Great Goblin 🔄
+
+### Great Goblin (`dungeonmanager:great_goblin`, "Gran goblin" en español)
+- **Concepto:** mini boss de los campamentos. Goblin grande (1,0 × 2,1 bloques) y robusto, con hombreras, cinturón con calavera, colmillos y un garrote de madera tachonado.
+- **Comportamiento / IA:**
+  - Cuerpo a cuerpo como el goblin (`MeleeAttackGoal`).
+  - **Golpe en área** (`GreatGoblinSlamGoal`):
+    - Se activa con el objetivo a ≤ 4 bloques y con el mob en el suelo. Se repite cada 8 s, y el primero llega 3 s después de empezar el combate.
+    - 0,75 s de aviso (se para, gruñe y levanta el garrote) y luego golpea el suelo.
+    - Daña a los jugadores en 4 bloques con `attack_damage × 1` y los empuja hacia fuera.
+    - Después se queda quieto 0,4 s.
+    - No afecta a los mobs del mod.
+  - Tipo de daño propio `dungeonmanager:great_goblin_slam` (mensaje "fue aplastado por").
+- **Stats base:** vida 800, daño 5, velocidad 0,25, armadura 8, empuje 0,6, detección 32.
+  - Aguanta ~5 golpes de ~170. A nivel 50 en difícil pega unos 135 antes de la armadura.
+- **Drops:** 4–9 pepitas de oro (+0–2 por nivel de botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de XP (solo si lo mata un jugador). El cofre del campamento queda para otra fase.
+- **Modelo / animaciones:**
+  - `great_goblin.geo.json` (textura de 128×128).
+  - Animaciones: `idle`, `walk`, `attack` (garrotazo) y `slam` (1,15 s; el impacto es a los 0,75 s).
+  - Textura generada con `doc/tools/generate_great_goblin_texture.ps1`, para retocar en Blockbench.
+- **Notas:** sonidos provisionales (zombi grave, golpe de gólem y explosión suave).
+  - **Medido en Prominence** (nivel 58, difícil, después de la armadura): el golpe normal hace **~110** y el golpe en área **~80**. Se da por bueno: tiene que ser un reto.
+  - El golpe en área pega ~×1,3 menos con el mismo `attack_damage`. Probablemente parte del escalado de Prominence (¿el ×1,3 de difícil de `Prominent`?) solo se aplica al daño cuerpo a cuerpo vanilla (`mob_attack`) y no a nuestro tipo `great_goblin_slam`. No está comprobado. Se deja así a propósito: el golpe en área da a todo el grupo y además empuja.
+
+**Terminado cuando:**
+- [x] Aparece con su modelo desde el huevo y desde un spawn, con la cabeza siguiendo al jugador.
+- [x] Golpea cuerpo a cuerpo, y cada ~8 s hace el golpe en área con su animación; daña y empuja a los jugadores cercanos.
+- [ ] El golpe en área no hiere a los goblins de alrededor.
+- [x] El daño es un reto para el nivel del grupo: ~110 el golpe normal y ~80 el golpe en área a nivel 58 en difícil, después de la armadura.
+- [ ] Aguanta unos 5 golpes de ~170.
+- [ ] Suelta su loot y el mensaje de muerte del golpe en área sale bien.
+
+---
+
 ## Fases siguientes 💬
 
-Por definir, en este orden aproximado: **Great Goblin** (mini boss) y campamentos (cofre o loot extra al morir), el resto de goblins de los pisos 1–5 y el boss del piso 5.
+Por definir, en este orden aproximado: campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 y el boss del piso 5.
+
+**Ideas nuevas (pendientes de definir):**
+- **Zonas de minería con minerales que se regeneran** con el tiempo, igual que los spawns de mobs. Por ejemplo, una zona de mina en los primeros pisos.
+- **Goblins mineros** para esas minas, y un **Brute Goblin**: más tocho, relacionado con la mina o con el Great Goblin, por concretar.
+- El usuario pasará los **modelos** de los próximos goblins.
 
 Para cada mob, decidir:
 - Nombre y concepto.
