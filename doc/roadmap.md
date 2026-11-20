@@ -16,6 +16,27 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 
 ---
 
+## Balance objetivo (aplica a todos los mobs definitivos)
+
+El goblin actual (16 PV, 3 de daño) es **solo de prueba**. Los mobs definitivos tienen que estar equilibrados para el nivel real del grupo en Prominence II:
+
+- Jugadores entre **nivel 50 y 65**, con **200–300+ de vida**.
+- Daño de los jugadores: por ejemplo, una ballesta que hace **~170 por flecha**.
+- La **primera zona** de la dungeon tiene que ser un reto ya a ese nivel. Si los mobs tienen stats de vanilla, el grupo pasa sin despeinarse.
+- Más adelante habrá armas y armaduras del mod que harán escalar al jugador rápido, así que el balance se revisará entonces.
+
+**Datos del modpack** (sacados de la instancia local):
+- **AttributeFix** sube los límites vanilla: vida y daño hasta 10 000 000, armadura hasta 100 y dureza hasta 20. Los rangos de validación de la fase 3 **no** deben limitar la vida a 1024 (el límite vanilla).
+- **Custom Entity Attributes** (de Prominence) aplica a *todos* los mobs, incluidos los nuestros, **+3 de daño y +15 % de velocidad de ataque en el Nether** y **+5 de daño y +20 % en el End**. En el Overworld no suma nada globalmente. Hay que tenerlo en cuenta si una dungeon está en esas dimensiones.
+
+**Método propuesto:** antes de fijar las stats de un mob definitivo, medir en el juego a un jugador típico del grupo (vida, armadura, dureza y daño por golpe; con `/attribute @s minecraft:generic.armor get`, etc.). Con eso se decide cuánto tiene que durar el combate, por ejemplo:
+- Un mob normal aguanta 3–5 golpes del arma principal.
+- Un jugador aguanta 8–12 golpes de un mob normal.
+
+De ahí salen la vida y el daño base, que se definen en el código del mob. Después, la fase 3 permite subir o bajar las stats de cada spawn desde la GUI, sin recompilar, para afinar cada zona de la dungeon.
+
+---
+
 ## Fase 1: Rediseño de la interfaz
 
 **Objetivo:** que la GUI (`DungeonManagementScreen`) parezca una herramienta profesional y no una lista de botones sueltos. Además, tiene que dejar sitio para el panel de estadísticas de la fase 3.
@@ -106,7 +127,7 @@ que en la fase 3 se le aplicarán stats personalizadas por spawn.
 | Nombre visible (opcional) | `setCustomName`, por ejemplo "Goblin Alfa" |
 
 - Los atributos vanilla ya se guardan en el NBT de la entidad, así que se conservan al descargar y recargar chunks y al reiniciar el servidor.
-- Validación en el servidor con rangos máximos razonables (por ejemplo, vida entre 1 y 1024).
+- Validación en el servidor con rangos que encajen con AttributeFix del modpack (vida bastante por encima de 1024, armadura hasta 100 y dureza hasta 20). Ver "Balance objetivo".
 - En la GUI, el panel de stats solo se activa si la entidad elegida es del namespace `dungeonmanager`.
 - Cambiar las stats de un spawn afecta a las **siguientes** oleadas, no a los mobs que ya están vivos.
 

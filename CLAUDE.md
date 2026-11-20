@@ -18,6 +18,7 @@ Este archivo se carga automáticamente en cada sesión. Contiene las reglas **pe
 - **El servidor es la autoridad.** Todo lo que envía el cliente se valida en el servidor (rangos, permisos, existencia de entidades/dungeons).
 - Los datos se guardan en `<mundo>/dungeon_manager.json` (Gson). Cualquier campo nuevo debe tener un valor por defecto, para que los JSON antiguos se sigan cargando.
 - Los mobs del mod heredan de `DungeonMobEntity`: no aparecen de forma natural, no hacen despawn y se animan con GeckoLib (con las animaciones `idle`, `walk` y `attack`).
+- **Balance:** los mobs definitivos se equilibran para jugadores de Prominence de nivel 50–65 (200–300+ PV y golpes de ~170). Las stats de vanilla se quedan muy cortas. Ver la sección "Balance objetivo" de `doc/roadmap.md` antes de fijar stats.
 - Las estadísticas personalizables (vida, daño, etc.) solo se aplican a **mobs del namespace `dungeonmanager`**, nunca a mobs vanilla ni de otros mods.
 
 ## Reglas de compatibilidad (modpack grande)
