@@ -438,6 +438,15 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
+## Fase 10b: Pestaña del creativo ✅
+
+Cambio menor de apoyo para probar: una pestaña propia del creativo, *Dungeon Manager* (icono: cristal de maná grande), con todos los objetos, bloques y huevos del namespace `dungeonmanager` en orden de registro. Se rellena sola, así que lo que se añada después aparece sin tocarla. Los objetos siguen también en sus pestañas vanilla.
+
+**Terminado cuando:**
+- [x] La pestaña aparece en el creativo con su nombre e icono y contiene todo lo del mod.
+
+---
+
 ## Fases siguientes 💬
 
 Por definir, en este orden aproximado: la primera prueba en el servidor dedicado, campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 (si surgen ideas al construir la dungeon) y el boss del piso 5.

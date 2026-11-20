@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import gabriel.dgm.blocks.ModBlocks;
+import gabriel.dgm.items.ModItemGroup;
 import gabriel.dgm.items.ModItems;
 import gabriel.dgm.mines.MineManager;
 import gabriel.dgm.model.MineDefinition;
@@ -133,6 +134,7 @@ public class DungeonManager implements ModInitializer {
 		ModItems.registerModItems();
 		ModEffects.register();
 		ModMobs.register();
+		ModItemGroup.register();
 	}
 
 	private void registerCommands(CommandDispatcher<ServerCommandSource> dispatcher, CommandRegistryAccess registryAccess, CommandManager.RegistrationEnvironment environment) {

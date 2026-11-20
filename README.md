@@ -175,7 +175,7 @@ Así, una mena nueva que se añada al modpack funciona sin tocar el mod: si no l
 
 ### Cristales de maná
 
-La mena propia del mod. Son cristales translúcidos de color blanco hielo con un núcleo cian que da luz en las cuevas. Están en la pestaña *Bloques naturales* del creativo y la mina los captura sin rellenar *Extra*.
+La mena propia del mod. Son cristales translúcidos de color blanco hielo con un núcleo cian que da luz en las cuevas. Están en la pestaña *Dungeon Manager* del creativo (y también en *Bloques naturales*) y la mina los captura sin rellenar *Extra*.
 
 | Bloque | ID | Forma | Luz | Drop |
 |---|---|---|---|---|
@@ -370,7 +370,7 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 
 Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **Entidad** se escribe su ID (por ejemplo `dungeonmanager:goblin`) o se elige en la lista de autocompletado. Todos comparten estas reglas:
 
-- **No aparecen de forma natural** en el mundo. Solo salen de los spawns de las dungeons o de su huevo generador (pestaña *Huevos generadores* del creativo).
+- **No aparecen de forma natural** en el mundo. Solo salen de los spawns de las dungeons o de su huevo generador (pestañas *Dungeon Manager* y *Huevos generadores* del creativo).
 - **No hacen despawn** al alejarse el jugador: solo desaparecen al morir.
 - Están animados con GeckoLib. Los modelos (`geo/entity/*.geo.json`) y las animaciones (`animations/entity/*.animation.json`) se pueden abrir y editar en Blockbench con el plugin de GeckoLib.
 
@@ -470,6 +470,7 @@ Cada spawn de un mob del mod puede cambiar sus stats desde la pestaña **Stats**
 
 ## Extras
 
+- **Pestaña del creativo *Dungeon Manager*** (icono: cristal de maná grande): reúne todos los objetos, bloques y huevos generadores del mod, en orden de registro. Lo que se añada al mod aparece en ella sin más cambios. Los objetos siguen también en sus pestañas vanilla.
 - **Espada del Vacío** (`dungeonmanager:simplesword`): espada de prueba con material de madera, añadida a la pestaña de Combate del inventario creativo. Es un elemento en desarrollo y no tiene relación con el sistema de dungeons.
 
 ---
@@ -491,6 +492,7 @@ src/main/java/gabriel/dgm/
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod (mana shard)
+├── items/ModItemGroup.java         Pestaña del creativo con todo el mod
 ├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre
 │                                   (aspecto agotado en las minas) y ModBlocks (registro)
 └── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán), el acólito de la Luz,
