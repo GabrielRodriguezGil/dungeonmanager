@@ -117,6 +117,7 @@ public class DungeonManagementScreen extends Screen {
 		statusText = Text.literal(message);
 		statusKind = success ? StatusKind.SUCCESS : StatusKind.ERROR;
 		SpawnHighlightRenderer.updateDungeons(dungeons);
+		SpawnHighlightRenderer.updateSelection(pos1, pos2, dimension);
 
 		if (!pendingDungeonSelection.isEmpty() && findDungeon(pendingDungeonSelection).isPresent()) {
 			selectDungeonStatic(pendingDungeonSelection);

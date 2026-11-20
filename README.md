@@ -150,10 +150,11 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - **X Y Z** + **Aquí / → E1 / → E2**: escribe unas coordenadas (o rellénalas con tu posición) y asígnalas a una esquina.
 - **Tamaño**: vista previa de las dimensiones de la selección.
 - **Nombre** + **Crear dungeon**: crea la dungeon y la selecciona automáticamente.
+- **Vista previa en el mundo:** mientras no haya ninguna dungeon seleccionada, la esquina 1 se marca en verde, la esquina 2 en rojo y el área entre las dos en blanco. Se ve aunque cierres la ventana, así puedes ir hasta la otra esquina viendo dónde está la primera.
 
 **Vista de dungeon** (cuando hay una seleccionada)
 - Cabecera con el nombre, la dimensión, el tamaño y los límites.
-- **Resaltar**: dibuja un contorno naranja parpadeante alrededor del bloque de cada spawn de esta dungeon, visible a través de las paredes (solo si estás en la misma dimensión).
+- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro) y un contorno naranja parpadeante alrededor del bloque de cada spawn. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
 - **Lista de spawns**: ● activo, ○ pausado. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
 - **Formulario**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en ticks (con su equivalencia en segundos) y Cantidad.

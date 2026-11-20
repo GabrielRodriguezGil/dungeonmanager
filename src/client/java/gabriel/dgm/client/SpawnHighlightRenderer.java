@@ -16,6 +16,9 @@ public final class SpawnHighlightRenderer {
 	private static List<DungeonDefinition> dungeons = List.of();
 	private static String selectedDungeonName = "";
 	private static boolean enabled;
+	private static BlockPos selectionFirst;
+	private static BlockPos selectionSecond;
+	private static String selectionDimension = "";
 
 	private SpawnHighlightRenderer() {
 	}
@@ -41,8 +44,28 @@ public final class SpawnHighlightRenderer {
 		return enabled;
 	}
 
+	/** Corners the player is selecting for a new dungeon (sent by the server with the GUI state). */
+	public static void updateSelection(BlockPos first, BlockPos second, String dimension) {
+		selectionFirst = first;
+		selectionSecond = second;
+		selectionDimension = dimension == null ? "" : dimension;
+	}
+
+	private static boolean isCurrentDimension(WorldRenderContext context, String dimensionId) {
+		Identifier dimension = Identifier.tryParse(dimensionId);
+		return dimension != null && context.world().getRegistryKey().getValue().equals(dimension);
+	}
+
 	private static void render(WorldRenderContext context) {
-		if (!enabled || context.world() == null || context.consumers() == null || selectedDungeonName.isEmpty()) {
+		if (context.world() == null || context.consumers() == null) {
+			return;
+		}
+		if (selectedDungeonName.isEmpty()) {
+			// No dungeon selected = "New dungeon" mode: always preview the selection being made.
+			renderSelection(context);
+			return;
+		}
+		if (!enabled) {
 			return;
 		}
 
@@ -50,19 +73,23 @@ public final class SpawnHighlightRenderer {
 			.filter(dungeon -> dungeon.getName().equalsIgnoreCase(selectedDungeonName))
 			.findFirst()
 			.orElse(null);
-		if (selectedDungeon == null) {
-			return;
-		}
-
-		Identifier dimension = Identifier.tryParse(selectedDungeon.getDimension());
-		if (dimension == null || !context.world().getRegistryKey().getValue().equals(dimension)) {
+		if (selectedDungeon == null || !isCurrentDimension(context, selectedDungeon.getDimension())) {
 			return;
 		}
 
 		double cameraX = context.camera().getPos().x;
 		double cameraY = context.camera().getPos().y;
 		double cameraZ = context.camera().getPos().z;
-		float pulse = 0.72F + (float) Math.sin((context.world().getTime() + context.tickDelta()) * 0.15D) * 0.2F;
+		float pulse = pulse(context);
+
+		// Dungeon area: the bounds are inclusive block coordinates, so the box ends at max + 1.
+		Box area = new Box(selectedDungeon.getMinX(), selectedDungeon.getMinY(), selectedDungeon.getMinZ(),
+			selectedDungeon.getMaxX() + 1, selectedDungeon.getMaxY() + 1, selectedDungeon.getMaxZ() + 1)
+			.offset(-cameraX, -cameraY, -cameraZ);
+		WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
+			area.expand(0.01D), 0.35F, 0.75F, 1.0F, 0.9F);
+		WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
+			area.expand(0.04D), 0.55F, 0.85F, 1.0F, 0.35F);
 
 		for (SpawnDefinition spawn : selectedDungeon.getSpawns()) {
 			BlockPos pos = BlockPos.ofFloored(spawn.getX(), spawn.getY(), spawn.getZ());
@@ -72,5 +99,41 @@ public final class SpawnHighlightRenderer {
 			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
 				blockBox.expand(0.055D), 1.0F, 0.9F, 0.25F, pulse * 0.45F);
 		}
+	}
+
+	/** Corner 1 in green, corner 2 in red, and the resulting area in white when both are set. */
+	private static void renderSelection(WorldRenderContext context) {
+		if ((selectionFirst == null && selectionSecond == null) || !isCurrentDimension(context, selectionDimension)) {
+			return;
+		}
+		double cameraX = context.camera().getPos().x;
+		double cameraY = context.camera().getPos().y;
+		double cameraZ = context.camera().getPos().z;
+		float pulse = pulse(context);
+		var lines = context.consumers().getBuffer(RenderLayer.getLines());
+
+		if (selectionFirst != null && selectionSecond != null) {
+			Box area = new Box(
+				Math.min(selectionFirst.getX(), selectionSecond.getX()),
+				Math.min(selectionFirst.getY(), selectionSecond.getY()),
+				Math.min(selectionFirst.getZ(), selectionSecond.getZ()),
+				Math.max(selectionFirst.getX(), selectionSecond.getX()) + 1,
+				Math.max(selectionFirst.getY(), selectionSecond.getY()) + 1,
+				Math.max(selectionFirst.getZ(), selectionSecond.getZ()) + 1)
+				.offset(-cameraX, -cameraY, -cameraZ);
+			WorldRenderer.drawBox(context.matrixStack(), lines, area.expand(0.01D), 1.0F, 1.0F, 1.0F, 0.85F);
+		}
+		if (selectionFirst != null) {
+			Box corner = new Box(selectionFirst).offset(-cameraX, -cameraY, -cameraZ);
+			WorldRenderer.drawBox(context.matrixStack(), lines, corner.expand(0.03D), 0.35F, 0.9F, 0.45F, pulse);
+		}
+		if (selectionSecond != null) {
+			Box corner = new Box(selectionSecond).offset(-cameraX, -cameraY, -cameraZ);
+			WorldRenderer.drawBox(context.matrixStack(), lines, corner.expand(0.03D), 0.95F, 0.35F, 0.35F, pulse);
+		}
+	}
+
+	private static float pulse(WorldRenderContext context) {
+		return 0.72F + (float) Math.sin((context.world().getTime() + context.tickDelta()) * 0.15D) * 0.2F;
 	}
 }
