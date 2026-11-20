@@ -14,8 +14,13 @@ import net.minecraft.util.math.BlockPos;
 public final class DungeonNetworking {
 	public static final Identifier GUI_ACTION = new Identifier(DungeonManager.MOD_ID, "gui_action");
 	public static final Identifier GUI_STATE = new Identifier(DungeonManager.MOD_ID, "gui_state");
+	public static final Identifier OPEN_GUI = new Identifier(DungeonManager.MOD_ID, "open_gui");
 
 	private DungeonNetworking() {
+	}
+
+	public static void sendOpenGui(ServerPlayerEntity player) {
+		ServerPlayNetworking.send(player, OPEN_GUI, PacketByteBufs.empty());
 	}
 
 	public static void registerServerReceivers() {

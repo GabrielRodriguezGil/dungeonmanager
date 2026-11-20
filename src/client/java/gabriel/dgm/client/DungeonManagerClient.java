@@ -19,7 +19,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,
-			GLFW.GLFW_KEY_G,
+			GLFW.GLFW_KEY_UNKNOWN, // unbound by default to avoid clashes in large modpacks; /dungeon opens the GUI
+
 			"category.dungeonmanager"));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

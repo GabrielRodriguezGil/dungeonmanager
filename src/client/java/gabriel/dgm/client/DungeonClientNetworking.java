@@ -16,6 +16,12 @@ public final class DungeonClientNetworking {
 	}
 
 	public static void registerReceivers() {
+		ClientPlayNetworking.registerGlobalReceiver(DungeonNetworking.OPEN_GUI, (client, handler, buf, responseSender) ->
+			client.execute(() -> {
+				if (client.player != null) {
+					client.setScreen(new DungeonManagementScreen());
+				}
+			}));
 		ClientPlayNetworking.registerGlobalReceiver(DungeonNetworking.GUI_STATE, (client, handler, buf, responseSender) -> {
 			String message = buf.readString(256);
 			int dungeonCount = Math.min(buf.readVarInt(), 256);
