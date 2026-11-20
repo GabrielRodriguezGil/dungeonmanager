@@ -2,6 +2,11 @@
   "item.dungeonmanager.simplesword": "Void Sword",
   "entity.dungeonmanager.goblin": "Goblin",
   "item.dungeonmanager.goblin_spawn_egg": "Goblin Spawn Egg",
+  "entity.dungeonmanager.goblin_archer": "Goblin Archer",
+  "item.dungeonmanager.goblin_archer_spawn_egg": "Goblin Archer Spawn Egg",
+  "entity.dungeonmanager.goblin_arrow": "Goblin Arrow",
+  "death.attack.dungeonmanager.goblin_arrow": "%1$s was shot by %2$s",
+  "death.attack.dungeonmanager.goblin_arrow.item": "%1$s was shot by %2$s using %3$s",
   "key.dungeonmanager.open_gui": "Open Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 

@@ -10,7 +10,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 1 | Rediseño de la interfaz | ✅ |
 | 2 | Base de mobs propios + primer mob de prueba | ✅ |
 | 3 | Estadísticas personalizadas por spawn desde la GUI | ✅ |
-| 4 | Mobs del mod (goblin, etc.) | 💬 |
+| 4 | Goblin arquero | ✅ |
+| 5+ | Great Goblin y campamentos, resto de goblins, boss del piso 5 | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -28,6 +29,22 @@ El goblin actual (16 PV, 3 de daño) es **solo de prueba**. Los mobs definitivos
 **Datos del modpack** (sacados de la instancia local):
 - **AttributeFix** sube los límites vanilla: vida y daño hasta 10 000 000, armadura hasta 100 y dureza hasta 20. Los rangos de validación de la fase 3 **no** deben limitar la vida a 1024 (el límite vanilla).
 - **Custom Entity Attributes** (de Prominence) aplica a *todos* los mobs, incluidos los nuestros, **+3 de daño y +15 % de velocidad de ataque en el Nether** y **+5 de daño y +20 % en el End**. En el Overworld no suma nada globalmente. Hay que tenerlo en cuenta si una dungeon está en esas dimensiones.
+
+**Daño real que recibe un jugador** (medido en el juego con un diagnóstico, en la fase 4):
+
+```
+daño final ≈ (daño base del mob + DAS) × nivel × dificultad, y después armadura
+```
+
+| Factor | Valor |
+|---|---|
+| **DAS** (*SimplySkills*) | Suma stats a todos los mobs según el nivel de los jugadores cercanos. Con jugadores de nivel ~50: **+3,6 de daño**, **+38,4 de vida**, +1,2 de armadura y +1,2 de dureza. |
+| **Nivel** (*Prominent Talents*, `LevelScaleDamageMixin`) | Todo daño de un mob a un jugador se multiplica por **1 + (nivel − 1) × 9/63**: ×8 a nivel 50 y ×10,1 a nivel 65. Es la contrapartida de los +4 PV por nivel ("Player Level Health Gain"). |
+| **Dificultad** | En difícil: ×1,5 de vanilla y ×1,3 de `Prominent`, unos ×1,95 en total. En normal, ×1. |
+
+- Ejemplos a nivel 50 en difícil (factor total ×15,6): un zombi vanilla (3 + 3,6 de DAS) pega **103** antes de la armadura, y un esqueleto unos 94 por flecha.
+- **Consecuencia:** el **daño** base de nuestros mobs tiene que ser de **escala vanilla** (unos 2–6), porque Prominence ya lo escala con el nivel del jugador. Un daño de 25 se convierte en unos 450 en difícil, que es un one-shot.
+- La **vida** sí hay que subirla: el escalado por nivel solo afecta al daño que reciben los jugadores, no al que hacen.
 
 **Método propuesto:** antes de fijar las stats de un mob definitivo, medir en el juego a un jugador típico del grupo (vida, armadura, dureza y daño por golpe; con `/attribute @s minecraft:generic.armor get`, etc.). Con eso se decide cuánto tiene que durar el combate, por ejemplo:
 - Un mob normal aguanta 3–5 golpes del arma principal.
@@ -150,9 +167,58 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
-## Fase 4: Mobs del mod 💬
+## Visión de la v1
 
-Por definir. Una dungeon es solo un área y los spawns se colocan a mano dentro de ella; **no hay pisos ni niveles** en el mod. Por eso un mob no "pertenece" a ningún sitio: aparece donde se coloque su spawn, y su dificultad se ajusta con las stats del spawn (fase 3).
+- La primera versión tiene los **5 primeros pisos**: cuevas tipo dungeon, con cuevitas, pobladas de **goblins**.
+- Cada **5 pisos hay un boss**. El del piso 5 está por decidir; puede que tenga más relación con los pisos siguientes que con los goblins.
+- En los pisos sin boss hay **campamentos con mini boss**: unos 5 goblins normales y un **Great Goblin**, más fuerte, que da más loot o activa un cofre.
+- Primero se diseñan los mobs, uno a uno, y después el resto de sistemas.
+- **Progresión por equipo:** en cada piso los jugadores irán consiguiendo armaduras del mod mejores (por ejemplo, una armadura de goblin con +10 de vida por pieza). Por eso los mobs tienen que subir de nivel **piso a piso**:
+  - El multiplicador de daño de Prominence depende **solo del nivel del jugador**, no de su vida. La vida extra de nuestras armaduras **no** hace que los mobs peguen más, así que el equipo nuevo hace a los jugadores más resistentes.
+  - Para mantener el reto, el daño y la vida de los mobs de cada piso se suben con la pestaña Stats de sus spawns (o con variantes más fuertes del mismo mob), a la par que el equipo que se da en el piso anterior.
+
+> Un "piso" se construye en el mundo con una o varias dungeons: el mod **no tiene concepto de piso**. Un mob no "pertenece" a ningún sitio; aparece donde se coloque su spawn, y su dificultad se ajusta con las stats del spawn (fase 3).
+
+---
+
+## Fase 4: Goblin arquero ✅
+
+### Goblin arquero (`dungeonmanager:goblin_archer`)
+- **Concepto:** goblin con capucha verde, carcaj a la espalda y arco. Apoya a distancia a los goblins cuerpo a cuerpo.
+- **Comportamiento / IA:**
+  - Kiting: dispara desde unos 15 bloques, un disparo cada ~2 s (1 s tensando y 1 s de espera).
+  - Se mueve de lado como un esqueleto y retrocede si te acercas. Sin ataque cuerpo a cuerpo.
+  - Sus flechas atraviesan a los mobs del mod (sin fuego amigo).
+- **Stats base:** vida 250, daño 2 por flecha (como un esqueleto vanilla), velocidad 0,28, armadura 2, detección 24.
+  - Vida pensada para el nivel 50–65: cae en 1–2 golpes de ~170. El daño va en escala vanilla porque Prominence ya lo multiplica por el nivel del jugador.
+  - El daño por flecha se ajusta con el campo *Daño* de la pestaña Stats.
+- **Drops:** 0–3 flechas (+0–1 por nivel de botín) y 0–1 pepita de oro.
+- **Modelo / animaciones:**
+  - `goblin_archer.geo.json`: la base del goblin con capucha, carcaj y arco.
+  - Animaciones: `idle`, `walk` y `attack` (tensar el arco y mantenerlo mientras apunta).
+  - Textura generada con `doc/tools/generate_goblin_archer_texture.ps1`, para retocar en Blockbench.
+- **Notas:** sonidos provisionales (zombi agudo y disparo de esqueleto).
+  - **Daño de las flechas en Prominence:** en la primera prueba, el arquero mataba de un golpe a un jugador de 220 PV y 11 de armadura.
+  - *Projectile Damage* (`ServerWorldMixin`) recalcula el daño de toda flecha lanzada por un mob que lleve un arco.
+  - Primer intento: fijar el daño de la flecha vanilla al impactar. **No bastó**: con Daño 10, el jugador seguía perdiendo más de 100 de vida.
+  - Solución actual: todo propio.
+    - El arquero no lleva nada en la mano y usa una IA propia (`GoblinRangedAttackGoal`).
+    - Dispara una flecha propia (`dungeonmanager:goblin_arrow`) con un tipo de daño propio, que aplica el daño directamente.
+  - **Causa real**, encontrada con un diagnóstico temporal que ya se ha retirado: *Prominent Talents* multiplica todo el daño que hacen los mobs a los jugadores según el nivel del jugador (×8 a nivel 50). Afecta igual a los mobs vanilla. Ver "Balance objetivo".
+  - Por eso el daño base del arquero baja de 25 a **2**, en escala vanilla. A nivel 50, con el DAS, cada flecha hace ~87 en difícil y ~45 en normal antes de la armadura, como un esqueleto del modpack.
+
+**Terminado cuando:**
+- [x] Aparece con su modelo (capucha, carcaj y arco) desde el huevo y desde un spawn.
+- [x] Dispara a distancia, se mueve de lado y retrocede; la animación de tensar se ve al apuntar.
+- [x] Cada flecha hace lo mismo que la de un esqueleto del modpack (~87 en difícil a nivel 50, antes de la armadura) y cambia con el campo *Daño* de la pestaña Stats.
+- [x] No hiere a los otros goblins ni se pelea con ellos.
+- [x] Suelta flechas y pepitas, nunca el arco.
+
+---
+
+## Fases siguientes 💬
+
+Por definir, en este orden aproximado: **Great Goblin** (mini boss) y campamentos (cofre o loot extra al morir), el resto de goblins de los pisos 1–5 y el boss del piso 5.
 
 Para cada mob, decidir:
 - Nombre y concepto.

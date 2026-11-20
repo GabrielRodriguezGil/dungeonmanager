@@ -265,8 +265,27 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Mob | ID | Vida | Daño | Velocidad | Armadura | Comportamiento |
 |---|---|---|---|---|---|---|
 | Goblin | `dungeonmanager:goblin` | 16 (8 ❤) | 3 | 0,32 (zombi: 0,23) | 2 | Pequeño (1,2 bloques), rápido y frágil. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
+| Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta 0–3 flechas (más con botín) y 0–1 pepita de oro. |
+| *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
 
-La textura del goblin se genera con `doc/tools/generate_goblin_texture.ps1` y se puede retocar libremente. Los sonidos son provisionales (los del zombi, con un tono más agudo).
+Las stats del goblin son de prueba. Las del goblin arquero ya están pensadas para jugadores de nivel 50–65.
+
+**Goblin arquero:**
+- Su **daño** (`attack_damage`, el campo *Daño* de la pestaña Stats) es el daño de cada flecha, antes de la armadura.
+- Todo es propio del mod, para que los mods de Prominence que reescalan las flechas de los mobs no le afecten:
+  - **No lleva ningún objeto en la mano.** El arco que se ve forma parte del modelo.
+  - Su **IA de disparo** es propia: se comporta como la de un esqueleto, pero sin necesitar un arco.
+  - Dispara su propia **flecha** (`dungeonmanager:goblin_arrow`) con su propio **tipo de daño** (`dungeonmanager:goblin_arrow`, etiquetado como proyectil). La flecha ignora el daño vanilla y aplica directamente el `attack_damage` del arquero.
+- Sus flechas **atraviesan a los demás mobs del mod**, así que no hiere a los goblins de su grupo ni se pelea con ellos. No se pueden recoger y desaparecen al impactar.
+
+**Ojo con el daño en Prominence:** el modpack escala el daño de **todos** los mobs, también los nuestros:
+- *SimplySkills* (DAS) les suma daño y vida según el nivel de los jugadores cercanos.
+- *Prominent Talents* multiplica todo el daño que reciben los jugadores según su nivel: ×8 a nivel 50.
+- En difícil se multiplica además por ~1,95.
+
+Por eso el campo **Daño** tiene que ir en escala vanilla (unos 2–6). Detalles en la sección "Balance objetivo" de `doc/roadmap.md`.
+
+Las texturas se generan con `doc/tools/generate_goblin_texture.ps1` y `doc/tools/generate_goblin_archer_texture.ps1`, y se pueden retocar libremente. Los sonidos son provisionales: los del zombi con un tono más agudo, y el del esqueleto al disparar.
 
 ### Stats por spawn
 

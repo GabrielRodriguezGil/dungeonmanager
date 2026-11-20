@@ -108,8 +108,7 @@ public class DungeonManager implements ModInitializer {
 				}
 			}
 		});
-		DungeonNetworking.registerServerReceivers();
-		LOGGER.info("Dungeon Manager initialized.");
+		DungeonNetworking.registerServerReceivers();		LOGGER.info("Dungeon Manager initialized.");
 		ModItems.registerModItems();
 		ModMobs.register();
 	}

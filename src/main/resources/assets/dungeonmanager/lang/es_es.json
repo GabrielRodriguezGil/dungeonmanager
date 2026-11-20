@@ -2,6 +2,11 @@
   "item.dungeonmanager.simplesword": "Espada del Vacío",
   "entity.dungeonmanager.goblin": "Goblin",
   "item.dungeonmanager.goblin_spawn_egg": "Huevo generador de goblin",
+  "entity.dungeonmanager.goblin_archer": "Goblin arquero",
+  "item.dungeonmanager.goblin_archer_spawn_egg": "Huevo generador de goblin arquero",
+  "entity.dungeonmanager.goblin_arrow": "Flecha de goblin",
+  "death.attack.dungeonmanager.goblin_arrow": "%1$s fue disparado por %2$s",
+  "death.attack.dungeonmanager.goblin_arrow.item": "%1$s fue disparado por %2$s con %3$s",
   "key.dungeonmanager.open_gui": "Abrir Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 
