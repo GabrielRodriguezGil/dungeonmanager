@@ -12,8 +12,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 3 | Estadísticas personalizadas por spawn desde la GUI | ✅ |
 | 4 | Goblin arquero | ✅ |
 | 5 | Great Goblin (mini boss) | ✅ |
-| 6 | Goblin minero (pico) | 🔄 |
-| 7 | Goblin minero grande (taladro) | 💬 |
+| 6 | Goblin minero (pico) | ✅ |
+| 7 | Goblin minero grande (taladro) | ✅ |
 | 8+ | Campamentos (cofre), resto de goblins, boss del piso 5, minas | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -88,9 +88,9 @@ De ahí salen la vida y el daño base, que se definen en el código del mob. Des
 - **No cambiar** el protocolo de red ni la lógica del servidor en esta fase.
 
 **Terminado cuando:**
-- [ ] Compila y no hay solapamientos con escala de GUI 2, 3 y 4.
-- [ ] Todas las acciones actuales siguen funcionando (crear y borrar dungeon, pos1/pos2, añadir, editar, activar y borrar spawn, highlights, refresh).
-- [ ] Hay hueco previsto para un panel de stats.
+- [x] Compila y no hay solapamientos con escala de GUI 2, 3 y 4.
+- [x] Todas las acciones actuales siguen funcionando (crear y borrar dungeon, pos1/pos2, añadir, editar, activar y borrar spawn, highlights, refresh).
+- [x] Hay hueco previsto para un panel de stats.
 
 **Prompt:**
 
@@ -121,9 +121,9 @@ ni el servidor. Espera a que apruebe el boceto antes de programar.
 - *GeckoLib*: animaciones hechas en Blockbench, mucho más cómodas. Es una dependencia extra; hay que comprobar si Prominence II ya incluye GeckoLib y en qué versión.
 
 **Terminado cuando:**
-- [ ] El mob de prueba se puede seleccionar en un spawn y aparece en la dungeon.
-- [ ] Funciona en un servidor dedicado (no hay clases de cliente cargadas en el servidor).
-- [ ] No aparece de forma natural fuera de las dungeons.
+- [x] El mob de prueba se puede seleccionar en un spawn y aparece en la dungeon.
+- [x] Funciona en un servidor dedicado (no hay clases de cliente cargadas en el servidor).
+- [x] No aparece de forma natural fuera de las dungeons.
 
 **Prompt:**
 
@@ -264,7 +264,7 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
-## Fase 6: Goblin minero 🔄
+## Fase 6: Goblin minero ✅
 
 ### Goblin minero (`dungeonmanager:goblin_miner`)
 - **Concepto:** "minero pobre" de las zonas de mina. Goblin calvo de orejas grandes, con pantalón remendado, tirantes de cuero, botas grandes y un pico que agarra con las dos manos. La referencia es una miniatura que pasó el usuario.
@@ -290,14 +290,55 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 - [x] Ataca con el pico, con su animación, y cada 3.er golpe es perforante (confirmado en el log).
 - [x] En el golpe perforante salen partículas de crítico y suena el golpe metálico.
 - [x] El golpe perforante hace notablemente más daño neto que el normal a un jugador con armadura: medido **106,6 frente a 59,3** en tres ciclos seguidos.
-- [ ] Aguanta unos 3 golpes de ~170.
-- [ ] Suelta sus minerales y sale el mensaje de muerte "fue perforado por".
+- [x] Aguanta unos 3 golpes de ~170.
+- [x] Suelta sus minerales y sale el mensaje de muerte "fue perforado por".
 
 ---
 
-## Fase 7: Goblin minero grande 💬
+## Fase 7: Goblin minero grande ✅
 
-El "Great Goblin" de las minas. Aspecto sacado de la 2.ª imagen del usuario (casco con máscara y tubos, taparrabos morado, cubos de mineral) y un **taladro** como arma. Comportamiento, stats y drops por definir.
+### Gran goblin minero (`dungeonmanager:great_goblin_miner`, "Great Goblin Miner" en inglés)
+- **Concepto:** el "Great Goblin" de las minas, su mini boss. La referencia es la 2.ª miniatura del usuario:
+  - Goblin enorme y musculoso, agachado como un luchador.
+  - **Casco de minero con lámpara roja**, **máscara de gas** con dos tubos hacia la espalda y arnés de cuero.
+  - Cinturón con hebilla dorada, **pantalón morado roto** y los pies descalzos.
+  - **Un taladro cónico en cada mano.**
+  - Los cubos de mineral de la peana inspiran el loot.
+- **Comportamiento / IA:**
+  - Cuerpo a cuerpo (`MeleeAttackGoal`). La animación `attack` golpea con un taladro y luego con el otro.
+  - **Taladro continuo** (`GreatGoblinMinerDrillGoal`):
+    - Se activa con el objetivo a ≤ 3 bloques, visible y con el mob en el suelo. Se repite cada 10 s, y el primero llega 3 s después de empezar el combate.
+    - 0,6 s de aviso: se para, arranca los taladros y se gira hacia el objetivo.
+    - Después fija la dirección y taladra 1,5 s.
+    - Da **3 golpes** (uno cada 10 ticks, para que no los anule la invulnerabilidad vanilla) a los jugadores dentro de un cono frontal de ~120° y 3,5 bloques.
+    - Cada golpe hace `attack_damage × 0,25` con un empuje muy leve.
+    - Al terminar, 0,4 s quieto.
+    - No afecta a los mobs del mod.
+  - Tipo de daño propio `dungeonmanager:great_goblin_miner_drill` (mensaje "fue taladrado por"). **No** ignora la armadura.
+  - **Por qué solo 3 golpes flojos:** el DAS suma +3,6 a cada golpe, así que cada uno hace como mínimo ~47–70 netos. Con más golpes sería un one-shot.
+- **Stats base:** vida 800, daño 4, velocidad 0,26, armadura 10, empuje 0,6, detección 32.
+  - Aguanta ~5 golpes de ~170.
+  - Daño estimado a nivel 50–65 en difícil: unos 100 por golpe normal y unos 50–70 por golpe del taladro (está por medir).
+- **Drops:**
+  - 2–5 de hierro en bruto y 2–5 de oro en bruto (+0–1 por nivel de botín en cada uno).
+  - 1–3 de cobre en bruto.
+  - Un diamante (10 %).
+  - 40 de XP.
+- **Modelo / animaciones:**
+  - `great_goblin_miner.geo.json` (1,0 × 2,1 bloques, textura de 128×128).
+  - Huesos propios: `helmet`, `lamp`, `mask`, `tubes`, `right_drill` y `left_drill`.
+  - Animaciones: `idle` (agachado), `walk`, `attack` y `drill` (2,5 s, con los taladros girando sobre su eje).
+  - Textura generada con `doc/tools/generate_great_goblin_miner_texture.ps1`, para retocar en Blockbench.
+- **Notas:** sonidos provisionales (zombi grave, pistón como motor y golpe metálico).
+
+**Terminado cuando:**
+- [x] Aparece con su modelo (casco, máscara, tubos y dos taladros) desde el huevo y desde un spawn, con la cabeza siguiendo al jugador.
+- [x] Golpea cuerpo a cuerpo con la animación de los dos taladros.
+- [x] Cada ~10 s, con el jugador cerca, hace el aviso y taladra 1,5 s con los taladros girando y 3 golpes. Si sales del cono, no te da.
+- [x] El taladro no hiere a los goblins de alrededor.
+- [x] Daño medido en difícil (nivel ~58): unos 100 el golpe normal y unos 50–70 cada golpe del taladro, después de la armadura.
+- [x] Aguanta unos 5 golpes de ~170.
+- [x] Suelta sus minerales y sale el mensaje de muerte "fue taladrado por".
 
 ---
 

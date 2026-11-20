@@ -15,6 +15,10 @@
   "item.dungeonmanager.goblin_miner_spawn_egg": "Goblin Miner Spawn Egg",
   "death.attack.dungeonmanager.goblin_miner_pierce": "%1$s was pierced by %2$s",
   "death.attack.dungeonmanager.goblin_miner_pierce.item": "%1$s was pierced by %2$s using %3$s",
+  "entity.dungeonmanager.great_goblin_miner": "Great Goblin Miner",
+  "item.dungeonmanager.great_goblin_miner_spawn_egg": "Great Goblin Miner Spawn Egg",
+  "death.attack.dungeonmanager.great_goblin_miner_drill": "%1$s was drilled by %2$s",
+  "death.attack.dungeonmanager.great_goblin_miner_drill.item": "%1$s was drilled by %2$s using %3$s",
   "key.dungeonmanager.open_gui": "Open Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 

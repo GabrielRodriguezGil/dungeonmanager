@@ -268,9 +268,10 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta 0–3 flechas (más con botín) y 0–1 pepita de oro. |
 | Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 800 | 5 (escala vanilla) | 0,25 | 8 | Mini boss de los campamentos: grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta 4–9 pepitas de oro (más con botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de experiencia. |
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (más con botín). |
+| Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta 2–5 de hierro en bruto y 2–5 de oro en bruto (más con botín), 1–3 de cobre en bruto, un diamante (10 %) y 40 de experiencia. |
 | *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
 
-Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin y el goblin minero ya están pensadas para jugadores de nivel 50–65.
+Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin, el goblin minero y el gran goblin minero ya están pensadas para jugadores de nivel 50–65.
 
 **Goblin arquero:**
 - Su **daño** (`attack_damage`, el campo *Daño* de la pestaña Stats) es el daño de cada flecha, antes de la armadura.
@@ -296,6 +297,18 @@ Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin y el 
 - Su daño es el `attack_damage` del mob, así que el campo *Daño* de la pestaña Stats ajusta los dos golpes.
 - Mensaje de muerte propio: "fue perforado por Goblin minero".
 
+**Gran goblin minero:**
+- **Taladro continuo:** si tiene a un jugador a 3 bloques o menos y han pasado 10 s desde el último (3 s al empezar el combate):
+  - Se para, arranca los taladros y se gira hacia el jugador (0,6 s de aviso, con el sonido del motor).
+  - Después **fija la dirección** y taladra durante 1,5 s: da **3 golpes**, uno cada 0,5 s, a todos los **jugadores** que estén en un cono de unos 120° delante de él, hasta 3,5 bloques.
+  - Para esquivarlo, sal del cono o rodéalo. Al terminar se queda quieto un momento.
+- Cada golpe del taladro hace `attack_damage × 0,25` con su propio tipo de daño (`dungeonmanager:great_goblin_miner_drill`). **No** ignora la armadura.
+  - Son pocos golpes y flojos a propósito: el DAS suma +3,6 a *cada* golpe, así que cada uno sigue haciendo unos 50–70 netos a nivel 50–65 en difícil.
+- El campo *Daño* de la pestaña Stats ajusta a la vez el golpe normal y el taladro.
+- El taladro **no afecta a los mobs del mod**.
+- Mensaje de muerte propio: "fue taladrado por Gran goblin minero".
+- Mide 2,1 bloques: no cabe por pasillos de 2 bloques de alto.
+
 **Ojo con el daño en Prominence:** el modpack escala el daño de **todos** los mobs, también los nuestros:
 - *SimplySkills* (DAS) les suma daño y vida según el nivel de los jugadores cercanos.
 - *Prominent Talents* multiplica todo el daño que reciben los jugadores según su nivel: ×8 a nivel 50.
@@ -303,9 +316,10 @@ Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin y el 
 
 Por eso el campo **Daño** tiene que ir en escala vanilla (unos 2–6). Detalles en la sección "Balance objetivo" de `doc/roadmap.md`.
 
-Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1`, `generate_great_goblin_texture.ps1` y `generate_goblin_miner_texture.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
+Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1`, `generate_great_goblin_texture.ps1`, `generate_goblin_miner_texture.ps1` y `generate_great_goblin_miner_texture.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
 - Goblins: los del zombi con un tono más agudo, y el del esqueleto al disparar.
 - Gran goblin: los del zombi con un tono más grave, y el golpe del gólem de hierro con una pequeña explosión en el golpe en área.
+- Gran goblin minero: los del zombi con un tono más grave, el pistón como motor del taladro y un golpe metálico en cada golpe del taladro.
 
 ### Stats por spawn
 
@@ -339,7 +353,7 @@ src/main/java/gabriel/dgm/
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod
-└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin y minero),
+└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero y gran minero),
                                     sus IA propias, la flecha de goblin y ModMobs (registro)
 
 src/client/java/gabriel/dgm/client/

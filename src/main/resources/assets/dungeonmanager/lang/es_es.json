@@ -15,6 +15,10 @@
   "item.dungeonmanager.goblin_miner_spawn_egg": "Huevo generador de goblin minero",
   "death.attack.dungeonmanager.goblin_miner_pierce": "%1$s fue perforado por %2$s",
   "death.attack.dungeonmanager.goblin_miner_pierce.item": "%1$s fue perforado por %2$s con %3$s",
+  "entity.dungeonmanager.great_goblin_miner": "Gran goblin minero",
+  "item.dungeonmanager.great_goblin_miner_spawn_egg": "Huevo generador de gran goblin minero",
+  "death.attack.dungeonmanager.great_goblin_miner_drill": "%1$s fue taladrado por %2$s",
+  "death.attack.dungeonmanager.great_goblin_miner_drill.item": "%1$s fue taladrado por %2$s con %3$s",
   "key.dungeonmanager.open_gui": "Abrir Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 
