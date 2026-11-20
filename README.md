@@ -1,6 +1,6 @@
 # Dungeon Manager
 
-Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas.
+Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
 
 Está pensado para un servidor dedicado multijugador (modpack objetivo: *Prominence II RPG: Hasturian Era 3.9.12*). El servidor es quien manda: guarda los datos, decide cuándo aparece cada mob y valida todo lo que llega desde el cliente.
 
@@ -12,14 +12,15 @@ Está pensado para un servidor dedicado multijugador (modpack objetivo: *Promine
 2. [Requisitos e instalación](#requisitos-e-instalación)
 3. [Flujo de trabajo rápido](#flujo-de-trabajo-rápido)
 4. [Reglas de los spawns](#reglas-de-los-spawns)
-5. [Abrir la interfaz](#abrir-la-interfaz)
-6. [Interfaz gráfica](#interfaz-gráfica)
-7. [Persistencia de datos](#persistencia-de-datos)
-8. [Validaciones y límites](#validaciones-y-límites)
-9. [Mobs del mod](#mobs-del-mod)
-10. [Extras](#extras)
-11. [Estructura del código](#estructura-del-código)
-12. [Compilar](#compilar)
+5. [Minas regenerables](#minas-regenerables)
+6. [Abrir la interfaz](#abrir-la-interfaz)
+7. [Interfaz gráfica](#interfaz-gráfica)
+8. [Persistencia de datos](#persistencia-de-datos)
+9. [Validaciones y límites](#validaciones-y-límites)
+10. [Mobs del mod](#mobs-del-mod)
+11. [Extras](#extras)
+12. [Estructura del código](#estructura-del-código)
+13. [Compilar](#compilar)
 
 ---
 
@@ -30,6 +31,7 @@ Está pensado para un servidor dedicado multijugador (modpack objetivo: *Promine
 | **Selección** | Dos esquinas (`pos1` y `pos2`) que marca cada jugador. Es temporal, vive en memoria y es distinta para cada jugador. |
 | **Dungeon** | Una caja (cuboide) con nombre, creada a partir de la selección. Guarda su dimensión (Overworld, Nether, etc.) y sus límites mínimo/máximo, **ambos incluidos**. |
 | **Spawn** | Un punto **dentro** de una dungeon que hace aparecer un tipo de entidad (`minecraft:zombie`, mobs de otros mods…) cada cierto tiempo y en grupos de N. |
+| **Mina** | Un cuboide **dentro** de una dungeon cuyas menas se regeneran solas: cuando un jugador pica una, en su sitio queda roca y la mena vuelve al cabo del intervalo. Ver [Minas regenerables](#minas-regenerables). |
 
 Una dungeon puede tener tantos spawns como quieras. Cada spawn tiene:
 
@@ -121,6 +123,53 @@ Cada mob generado se marca con una etiqueta interna única del spawn (`dungeonma
 
 ---
 
+## Minas regenerables
+
+Una mina es una zona de la dungeon con menas que se regeneran. Se construye a mano, como cualquier otra parte de la dungeon, y el mod se encarga de reponer las menas.
+
+### Flujo
+
+```text
+1. Construye la mina con sus menas (en creativo).
+2. /dungeon → selecciona la dungeon → Minas → +
+3. Esquina 1 · Aquí y Esquina 2 · Aquí (o escribe las coordenadas). El cuboide se ve en el mundo en amarillo.
+4. ID ("vetas") e Intervalo en segundos (por defecto 300 = 5 min) → Añadir
+5. El mod captura las menas de la zona: "Mine 'vetas' added: 48 ores captured."
+```
+
+### Qué cuenta como mena
+
+Al capturar, un bloque cuenta como mena si cumple **cualquiera** de estas condiciones:
+
+1. Tiene la etiqueta `c:ores` (la convención de Fabric que usan la mayoría de mods).
+2. Su ID termina en `_ore` o contiene `_ore_` (por ejemplo `algúnmod:mana_ore`).
+3. Está en la etiqueta `dungeonmanager:mine_ores`. Viene vacía y se puede ampliar con un datapack.
+4. Está en el campo **Extra** de esa mina: IDs de bloque separados por comas (por ejemplo `otromod:mana_crystal, otromod:veta`). El servidor comprueba que existan.
+
+Así, una mena nueva que se añada al modpack funciona sin tocar el mod: si no la detectan las reglas 1–3, se escribe en **Extra** y se pulsa **Guardar**. Se guarda el estado completo del bloque (con sus propiedades), así que se restaura tal cual.
+
+### Reglas
+
+- **Al picar una mena** (en supervivencia o aventura), suelta su **drop vanilla** (con Fortuna y Toque de seda, como siempre) y en su sitio aparece el **relleno**. La mena queda *agotada*.
+- **Relleno**:
+  - Por defecto (*auto*): `deepslate` para las menas de pizarra profunda, `netherrack` para las del Nether, `end_stone` para las del End y `stone` para el resto.
+  - En el campo **Relleno** se puede poner otro bloque para toda la mina (por ejemplo `minecraft:tuff`). No puede ser un bloque con inventario.
+- **Regeneración**: la mena vuelve **en su sitio** cuando se cumple el intervalo de la mina, contado desde que se picó.
+  - Va en **tiempo real**, igual que los spawns: el tiempo cuenta aunque la zona esté descargada o el servidor apagado. Si se cumple con la zona descargada, la mena vuelve en cuanto alguien se acerque.
+  - Sustituye lo que haya en ese bloque (el relleno, aire o un bloque que haya puesto un jugador), **salvo** que sea un bloque con inventario o que haya un ser vivo ocupando el sitio. En ese caso lo vuelve a intentar cada segundo.
+- **Otras formas de quitar una mena** (explosiones, pistones, otros mods): cada segundo se revisan las menas de las zonas cargadas. Si falta alguna, se marca como agotada, se pone el relleno si el hueco está vacío y vuelve igual que las demás.
+- **En creativo**, romper una mena capturada la **quita de la mina** (no se regenera). Así se edita una mina: pon o quita menas en creativo y pulsa **Capturar**.
+- **Capturar** vuelve a leer la zona:
+  - Añade las menas nuevas, conserva las agotadas y olvida las posiciones que ya no son mena.
+  - La zona entera tiene que estar cargada, así que acércate a ella.
+  - **Guardar** también recaptura si cambian las esquinas o los bloques extra.
+- **Pausar**: las menas picadas se siguen registrando, pero no vuelve ninguna hasta reanudar la mina.
+- **Regenerar**: repone al momento todas las menas agotadas de las zonas cargadas, sin esperar al intervalo.
+- **Eliminar una mina** (o la dungeon entera) repone antes sus menas agotadas, para no dejar la construcción con huecos.
+- El mod **no protege** la mina ni el resto de la dungeon: los jugadores pueden picar el relleno y otros bloques como en cualquier otro sitio.
+
+---
+
 ## Abrir la interfaz
 
 | Comando | Qué hace |
@@ -143,7 +192,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 ┌─ DUNGEON MANAGER ───────────────────────────────────── ↻ ✕ ┐
 │ DUNGEONS (3)  │ cripta                  [Resaltar] [Borrar] │
 │ ┃ cripta    3 │ overworld · 41×21×41 · (100,60,200) → (…)   │
-│   torre     1 │ SPAWNS (3)   [+] │ [General] [Stats (2)]    │
+│   torre     1 │[Spawns][Minas][+]│ [General] [Stats (2)]    │
 │               │ ● entrada        │ ID        [entrada      ] │
 │               │ ● alfa         ✦ │ Entidad   [minecraft:…  ] │
 │               │ ● pasillo        │ Posición  [x][y][z][Aquí]│
@@ -168,7 +217,8 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 
 **Vista de dungeon** (cuando hay una seleccionada)
 - Cabecera con el nombre, la dimensión, el tamaño y los límites.
-- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro) y un contorno naranja parpadeante alrededor del bloque de cada spawn. Solo se ve si estás en la misma dimensión que la dungeon.
+- **Spawns / Minas**: el selector de encima de la lista cambia entre los spawns y las minas de la dungeon. El botón **+** crea un spawn o una mina, según lo que se esté viendo.
+- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn y el área de cada **mina** en dorado (más tenue si está pausada). Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
 - **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
 - El formulario tiene dos pestañas, **General** y **Stats**. Los botones de abajo son comunes a las dos, y **Guardar** guarda las dos a la vez.
@@ -179,6 +229,14 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - **Pestaña Stats** (solo se activa si la entidad es `dungeonmanager:*`): vida, daño, velocidad, detección, armadura, dureza, resistencia al empuje, regeneración (vida por segundo) y nombre visible. Un campo **vacío** usa el valor base del mob, que se muestra en gris dentro del campo. Al pasar el ratón por una etiqueta se ve su nombre completo, el valor base y el rango permitido. Un valor no numérico o fuera de rango pone el campo en rojo. La pestaña indica cuántos valores se han cambiado, por ejemplo "Stats (2)". Si cambias la entidad de un spawn a un mob vanilla o de otro mod, al guardar se descartan sus stats. Ver [Stats por spawn](#stats-por-spawn).
 - **Añadir / Guardar**: dice "Añadir" si estás creando un spawn nuevo y "Guardar" si estás editando uno (también permite renombrarlo).
 - **Pausar / Reanudar** y **Eliminar** (con doble confirmación).
+
+**Vista de minas** (selector en *Minas*)
+- **Lista**: ● activa, ○ pausada. A la derecha sale el número de menas y, en naranja, cuántas están agotadas (por ejemplo `48 -3`).
+- **Formulario**:
+  - Campos: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás), Intervalo en segundos, Relleno (vacío = *auto*) y Extra (bloques que también cuentan como mena).
+  - Debajo se muestran el número de menas, cuántas están agotadas y el tamaño de la mina.
+- Mientras escribes las esquinas, el cuboide de la mina se ve en el mundo en amarillo, aunque el resaltado esté apagado.
+- Botones: **Añadir / Guardar**, **Capturar**, **Regenerar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Minas regenerables](#minas-regenerables).
 
 **Barra de estado:** muestra el resultado de cada acción, en verde (✔) si ha ido bien y en rojo (✖) si ha fallado. **↻** recarga los datos del servidor y **✕** cierra la ventana.
 
@@ -228,7 +286,29 @@ Se guarda automáticamente al crear, editar o borrar algo, cuando cambia el segu
 ]
 ```
 
-`stats` es opcional y solo contiene los valores cambiados. Los archivos de versiones anteriores, que no lo tienen, se cargan igual (el spawn usa las stats base del mob).
+Cada dungeon guarda también sus minas en `mines`:
+
+```json
+"mines": [
+  {
+    "id": "vetas",
+    "minX": 110, "minY": 60, "minZ": 210,
+    "maxX": 125, "maxY": 68, "maxZ": 222,
+    "intervalTicks": 6000,
+    "enabled": true,
+    "filler": "",
+    "extraBlocks": [ "otromod:mana_crystal" ],
+    "ores": [
+      { "x": 112, "y": 61, "z": 214, "state": "minecraft:iron_ore", "depletedUntil": 0 },
+      { "x": 113, "y": 61, "z": 214, "state": "minecraft:deepslate_gold_ore", "depletedUntil": 1763650000000 }
+    ]
+  }
+]
+```
+
+`depletedUntil` es la hora real (en milisegundos) a la que vuelve una mena agotada; `0` significa que la mena está puesta.
+
+`stats` es opcional y solo contiene los valores cambiados. Lo mismo pasa con `mines`. Los archivos de versiones anteriores, que no lo tienen, se cargan igual (el spawn usa las stats base del mob).
 
 Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` ni `trackedEntities` salvo que quieras "liberar" un spawn bloqueado (en ese caso, deja `trackedEntities` como `{}`).
 
@@ -254,6 +334,12 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Resistencia al empuje | 0 – 1 |
 | Regeneración | 0 – 10 000 vida/s |
 | Nombre visible | Hasta 48 caracteres, sin códigos de formato `§` |
+| ID de mina | 1–32 caracteres: letras, números, `_` o `-` |
+| Minas por dungeon | Hasta 32 |
+| Tamaño de una mina | Hasta 64×64×64 bloques, con las dos esquinas dentro de la dungeon |
+| Menas por mina | Hasta 4096 |
+| Intervalo de una mina | 1 s – 24 horas (por defecto, 5 min) |
+| Bloques extra | Hasta 16 IDs de bloques registrados |
 
 ---
 
@@ -352,7 +438,10 @@ src/main/java/gabriel/dgm/
 │   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns)
 │   ├── DungeonSelection.java  Selección temporal pos1/pos2 de un jugador
 │   ├── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
+│   ├── MineDefinition.java    Datos de una mina (área, intervalo, relleno, bloques extra, menas)
+│   ├── MineOre.java           Una mena capturada: posición, estado del bloque y cuándo vuelve
 │   └── SpawnStats.java        Stats personalizadas opcionales de un spawn y sus rangos
+├── mines/MineManager.java           Minas: captura de menas, agotado al picarlas y regeneración
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod
@@ -364,7 +453,7 @@ src/client/java/gabriel/dgm/client/
 ├── DungeonManagementScreen.java    La GUI
 ├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
-├── SpawnHighlightRenderer.java     Contornos de los spawns en el mundo
+├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns y sus minas en el mundo
 └── mobs/                           Renderers GeckoLib de los mobs
 ```
 

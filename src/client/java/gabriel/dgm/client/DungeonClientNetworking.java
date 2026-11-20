@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import gabriel.dgm.network.DungeonNetworking;
@@ -52,6 +53,20 @@ public final class DungeonClientNetworking {
 					spawn.setStats(DungeonNetworking.readStats(buf));
 					dungeon.addSpawn(spawn);
 				}
+				int mineCount = Math.min(buf.readVarInt(), 64);
+				for (int j = 0; j < mineCount; j++) {
+					MineDefinition mine = new MineDefinition();
+					mine.setId(buf.readString(64));
+					mine.setBounds(readPos(buf), readPos(buf));
+					mine.setIntervalTicks(buf.readVarInt());
+					mine.setEnabled(buf.readBoolean());
+					mine.setFiller(buf.readString(256));
+					String extra = buf.readString(DungeonNetworking.EXTRA_BLOCKS_PACKET_LIMIT);
+					mine.setExtraBlocks(extra.isEmpty() ? List.of() : List.of(extra.split(",\\s*")));
+					int oreCount = buf.readVarInt();
+					mine.setSummary(oreCount, buf.readVarInt());
+					dungeon.addMine(mine);
+				}
 				dungeons.add(dungeon);
 			}
 
@@ -84,7 +99,22 @@ public final class DungeonClientNetworking {
 		ClientPlayNetworking.send(DungeonNetworking.GUI_ACTION, buf);
 	}
 
+	public static void sendMineAction(String action, String dungeonName, String mineId, String previousMineId,
+			String filler, String extraBlocks, BlockPos first, BlockPos second, int interval) {
+		PacketByteBuf buf = PacketByteBufs.create();
+		buf.writeString(action, 32);
+		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
+		buf.writeString(mineId == null ? "" : mineId, 64);
+		buf.writeString(previousMineId == null ? "" : previousMineId, 64);
+		buf.writeString(filler == null ? "" : filler, 256);
+		buf.writeString(extraBlocks == null ? "" : extraBlocks, DungeonNetworking.EXTRA_BLOCKS_PACKET_LIMIT);
+		DungeonNetworking.writePos(buf, first == null ? BlockPos.ORIGIN : first);
+		DungeonNetworking.writePos(buf, second == null ? BlockPos.ORIGIN : second);
+		buf.writeVarInt(interval);
+		ClientPlayNetworking.send(DungeonNetworking.MINE_ACTION, buf);
+	}
+
 	private static BlockPos readPos(PacketByteBuf buf) {
-		return new BlockPos(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+		return DungeonNetworking.readPos(buf);
 	}
 }

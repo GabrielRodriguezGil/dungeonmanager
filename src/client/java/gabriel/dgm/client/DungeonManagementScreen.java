@@ -14,6 +14,7 @@ import gabriel.dgm.client.ui.UiTheme;
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.client.MinecraftClient;
@@ -58,6 +59,13 @@ public class DungeonManagementScreen extends Screen {
 	private enum FormTab { GENERAL, STATS }
 
 	private static FormTab formTab = FormTab.GENERAL;
+
+	/** What the dungeon view lists: its spawns or its mines. */
+	private enum Section { SPAWNS, MINES }
+
+	private static Section section = Section.SPAWNS;
+	private static String selectedMineId = "";
+	private static String pendingMineSelection = "";
 
 	// Server state and UI selection are static so they survive closing and reopening the screen.
 	private static List<DungeonDefinition> serverDungeons = List.of();
@@ -106,6 +114,29 @@ public class DungeonManagementScreen extends Screen {
 
 	private ScrollList<DungeonDefinition> dungeonList;
 	private ScrollList<SpawnDefinition> spawnList;
+	private ScrollList<MineDefinition> mineList;
+
+	// Spawns / Mines switch and the widgets of each section
+	private FlatButton spawnsSectionButton;
+	private FlatButton minesSectionButton;
+	private final List<FlatButton> spawnSectionButtons = new ArrayList<>();
+	private final List<FlatButton> mineViewButtons = new ArrayList<>();
+	private final List<TextFieldWidget> mineViewFields = new ArrayList<>();
+
+	// Mine view
+	private TextFieldWidget mineIdField;
+	private final TextFieldWidget[] mineCornerFields = new TextFieldWidget[6];
+	private TextFieldWidget mineIntervalField;
+	private TextFieldWidget mineFillerField;
+	private TextFieldWidget mineExtraField;
+	private FlatButton saveMineButton;
+	private FlatButton captureMineButton;
+	private FlatButton restoreMineButton;
+	private FlatButton toggleMineButton;
+	private FlatButton removeMineButton;
+	private boolean confirmMineDelete;
+	/** Bottom of the mine buttons, for the info line below them. */
+	private int mineButtonsBottom;
 
 	// New-dungeon view
 	private TextFieldWidget dungeonNameField;
@@ -163,16 +194,27 @@ public class DungeonManagementScreen extends Screen {
 			selectedSpawnId = pendingSpawnSelection;
 		}
 		pendingSpawnSelection = "";
+		if (!pendingMineSelection.isEmpty()
+				&& findDungeon(selectedDungeonName).flatMap(d -> d.getMine(pendingMineSelection)).isPresent()) {
+			selectedMineId = pendingMineSelection;
+		}
+		pendingMineSelection = "";
 		if (findDungeon(selectedDungeonName).isEmpty()) {
 			selectDungeonStatic("");
-		} else if (findSelectedSpawn().isEmpty()) {
-			selectedSpawnId = "";
+		} else {
+			if (findSelectedSpawn().isEmpty()) {
+				selectedSpawnId = "";
+			}
+			if (findSelectedMine().isEmpty()) {
+				selectedMineId = "";
+			}
 		}
 	}
 
 	private static void selectDungeonStatic(String name) {
 		selectedDungeonName = name;
 		selectedSpawnId = "";
+		selectedMineId = "";
 		SpawnHighlightRenderer.selectDungeon(name);
 	}
 
@@ -189,6 +231,9 @@ public class DungeonManagementScreen extends Screen {
 		generalTabButtons.clear();
 		statsTabFields.clear();
 		statFields.clear();
+		spawnSectionButtons.clear();
+		mineViewButtons.clear();
+		mineViewFields.clear();
 
 		panelWidth = Math.min(this.width - 16, MAX_PANEL_WIDTH);
 		panelHeight = Math.min(this.height - 16, MAX_PANEL_HEIGHT);
@@ -205,10 +250,12 @@ public class DungeonManagementScreen extends Screen {
 		initSidebar();
 		initHeader();
 		initSpawnView();
+		initMineView();
 		initCreateView();
 
 		SpawnHighlightRenderer.selectDungeon(selectedDungeonName);
 		findSelectedSpawn().ifPresentOrElse(this::populateSpawnFields, this::clearSpawnFields);
+		findSelectedMine().ifPresentOrElse(this::populateMineFields, this::clearMineFields);
 		DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0);
 	}
 
@@ -245,8 +292,10 @@ public class DungeonManagementScreen extends Screen {
 			dungeon -> {
 				selectDungeonStatic(dungeon.getName());
 				spawnList.resetScroll();
+				mineList.resetScroll();
 				resetConfirmations();
 				clearSpawnFields();
+				clearMineFields();
 				setFocused(null);
 			},
 			Text.translatable(KEY + "no_dungeons"));
@@ -291,12 +340,33 @@ public class DungeonManagementScreen extends Screen {
 
 		FlatButton newSpawn = addDrawableChild(new FlatButton(spawnListX + spawnListWidth - 14, contentY - 2, 14, 12,
 			Text.literal("+"), button -> {
-				selectedSpawnId = "";
 				resetConfirmations();
-				clearSpawnFields();
-				setFocused(spawnIdField);
+				if (section == Section.MINES) {
+					selectedMineId = "";
+					clearMineFields();
+					setFocused(mineIdField);
+				} else {
+					selectedSpawnId = "";
+					clearSpawnFields();
+					setFocused(spawnIdField);
+				}
 			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(newSpawn);
+
+		// Spawns / Mines switch, where the list caption used to be
+		int switchWidth = (spawnListWidth - 18) / 2;
+		spawnsSectionButton = addDrawableChild(new FlatButton(spawnListX, contentY - 2, switchWidth, TAB_HEIGHT,
+			Text.translatable(KEY + "section.spawns"), button -> {
+				section = Section.SPAWNS;
+				resetConfirmations();
+			}, FlatButton.Style.NORMAL));
+		minesSectionButton = addDrawableChild(new FlatButton(spawnListX + switchWidth + 2, contentY - 2, switchWidth, TAB_HEIGHT,
+			Text.translatable(KEY + "section.mines"), button -> {
+				section = Section.MINES;
+				resetConfirmations();
+			}, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(spawnsSectionButton);
+		spawnViewButtons.add(minesSectionButton);
 
 		spawnList = new ScrollList<>(
 			(context, spawn, rowX, rowY, rowWidth, selected, hovered) -> {
@@ -330,6 +400,8 @@ public class DungeonManagementScreen extends Screen {
 			Text.translatable(KEY + "tab.stats"), button -> formTab = FormTab.STATS, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(generalTabButton);
 		spawnViewButtons.add(statsTabButton);
+		spawnSectionButtons.add(generalTabButton);
+		spawnSectionButtons.add(statsTabButton);
 		formTop = contentY + TAB_HEIGHT + 4;
 
 		int row = formTop;
@@ -395,6 +467,107 @@ public class DungeonManagementScreen extends Screen {
 		spawnViewButtons.add(saveSpawnButton);
 		spawnViewButtons.add(toggleSpawnButton);
 		spawnViewButtons.add(removeSpawnButton);
+		spawnSectionButtons.add(hereButton);
+		spawnSectionButtons.add(saveSpawnButton);
+		spawnSectionButtons.add(toggleSpawnButton);
+		spawnSectionButtons.add(removeSpawnButton);
+	}
+
+	/** Mine form: same column as the spawn form, without tabs (it starts where the tabs are). */
+	private void initMineView() {
+		mineList = new ScrollList<>(
+			(context, mine, rowX, rowY, rowWidth, selected, hovered) -> {
+				boolean enabled = mine.isEnabled();
+				context.drawText(textRenderer, enabled ? "●" : "○", rowX + 6, rowY + 3,
+					enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
+				String count = Integer.toString(mine.getOreCount());
+				int depleted = mine.getDepletedCount();
+				String depletedText = depleted > 0 ? " -" + depleted : "";
+				int countWidth = textRenderer.getWidth(count + depletedText);
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(mine.getId()), rowX + 16, rowY + 3,
+					rowWidth - 24 - countWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+				int countX = rowX + rowWidth - countWidth - 4;
+				context.drawText(textRenderer, count, countX, rowY + 3, UiTheme.TEXT_DIM, false);
+				if (!depletedText.isEmpty()) {
+					context.drawText(textRenderer, depletedText, countX + textRenderer.getWidth(count), rowY + 3,
+						UiTheme.ACCENT, false);
+				}
+			},
+			mine -> mine.getId().equalsIgnoreCase(selectedMineId),
+			mine -> {
+				selectedMineId = mine.getId();
+				resetConfirmations();
+				populateMineFields(mine);
+				setFocused(null);
+			},
+			Text.translatable(KEY + "no_mines"));
+		mineList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
+
+		int fieldX = formX + labelWidth;
+		int fieldWidth = formWidth - labelWidth;
+		int row = contentY - 2;
+		mineIdField = mineField(fieldX, row, fieldWidth, 32);
+		int hereWidth = 40;
+		int coordWidth = (fieldWidth - hereWidth - 12) / 3;
+		for (int corner = 0; corner < 2; corner++) {
+			row += ROW_STEP;
+			int base = corner * 3;
+			for (int axis = 0; axis < 3; axis++) {
+				mineCornerFields[base + axis] = mineField(fieldX + axis * (coordWidth + 4), row, coordWidth, 16);
+			}
+			FlatButton here = addDrawableChild(new FlatButton(fieldX + fieldWidth - hereWidth, row, hereWidth, FIELD_HEIGHT,
+				Text.translatable(KEY + "here"), button -> fillWithPlayerPosition(mineCornerFields[base],
+					mineCornerFields[base + 1], mineCornerFields[base + 2], false), FlatButton.Style.NORMAL));
+			mineViewButtons.add(here);
+		}
+		// Interval and filler share a row: the filler is usually left on "auto".
+		row += ROW_STEP;
+		int intervalWidth = 44;
+		mineIntervalField = mineField(fieldX, row, intervalWidth, 8);
+		int fillerLabelWidth = textRenderer.getWidth(Text.translatable(KEY + "mine.filler")) + 6;
+		int fillerX = fieldX + intervalWidth + 12 + fillerLabelWidth;
+		mineFillerField = mineField(fillerX, row, Math.max(30, fieldX + fieldWidth - fillerX), 256);
+		row += ROW_STEP;
+		mineExtraField = mineField(fieldX, row, fieldWidth, 512);
+		row += ROW_STEP + 2;
+
+		int buttonWidth = (formWidth - 8) / 3;
+		saveMineButton = mineButton(formX, row, buttonWidth, "mine.add", this::sendMineUpdate, FlatButton.Style.PRIMARY);
+		captureMineButton = mineButton(formX + buttonWidth + 4, row, buttonWidth, "mine.capture",
+			() -> sendSelectedMineAction("capture_mine"), FlatButton.Style.NORMAL);
+		restoreMineButton = mineButton(formX + 2 * (buttonWidth + 4), row, buttonWidth, "mine.restore",
+			() -> sendSelectedMineAction("restore_mine"), FlatButton.Style.NORMAL);
+		row += ROW_STEP;
+		toggleMineButton = mineButton(formX, row, buttonWidth, "mine.pause",
+			() -> sendSelectedMineAction("toggle_mine"), FlatButton.Style.NORMAL);
+		removeMineButton = mineButton(formX + buttonWidth + 4, row, buttonWidth, "mine.remove", () -> {
+			if (selectedMineId.isEmpty()) {
+				return;
+			}
+			if (confirmMineDelete) {
+				sendSelectedMineAction("remove_mine");
+				selectedMineId = "";
+				clearMineFields();
+				resetConfirmations();
+			} else {
+				confirmMineDelete = true;
+				setLocalStatus(Text.translatable(KEY + "confirm.remove_mine"), StatusKind.NEUTRAL);
+			}
+		}, FlatButton.Style.NORMAL);
+		mineButtonsBottom = row + FIELD_HEIGHT;
+	}
+
+	private FlatButton mineButton(int x, int y, int width, String key, Runnable action, FlatButton.Style style) {
+		FlatButton button = addDrawableChild(new FlatButton(x, y, width, FIELD_HEIGHT, Text.translatable(KEY + key),
+			pressed -> action.run(), style));
+		mineViewButtons.add(button);
+		return button;
+	}
+
+	private TextFieldWidget mineField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = field(x, y, width, maxLength);
+		mineViewFields.add(field);
+		return field;
 	}
 
 	private void initCreateView() {
@@ -515,6 +688,94 @@ public class DungeonManagementScreen extends Screen {
 		}
 	}
 
+	private void sendMineUpdate() {
+		if (selectedDungeonName.isEmpty()) {
+			setLocalStatus(Text.translatable(KEY + "error.select_dungeon"), StatusKind.ERROR);
+			return;
+		}
+		try {
+			int[] coords = new int[6];
+			for (int i = 0; i < 6; i++) {
+				coords[i] = Integer.parseInt(mineCornerFields[i].getText().trim());
+			}
+			int interval = (int) Math.min(Integer.MAX_VALUE, Math.round(parseSeconds(mineIntervalField.getText()) * 20.0D));
+			boolean updating = findSelectedMine().isPresent();
+			String mineId = mineIdField.getText().trim();
+			DungeonClientNetworking.sendMineAction(updating ? "update_mine" : "add_mine", selectedDungeonName, mineId,
+				updating ? selectedMineId : "", mineFillerField.getText().trim(), mineExtraField.getText().trim(),
+				new BlockPos(coords[0], coords[1], coords[2]), new BlockPos(coords[3], coords[4], coords[5]), interval);
+			pendingMineSelection = mineId;
+			resetConfirmations();
+		} catch (NumberFormatException exception) {
+			setLocalStatus(Text.translatable(KEY + "error.mine_numbers"), StatusKind.ERROR);
+		}
+	}
+
+	/** Capture, regenerate, pause/resume or remove the selected mine (the server only needs its ID). */
+	private void sendSelectedMineAction(String action) {
+		if (selectedDungeonName.isEmpty() || selectedMineId.isEmpty()) {
+			return;
+		}
+		DungeonClientNetworking.sendMineAction(action, selectedDungeonName, selectedMineId, "", "", "",
+			BlockPos.ORIGIN, BlockPos.ORIGIN, 0);
+	}
+
+	private void populateMineFields(MineDefinition mine) {
+		mineIdField.setText(mine.getId());
+		int[] values = { mine.getMinX(), mine.getMinY(), mine.getMinZ(), mine.getMaxX(), mine.getMaxY(), mine.getMaxZ() };
+		for (int i = 0; i < 6; i++) {
+			mineCornerFields[i].setText(Integer.toString(values[i]));
+		}
+		mineIntervalField.setText(format(mine.getIntervalTicks() / 20.0D));
+		mineFillerField.setText(mine.getFiller());
+		mineExtraField.setText(String.join(", ", mine.getExtraBlocks()));
+	}
+
+	private void clearMineFields() {
+		mineIdField.setText("");
+		for (TextFieldWidget field : mineCornerFields) {
+			field.setText("");
+		}
+		mineIntervalField.setText(format(MineDefinition.DEFAULT_INTERVAL_TICKS / 20.0D));
+		mineFillerField.setText("");
+		mineExtraField.setText("");
+	}
+
+	/** True when a mine field holds a value the server would reject for sure (non-numeric coordinates or interval). */
+	private boolean isMineFieldInvalid(TextFieldWidget field) {
+		String text = field.getText().trim();
+		if (text.isEmpty()) {
+			return false;
+		}
+		try {
+			if (field == mineIntervalField) {
+				double seconds = parseSeconds(text);
+				return seconds < 1.0D || seconds > 86_400.0D;
+			}
+			for (TextFieldWidget corner : mineCornerFields) {
+				if (corner == field) {
+					Integer.parseInt(text);
+				}
+			}
+			return false;
+		} catch (NumberFormatException exception) {
+			return true;
+		}
+	}
+
+	/** Corners typed in the mine form, or null while they are incomplete. */
+	private BlockPos[] mineFormCorners() {
+		try {
+			int[] coords = new int[6];
+			for (int i = 0; i < 6; i++) {
+				coords[i] = Integer.parseInt(mineCornerFields[i].getText().trim());
+			}
+			return new BlockPos[] { new BlockPos(coords[0], coords[1], coords[2]), new BlockPos(coords[3], coords[4], coords[5]) };
+		} catch (NumberFormatException exception) {
+			return null;
+		}
+	}
+
 	/** Builds the overrides from the Stats tab; empty fields stay null (= base value). */
 	private SpawnStats readStatFields() {
 		SpawnStats stats = new SpawnStats();
@@ -585,6 +846,7 @@ public class DungeonManagementScreen extends Screen {
 	private void resetConfirmations() {
 		confirmDungeonDelete = false;
 		confirmSpawnDelete = false;
+		confirmMineDelete = false;
 	}
 
 	private static void setLocalStatus(Text text, StatusKind kind) {
@@ -610,6 +872,13 @@ public class DungeonManagementScreen extends Screen {
 			return Optional.empty();
 		}
 		return findSelectedDungeon().flatMap(dungeon -> dungeon.getSpawn(selectedSpawnId));
+	}
+
+	private static Optional<MineDefinition> findSelectedMine() {
+		if (selectedMineId.isEmpty()) {
+			return Optional.empty();
+		}
+		return findSelectedDungeon().flatMap(dungeon -> dungeon.getMine(selectedMineId));
 	}
 
 	private Text highlightText() {
@@ -857,6 +1126,18 @@ public class DungeonManagementScreen extends Screen {
 		return builder.toString();
 	}
 
+	/** "Minas (2)" when it fits in the switch button, "Minas" otherwise. */
+	private Text sectionLabel(String key, int count, FlatButton button) {
+		Text withCount = Text.translatable(KEY + key + "_count", count);
+		return textRenderer.getWidth(withCount) + 6 <= button.getWidth() ? withCount : Text.translatable(KEY + key);
+	}
+
+	@Override
+	public void removed() {
+		SpawnHighlightRenderer.setMinePreview(null, null);
+		super.removed();
+	}
+
 	private static String format(double value) {
 		return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
 	}
@@ -900,6 +1181,46 @@ public class DungeonManagementScreen extends Screen {
 		}
 		customNameField.setSuggestion(customNameField.getText().isEmpty()
 			? Text.translatable(KEY + "stat.name_hint").getString() : null);
+		// Spawns / Mines section: hide the widgets of the other one.
+		boolean minesSection = spawnView && section == Section.MINES;
+		if (minesSection) {
+			for (FlatButton button : spawnSectionButtons) {
+				button.visible = false;
+			}
+			for (TextFieldWidget field : spawnViewFields) {
+				field.setVisible(false);
+			}
+		}
+		for (FlatButton button : mineViewButtons) {
+			button.visible = minesSection;
+		}
+		for (TextFieldWidget field : mineViewFields) {
+			field.setVisible(minesSection);
+			field.setEditableColor(isMineFieldInvalid(field) ? UiTheme.ERROR : UiTheme.TEXT);
+		}
+		findSelectedDungeon().ifPresent(dungeon -> {
+			spawnsSectionButton.setMessage(sectionLabel("section.spawns", dungeon.getSpawns().size(), spawnsSectionButton));
+			minesSectionButton.setMessage(sectionLabel("section.mines", dungeon.getMines().size(), minesSectionButton));
+		});
+		spawnsSectionButton.setHighlighted(section == Section.SPAWNS);
+		minesSectionButton.setHighlighted(section == Section.MINES);
+		mineFillerField.setSuggestion(mineFillerField.getText().isEmpty()
+			? Text.translatable(KEY + "mine.filler_auto").getString() : null);
+		mineExtraField.setSuggestion(mineExtraField.getText().isEmpty()
+			? Text.translatable(KEY + "mine.extra_hint").getString() : null);
+		Optional<MineDefinition> mine = findSelectedMine();
+		saveMineButton.setMessage(Text.translatable(KEY + (mine.isPresent() ? "mine.save" : "mine.add")));
+		captureMineButton.active = mine.isPresent();
+		restoreMineButton.active = mine.isPresent();
+		toggleMineButton.active = mine.isPresent();
+		toggleMineButton.setMessage(Text.translatable(KEY + (mine.map(MineDefinition::isEnabled).orElse(true)
+			? "mine.pause" : "mine.resume")));
+		removeMineButton.active = mine.isPresent();
+		removeMineButton.setStyle(confirmMineDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
+		removeMineButton.setMessage(Text.translatable(KEY + (confirmMineDelete ? "confirm" : "mine.remove")));
+		BlockPos[] corners = minesSection ? mineFormCorners() : null;
+		SpawnHighlightRenderer.setMinePreview(corners == null ? null : corners[0], corners == null ? null : corners[1]);
+
 		for (FlatButton button : createViewButtons) {
 			button.visible = !spawnView;
 		}
@@ -991,13 +1312,18 @@ public class DungeonManagementScreen extends Screen {
 		UiTheme.drawTrimmed(context, textRenderer, info, x, bodyY + 18, headerRight - x, UiTheme.TEXT_DIM);
 		context.fill(detailX, bodyY + HEADER_HEIGHT, detailX + detailWidth, bodyY + HEADER_HEIGHT + 1, UiTheme.BORDER);
 
-		// Spawn list
-		UiTheme.caption(context, textRenderer, Text.translatable(KEY + "spawns", dungeon.getSpawns().size()), spawnListX, contentY);
+		// Spawn or mine list (the Spawns / Mines switch sits above it)
 		UiTheme.panel(context, spawnListX - 1, contentY + 13, spawnListWidth + 2, bodyBottom - PAD - contentY - 12,
 			UiTheme.PANEL_DARK, UiTheme.BORDER);
+		context.fill(formX - 5, contentY, formX - 4, bodyBottom - PAD, UiTheme.BORDER);
+		if (section == Section.MINES) {
+			mineList.setItems(dungeon.getMines());
+			mineList.render(context, textRenderer, mouseX, mouseY);
+			renderMineForm(context);
+			return;
+		}
 		spawnList.setItems(dungeon.getSpawns());
 		spawnList.render(context, textRenderer, mouseX, mouseY);
-		context.fill(formX - 5, contentY, formX - 4, bodyBottom - PAD, UiTheme.BORDER);
 
 		int row = formTop + 4;
 		if (formTab == FormTab.STATS) {
@@ -1032,6 +1358,29 @@ public class DungeonManagementScreen extends Screen {
 		}
 	}
 
+	private void renderMineForm(DrawContext context) {
+		int row = contentY + 2;
+		label(context, "mine.id", formX, row);
+		label(context, "mine.corner1", formX, row + ROW_STEP);
+		label(context, "mine.corner2", formX, row + 2 * ROW_STEP);
+		label(context, "mine.interval", formX, row + 3 * ROW_STEP);
+		context.drawText(textRenderer, Text.literal("s"), mineIntervalField.getX() + mineIntervalField.getWidth() + 6,
+			row + 3 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		context.drawText(textRenderer, Text.translatable(KEY + "mine.filler"), mineFillerField.getX() - 4
+			- textRenderer.getWidth(Text.translatable(KEY + "mine.filler")) - 2, row + 3 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		label(context, "mine.extra", formX, row + 4 * ROW_STEP);
+
+		int infoY = mineButtonsBottom + 6;
+		if (infoY + 9 > bodyBottom - 2) {
+			return;
+		}
+		Text info = findSelectedMine()
+			.<Text>map(mine -> Text.translatable(KEY + "mine.info", mine.getOreCount(), mine.getDepletedCount(),
+				mine.getMaxX() - mine.getMinX() + 1, mine.getMaxY() - mine.getMinY() + 1, mine.getMaxZ() - mine.getMinZ() + 1))
+			.orElse(Text.translatable(KEY + "mine.hint"));
+		UiTheme.drawTrimmed(context, textRenderer, info, formX, infoY, formWidth, UiTheme.TEXT_DIM);
+	}
+
 	private void renderStatsLabels(DrawContext context, int row) {
 		SpawnStats.Stat[] stats = SpawnStats.Stat.values();
 		for (int i = 0; i < stats.length; i++) {
@@ -1050,7 +1399,7 @@ public class DungeonManagementScreen extends Screen {
 
 	/** Full name, base value and allowed range of the stat under the mouse (Stats tab only). */
 	private void renderStatTooltip(DrawContext context, int mouseX, int mouseY) {
-		if (formTab != FormTab.STATS || findSelectedDungeon().isEmpty()) {
+		if (formTab != FormTab.STATS || section != Section.SPAWNS || findSelectedDungeon().isEmpty()) {
 			return;
 		}
 		SpawnStats.Stat[] stats = SpawnStats.Stat.values();
@@ -1135,6 +1484,9 @@ public class DungeonManagementScreen extends Screen {
 					border = UiTheme.ERROR;
 				}
 			}
+			if (mineViewFields.contains(field) && isMineFieldInvalid(field)) {
+				border = UiTheme.ERROR;
+			}
 			UiTheme.panel(context, x, y, width, FIELD_HEIGHT, 0xFF121317, border);
 		}
 	}
@@ -1168,7 +1520,7 @@ public class DungeonManagementScreen extends Screen {
 		if (dungeonList.mouseClicked(mouseX, mouseY)) {
 			return true;
 		}
-		return findSelectedDungeon().isPresent() && spawnList.mouseClicked(mouseX, mouseY);
+		return findSelectedDungeon().isPresent() && currentList().mouseClicked(mouseX, mouseY);
 	}
 
 	@Override
@@ -1182,10 +1534,14 @@ public class DungeonManagementScreen extends Screen {
 		if (dungeonList.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
-		if (findSelectedDungeon().isPresent() && spawnList.mouseScrolled(mouseX, mouseY, amount)) {
+		if (findSelectedDungeon().isPresent() && currentList().mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, amount);
+	}
+
+	private ScrollList<?> currentList() {
+		return section == Section.MINES ? mineList : spawnList;
 	}
 
 	@Override

@@ -14,7 +14,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 5 | Great Goblin (mini boss) | ✅ |
 | 6 | Goblin minero (pico) | ✅ |
 | 7 | Goblin minero grande (taladro) | ✅ |
-| 8+ | Campamentos (cofre), resto de goblins, boss del piso 5, minas | 💬 |
+| 8 | Minas regenerables | ✅ |
+| 9+ | Campamentos (cofre), resto de goblins, boss del piso 5 | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -342,12 +343,46 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
+## Fase 8: Minas regenerables ✅
+
+**Objetivo:** zonas de mina dentro de una dungeon cuyas menas vuelven a salir un tiempo después de picarlas, como los spawns de mobs. Se gestionan desde la GUI.
+
+**Diseño acordado:**
+- **Captura de zona:**
+  - El admin construye la mina a mano con sus menas.
+  - Marca un cuboide dentro de la dungeon (como máximo 64×64×64) y el mod captura las menas que hay (hasta 4096 por mina y 32 minas por dungeon).
+  - Cada mena se regenera en su sitio y con su estado de bloque.
+- **Qué es una mena:**
+  - Bloques con la etiqueta `c:ores`, o con `_ore` al final o en medio del ID.
+  - La etiqueta `dungeonmanager:mine_ores` (vacía, ampliable con un datapack).
+  - El campo *Extra* de cada mina (IDs separados por comas).
+  - Así funcionan también las menas que se añadan más adelante al modpack, como la mena de maná, sin tocar el código.
+- **Hueco:** mientras está agotada, en su sitio hay roca base.
+  - En *auto*: pizarra profunda, netherrack, piedra del End o piedra, según la mena.
+  - También se puede elegir un bloque de relleno para toda la mina.
+- **Tiempo:** cada mena vuelve X segundos después de picarla (por defecto 5 min), en **tiempo real**, como los spawns.
+- **Drops:** los de vanilla (Fortuna y Toque de seda incluidos).
+- **Detección:**
+  - `PlayerBlockBreakEvents.AFTER` (sin mixins).
+  - Una revisión cada segundo en los chunks cargados para lo que quite otra cosa (explosiones, pistones).
+  - En creativo, romper una mena la quita de la mina, para poder editarla.
+- **GUI:** selector *Spawns / Minas* en la vista de la dungeon, con formulario propio (ID, esquinas, intervalo, relleno y extra) y los botones Capturar, Regenerar, Pausar y Eliminar. Se usa un paquete de red propio, `dungeonmanager:mine_action`.
+
+**Terminado cuando:**
+- [x] Al crear una mina se capturan sus menas (de piedra, de deepslate y de otros mods).
+- [x] Al picar una mena sale su drop vanilla y en su sitio queda la roca correcta. Vuelve al cumplirse el intervalo, también después de reiniciar el servidor.
+- [x] Las menas destruidas por TNT también se regeneran.
+- [x] Pausar, Regenerar, Capturar (fusionando con las agotadas) y Eliminar funcionan.
+- [x] Un bloque añadido en *Extra* se captura y se regenera.
+- [x] Un `dungeon_manager.json` antiguo, sin `mines`, se sigue cargando.
+
+---
+
 ## Fases siguientes 💬
 
 Por definir, en este orden aproximado: campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 y el boss del piso 5.
 
 **Ideas nuevas (pendientes de definir):**
-- **Zonas de minería con minerales que se regeneran** con el tiempo, igual que los spawns de mobs. Por ejemplo, una zona de mina en los primeros pisos.
 - Los **goblins mineros** de esas minas están en las fases 6 y 7. Queda pendiente un **Brute Goblin**: más tocho, relacionado con la mina o con el Great Goblin, por concretar.
 - El usuario pasará los **modelos** de los próximos goblins.
 

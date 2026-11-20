@@ -3,6 +3,7 @@ package gabriel.dgm.network;
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
+import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -16,6 +17,8 @@ public final class DungeonNetworking {
 	public static final Identifier GUI_ACTION = new Identifier(DungeonManager.MOD_ID, "gui_action");
 	public static final Identifier GUI_STATE = new Identifier(DungeonManager.MOD_ID, "gui_state");
 	public static final Identifier OPEN_GUI = new Identifier(DungeonManager.MOD_ID, "open_gui");
+	public static final Identifier MINE_ACTION = new Identifier(DungeonManager.MOD_ID, "mine_action");
+	public static final int EXTRA_BLOCKS_PACKET_LIMIT = 1024;
 	/** Wire limit for custom names; the server validates the real limit ({@link SpawnStats#MAX_NAME_LENGTH}). */
 	private static final int NAME_PACKET_LIMIT = 64;
 
@@ -42,6 +45,20 @@ public final class DungeonNetworking {
 
 			server.execute(() -> DungeonManager.getInstance().handleGuiAction(
 				player, action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize, stats));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(MINE_ACTION, (server, player, handler, buf, responseSender) -> {
+			String action = buf.readString(32);
+			String dungeonName = buf.readString(64);
+			String mineId = buf.readString(64);
+			String previousMineId = buf.readString(64);
+			String filler = buf.readString(256);
+			String extraBlocks = buf.readString(EXTRA_BLOCKS_PACKET_LIMIT);
+			BlockPos first = readPos(buf);
+			BlockPos second = readPos(buf);
+			int interval = buf.readVarInt();
+
+			server.execute(() -> DungeonManager.getInstance().handleMineAction(
+				player, action, dungeonName, mineId, previousMineId, filler, extraBlocks, first, second, interval));
 		});
 	}
 
@@ -113,6 +130,20 @@ public final class DungeonNetworking {
 				buf.writeBoolean(spawn.isEnabled());
 				writeStats(buf, spawn.getStats());
 			}
+			int mineCount = Math.min(dungeon.getMines().size(), 64);
+			buf.writeVarInt(mineCount);
+			for (int mineIndex = 0; mineIndex < mineCount; mineIndex++) {
+				MineDefinition mine = dungeon.getMines().get(mineIndex);
+				buf.writeString(mine.getId(), 64);
+				writePos(buf, mine.getMin());
+				writePos(buf, mine.getMax());
+				buf.writeVarInt(mine.getIntervalTicks());
+				buf.writeBoolean(mine.isEnabled());
+				buf.writeString(mine.getFiller(), 256);
+				buf.writeString(String.join(", ", mine.getExtraBlocks()), EXTRA_BLOCKS_PACKET_LIMIT);
+				buf.writeVarInt(mine.getOreCount());
+				buf.writeVarInt(mine.getDepletedCount());
+			}
 		}
 
 		DungeonSelection selection = DungeonManager.getInstance().getSelection(player.getUuid());
@@ -129,7 +160,11 @@ public final class DungeonNetworking {
 		ServerPlayNetworking.send(player, GUI_STATE, buf);
 	}
 
-	private static void writePos(PacketByteBuf buf, BlockPos pos) {
+	public static BlockPos readPos(PacketByteBuf buf) {
+		return new BlockPos(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+	}
+
+	public static void writePos(PacketByteBuf buf, BlockPos pos) {
 		buf.writeVarInt(pos.getX());
 		buf.writeVarInt(pos.getY());
 		buf.writeVarInt(pos.getZ());

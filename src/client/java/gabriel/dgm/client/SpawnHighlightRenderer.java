@@ -3,6 +3,7 @@ package gabriel.dgm.client;
 import java.util.List;
 
 import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -19,6 +20,8 @@ public final class SpawnHighlightRenderer {
 	private static BlockPos selectionFirst;
 	private static BlockPos selectionSecond;
 	private static String selectionDimension = "";
+	private static BlockPos minePreviewFirst;
+	private static BlockPos minePreviewSecond;
 
 	private SpawnHighlightRenderer() {
 	}
@@ -51,6 +54,12 @@ public final class SpawnHighlightRenderer {
 		selectionDimension = dimension == null ? "" : dimension;
 	}
 
+	/** Corners typed in the mine form while the GUI is open (null = nothing to preview). */
+	public static void setMinePreview(BlockPos first, BlockPos second) {
+		minePreviewFirst = first;
+		minePreviewSecond = second;
+	}
+
 	private static boolean isCurrentDimension(WorldRenderContext context, String dimensionId) {
 		Identifier dimension = Identifier.tryParse(dimensionId);
 		return dimension != null && context.world().getRegistryKey().getValue().equals(dimension);
@@ -65,15 +74,27 @@ public final class SpawnHighlightRenderer {
 			renderSelection(context);
 			return;
 		}
-		if (!enabled) {
-			return;
-		}
-
 		DungeonDefinition selectedDungeon = dungeons.stream()
 			.filter(dungeon -> dungeon.getName().equalsIgnoreCase(selectedDungeonName))
 			.findFirst()
 			.orElse(null);
 		if (selectedDungeon == null || !isCurrentDimension(context, selectedDungeon.getDimension())) {
+			return;
+		}
+		if (minePreviewFirst != null && minePreviewSecond != null) {
+			// Mine being edited in the GUI: shown even with the highlight off.
+			Box preview = new Box(
+				Math.min(minePreviewFirst.getX(), minePreviewSecond.getX()),
+				Math.min(minePreviewFirst.getY(), minePreviewSecond.getY()),
+				Math.min(minePreviewFirst.getZ(), minePreviewSecond.getZ()),
+				Math.max(minePreviewFirst.getX(), minePreviewSecond.getX()) + 1,
+				Math.max(minePreviewFirst.getY(), minePreviewSecond.getY()) + 1,
+				Math.max(minePreviewFirst.getZ(), minePreviewSecond.getZ()) + 1)
+				.offset(-context.camera().getPos().x, -context.camera().getPos().y, -context.camera().getPos().z);
+			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
+				preview.expand(0.02D), 1.0F, 0.95F, 0.6F, pulse(context));
+		}
+		if (!enabled) {
 			return;
 		}
 
@@ -90,6 +111,15 @@ public final class SpawnHighlightRenderer {
 			area.expand(0.01D), 0.35F, 0.75F, 1.0F, 0.9F);
 		WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
 			area.expand(0.04D), 0.55F, 0.85F, 1.0F, 0.35F);
+
+		// Mines in gold
+		for (MineDefinition mine : selectedDungeon.getMines()) {
+			Box mineBox = new Box(mine.getMinX(), mine.getMinY(), mine.getMinZ(),
+				mine.getMaxX() + 1, mine.getMaxY() + 1, mine.getMaxZ() + 1)
+				.offset(-cameraX, -cameraY, -cameraZ);
+			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
+				mineBox.expand(0.015D), 1.0F, 0.78F, 0.2F, mine.isEnabled() ? 0.9F : 0.4F);
+		}
 
 		for (SpawnDefinition spawn : selectedDungeon.getSpawns()) {
 			BlockPos pos = BlockPos.ofFloored(spawn.getX(), spawn.getY(), spawn.getZ());

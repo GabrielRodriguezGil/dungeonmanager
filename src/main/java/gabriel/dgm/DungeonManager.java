@@ -12,6 +12,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import gabriel.dgm.items.ModItems;
+import gabriel.dgm.mines.MineManager;
+import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.mobs.ModMobs;
 import org.slf4j.Logger;
@@ -29,6 +31,7 @@ import gabriel.dgm.storage.DungeonStorage;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -61,6 +64,7 @@ public class DungeonManager implements ModInitializer {
 	private MinecraftServer server;
 	private Path savePath;
 	private boolean storageDirty;
+	private final MineManager mineManager = new MineManager();
 
 	public DungeonManager() {
 		INSTANCE = this;
@@ -108,7 +112,21 @@ public class DungeonManager implements ModInitializer {
 				}
 			}
 		});
-		DungeonNetworking.registerServerReceivers();		LOGGER.info("Dungeon Manager initialized.");
+		PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+			if (!(world instanceof ServerWorld serverWorld)) {
+				return;
+			}
+			String dimension = world.getRegistryKey().getValue().toString();
+			long now = System.currentTimeMillis();
+			for (DungeonDefinition dungeon : dungeons.values()) {
+				if (dimension.equals(dungeon.getDimension()) && dungeon.contains(pos)
+						&& mineManager.onBlockBroken(serverWorld, dungeon, pos, player.isCreative(), now)) {
+					storageDirty = true;
+				}
+			}
+		});
+		DungeonNetworking.registerServerReceivers();
+		LOGGER.info("Dungeon Manager initialized.");
 		ModItems.registerModItems();
 		ModMobs.register();
 	}
@@ -346,6 +364,140 @@ public class DungeonManager implements ModInitializer {
 		return GuiResult.ok("Spawn '" + spawnId + "' removed.");
 	}
 
+	private ServerWorld getWorld(DungeonDefinition dungeon) {
+		Identifier identifier = Identifier.tryParse(dungeon.getDimension());
+		if (server == null || identifier == null) {
+			return null;
+		}
+		return server.getWorld(RegistryKey.of(RegistryKeys.WORLD, identifier));
+	}
+
+	/** Mine actions from the GUI (separate packet: a mine needs two corners). */
+	public void handleMineAction(net.minecraft.server.network.ServerPlayerEntity player, String action, String dungeonName,
+			String mineId, String previousMineId, String filler, String extraBlocks, BlockPos first, BlockPos second, int interval) {
+		if (!player.getCommandSource().hasPermissionLevel(2)) {
+			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
+			return;
+		}
+		GuiResult response;
+		try {
+			Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
+			ServerWorld world = dungeon.map(this::getWorld).orElse(null);
+			if (dungeon.isEmpty()) {
+				response = GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
+			} else if (world == null) {
+				response = GuiResult.error("The dungeon's dimension is not loaded.");
+			} else {
+				response = switch (action) {
+					case "add_mine", "update_mine" -> updateGuiMine(world, dungeon.get(), action, mineId, previousMineId,
+						filler, extraBlocks, first, second, interval);
+					case "capture_mine" -> withMine(dungeon.get(), mineId, mine -> {
+						String error = mineManager.capture(world, mine);
+						return error != null ? GuiResult.error(error)
+							: GuiResult.ok("Mine '" + mine.getId() + "' captured: " + mine.getOreCount() + " ores.");
+					});
+					case "toggle_mine" -> withMine(dungeon.get(), mineId, mine -> {
+						mine.setEnabled(!mine.isEnabled());
+						return GuiResult.ok("Mine '" + mine.getId() + "' is now " + (mine.isEnabled() ? "enabled." : "paused."));
+					});
+					case "restore_mine" -> withMine(dungeon.get(), mineId, mine -> {
+						int restored = mineManager.restoreAll(world, mine);
+						int left = mine.getDepletedCount();
+						return GuiResult.ok("Mine '" + mine.getId() + "': " + restored + " ores regenerated"
+							+ (left > 0 ? ", " + left + " still waiting (unloaded or occupied)." : "."));
+					});
+					case "remove_mine" -> withMine(dungeon.get(), mineId, mine -> {
+						mineManager.restoreAll(world, mine);
+						dungeon.get().removeMine(mine.getId());
+						return GuiResult.ok("Mine '" + mine.getId() + "' removed.");
+					});
+					default -> GuiResult.error("Unknown GUI action.");
+				};
+				if (response.success()) {
+					save();
+				}
+			}
+		} catch (RuntimeException exception) {
+			LOGGER.warn("Rejected invalid mine GUI request '{}'.", action, exception);
+			response = GuiResult.error("The request could not be processed. Check the entered values.");
+		}
+		DungeonNetworking.sendState(player, response.success(), response.message());
+	}
+
+	private static GuiResult withMine(DungeonDefinition dungeon, String mineId,
+			java.util.function.Function<MineDefinition, GuiResult> action) {
+		Optional<MineDefinition> mine = dungeon.getMine(mineId);
+		return mine.isEmpty() ? GuiResult.error("Mine '" + mineId + "' does not exist.") : action.apply(mine.get());
+	}
+
+	private GuiResult updateGuiMine(ServerWorld world, DungeonDefinition dungeon, String action, String mineId,
+			String previousMineId, String filler, String extraBlocksText, BlockPos first, BlockPos second, int interval) {
+		if (!SAFE_NAME.matcher(mineId).matches()) {
+			return GuiResult.error("Mine ID must use 1-32 letters, numbers, underscores, or hyphens.");
+		}
+		if (!dungeon.contains(first) || !dungeon.contains(second)) {
+			return GuiResult.error("Both mine corners must be inside the dungeon bounds.");
+		}
+		int side = MineManager.MAX_CAPTURE_SIDE;
+		if (Math.abs(first.getX() - second.getX()) >= side || Math.abs(first.getY() - second.getY()) >= side
+				|| Math.abs(first.getZ() - second.getZ()) >= side) {
+			return GuiResult.error("A mine can be at most " + side + "x" + side + "x" + side + " blocks.");
+		}
+		if (interval < 20 || interval > 1_728_000) {
+			return GuiResult.error("Mine interval must be between 1 second and 24 hours.");
+		}
+		String fillerError = mineManager.validateFiller(filler);
+		if (fillerError != null) {
+			return GuiResult.error(fillerError);
+		}
+		List<String> extraBlocks = new ArrayList<>();
+		String extraError = MineManager.parseExtraBlocks(extraBlocksText, extraBlocks);
+		if (extraError != null) {
+			return GuiResult.error(extraError);
+		}
+
+		boolean adding = action.equals("add_mine");
+		Optional<MineDefinition> existing = adding ? Optional.empty() : dungeon.getMine(previousMineId);
+		Optional<MineDefinition> conflicting = dungeon.getMine(mineId);
+		if (adding && conflicting.isPresent()) {
+			return GuiResult.error("That mine ID already exists.");
+		}
+		if (!adding && existing.isEmpty()) {
+			return GuiResult.error("The selected mine no longer exists.");
+		}
+		if (!adding && conflicting.isPresent() && conflicting.get() != existing.get()) {
+			return GuiResult.error("Another mine already uses that ID.");
+		}
+		if (adding && dungeon.getMines().size() >= MineManager.MAX_MINES_PER_DUNGEON) {
+			return GuiResult.error("A dungeon can have at most " + MineManager.MAX_MINES_PER_DUNGEON + " mines.");
+		}
+
+		MineDefinition mine = existing.orElseGet(MineDefinition::new);
+		BlockPos oldMin = mine.getMin();
+		BlockPos oldMax = mine.getMax();
+		List<String> oldExtra = new ArrayList<>(mine.getExtraBlocks());
+		mine.setBounds(first, second);
+		mine.setExtraBlocks(extraBlocks);
+		boolean recapture = adding || !oldMin.equals(mine.getMin()) || !oldMax.equals(mine.getMax())
+			|| !oldExtra.equals(extraBlocks);
+		if (recapture) {
+			String captureError = mineManager.capture(world, mine);
+			if (captureError != null) {
+				mine.setBounds(oldMin, oldMax);
+				mine.setExtraBlocks(oldExtra);
+				return GuiResult.error(captureError);
+			}
+		}
+		mine.setId(mineId);
+		mine.setIntervalTicks(interval);
+		mine.setFiller(filler == null ? "" : filler.trim());
+		if (adding) {
+			dungeon.addMine(mine);
+		}
+		return GuiResult.ok((adding ? "Mine '" + mineId + "' added: " : "Mine '" + mineId + "' updated: ")
+			+ mine.getOreCount() + " ores" + (recapture ? " captured." : "."));
+	}
+
 	public List<DungeonDefinition> getDungeons() {
 		return Collections.unmodifiableList(new ArrayList<>(dungeons.values()));
 	}
@@ -369,6 +521,11 @@ public class DungeonManager implements ModInitializer {
 	public boolean removeDungeon(String name) {
 		if (name == null) {
 			return false;
+		}
+		DungeonDefinition dungeon = dungeons.get(name.toLowerCase(Locale.ROOT));
+		ServerWorld world = dungeon == null ? null : getWorld(dungeon);
+		if (world != null) {
+			mineManager.restoreDungeon(world, dungeon);
 		}
 		boolean removed = dungeons.remove(name.toLowerCase(Locale.ROOT)) != null;
 		if (removed) {
@@ -432,6 +589,9 @@ public class DungeonManager implements ModInitializer {
 			ServerWorld world = server.getWorld(worldKey);
 			if (world == null) {
 				continue;
+			}
+			if (tick % 20L == 0L && mineManager.tick(world, dungeon, now)) {
+				storageDirty = true;
 			}
 			for (SpawnDefinition spawn : dungeon.getSpawns()) {
 				reconcileTrackedEntities(world, spawn);

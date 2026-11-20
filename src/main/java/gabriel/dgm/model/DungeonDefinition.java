@@ -18,6 +18,7 @@ public class DungeonDefinition {
 	private int maxY;
 	private int maxZ;
 	private final List<SpawnDefinition> spawns = new ArrayList<>();
+	private List<MineDefinition> mines = new ArrayList<>();
 
 	public DungeonDefinition() {
 	}
@@ -113,6 +114,29 @@ public class DungeonDefinition {
 	public Optional<SpawnDefinition> getSpawn(String spawnId) {
 		return this.spawns.stream()
 				.filter(spawn -> spawn.getId().equalsIgnoreCase(spawnId))
+				.findFirst();
+	}
+
+	public List<MineDefinition> getMines() {
+		if (mines == null) {
+			// Files saved before mines existed.
+			mines = new ArrayList<>();
+		}
+		return mines;
+	}
+
+	public void addMine(MineDefinition mine) {
+		Objects.requireNonNull(mine, "mine");
+		getMines().add(mine);
+	}
+
+	public void removeMine(String mineId) {
+		getMines().removeIf(mine -> mine.getId().equalsIgnoreCase(mineId));
+	}
+
+	public Optional<MineDefinition> getMine(String mineId) {
+		return getMines().stream()
+				.filter(mine -> mine.getId().equalsIgnoreCase(mineId))
 				.findFirst();
 	}
 
