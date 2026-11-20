@@ -2,6 +2,7 @@ package gabriel.dgm.client;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,9 +11,17 @@ import java.util.Optional;
 import gabriel.dgm.client.ui.FlatButton;
 import gabriel.dgm.client.ui.ScrollList;
 import gabriel.dgm.client.ui.UiTheme;
+import gabriel.dgm.DungeonManager;
+import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.SpawnDefinition;
+import gabriel.dgm.model.SpawnStats;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.DefaultAttributeRegistry;
+import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
@@ -40,7 +49,14 @@ public class DungeonManagementScreen extends Screen {
 	private static final int FIELD_HEIGHT = 16;
 	private static final int ROW_STEP = 20;
 
+	private static final int TAB_HEIGHT = 12;
+	private static final int STAT_LABEL_WIDTH = 38;
+
 	private enum StatusKind { NEUTRAL, SUCCESS, ERROR }
+
+	private enum FormTab { GENERAL, STATS }
+
+	private static FormTab formTab = FormTab.GENERAL;
 
 	// Server state and UI selection are static so they survive closing and reopening the screen.
 	private static List<DungeonDefinition> serverDungeons = List.of();
@@ -70,12 +86,22 @@ public class DungeonManagementScreen extends Screen {
 	private int formX;
 	private int formWidth;
 	private int labelWidth;
+	/** Top of the spawn form rows (below the General / Stats tabs). */
+	private int formTop;
+	private int statColumnWidth;
 
 	private final List<TextFieldWidget> framedFields = new ArrayList<>();
 	private final List<FlatButton> spawnViewButtons = new ArrayList<>();
 	private final List<FlatButton> createViewButtons = new ArrayList<>();
 	private final List<TextFieldWidget> spawnViewFields = new ArrayList<>();
 	private final List<TextFieldWidget> createViewFields = new ArrayList<>();
+	private final List<TextFieldWidget> generalTabFields = new ArrayList<>();
+	private final List<FlatButton> generalTabButtons = new ArrayList<>();
+	private final List<TextFieldWidget> statsTabFields = new ArrayList<>();
+	private final Map<SpawnStats.Stat, TextFieldWidget> statFields = new EnumMap<>(SpawnStats.Stat.class);
+	private TextFieldWidget customNameField;
+	private FlatButton generalTabButton;
+	private FlatButton statsTabButton;
 
 	private ScrollList<DungeonDefinition> dungeonList;
 	private ScrollList<SpawnDefinition> spawnList;
@@ -149,6 +175,10 @@ public class DungeonManagementScreen extends Screen {
 		createViewButtons.clear();
 		spawnViewFields.clear();
 		createViewFields.clear();
+		generalTabFields.clear();
+		generalTabButtons.clear();
+		statsTabFields.clear();
+		statFields.clear();
 
 		panelWidth = Math.min(this.width - 16, MAX_PANEL_WIDTH);
 		panelHeight = Math.min(this.height - 16, MAX_PANEL_HEIGHT);
@@ -263,8 +293,14 @@ public class DungeonManagementScreen extends Screen {
 				boolean enabled = spawn.isEnabled();
 				context.drawText(textRenderer, enabled ? "●" : "○", rowX + 6, rowY + 3,
 					enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
-				UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3, rowWidth - 20,
-					enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+				int markerWidth = spawn.hasCustomStats() ? 10 : 0;
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3,
+					rowWidth - 20 - markerWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+				if (markerWidth > 0) {
+					// Spawn with custom stats
+					context.drawText(textRenderer, "✦", rowX + rowWidth - 10, rowY + 3,
+						enabled ? UiTheme.ACCENT : UiTheme.TEXT_DISABLED, false);
+				}
 			},
 			spawn -> spawn.getId().equalsIgnoreCase(selectedSpawnId),
 			spawn -> {
@@ -276,24 +312,51 @@ public class DungeonManagementScreen extends Screen {
 			Text.translatable(KEY + "no_spawns"));
 		spawnList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
 
-		int row = contentY;
-		spawnIdField = spawnField(fieldX, row, fieldWidth, 32);
+		// General / Stats tabs
+		int tabWidth = Math.min(70, (formWidth - 4) / 2);
+		generalTabButton = addDrawableChild(new FlatButton(formX, contentY - 2, tabWidth, TAB_HEIGHT,
+			Text.translatable(KEY + "tab.general"), button -> formTab = FormTab.GENERAL, FlatButton.Style.NORMAL));
+		statsTabButton = addDrawableChild(new FlatButton(formX + tabWidth + 4, contentY - 2, tabWidth, TAB_HEIGHT,
+			Text.translatable(KEY + "tab.stats"), button -> formTab = FormTab.STATS, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(generalTabButton);
+		spawnViewButtons.add(statsTabButton);
+		formTop = contentY + TAB_HEIGHT + 4;
+
+		int row = formTop;
+		spawnIdField = generalField(fieldX, row, fieldWidth, 32);
 		row += ROW_STEP;
-		entityIdField = spawnField(fieldX, row, fieldWidth, 256);
+		entityIdField = generalField(fieldX, row, fieldWidth, 256);
 		row += ROW_STEP;
 		int hereWidth = 40;
 		int coordWidth = (fieldWidth - hereWidth - 12) / 3;
-		spawnXField = spawnField(fieldX, row, coordWidth, 16);
-		spawnYField = spawnField(fieldX + coordWidth + 4, row, coordWidth, 16);
-		spawnZField = spawnField(fieldX + 2 * (coordWidth + 4), row, coordWidth, 16);
-		spawnViewButtons.add(addDrawableChild(new FlatButton(fieldX + fieldWidth - hereWidth, row, hereWidth, FIELD_HEIGHT,
+		spawnXField = generalField(fieldX, row, coordWidth, 16);
+		spawnYField = generalField(fieldX + coordWidth + 4, row, coordWidth, 16);
+		spawnZField = generalField(fieldX + 2 * (coordWidth + 4), row, coordWidth, 16);
+		FlatButton hereButton = addDrawableChild(new FlatButton(fieldX + fieldWidth - hereWidth, row, hereWidth, FIELD_HEIGHT,
 			Text.translatable(KEY + "here"), button -> fillWithPlayerPosition(spawnXField, spawnYField, spawnZField, true),
-			FlatButton.Style.NORMAL)));
+			FlatButton.Style.NORMAL));
+		spawnViewButtons.add(hereButton);
+		generalTabButtons.add(hereButton);
 		row += ROW_STEP;
-		intervalField = spawnField(fieldX, row, 48, 8);
+		intervalField = generalField(fieldX, row, 48, 8);
 		row += ROW_STEP;
-		amountField = spawnField(fieldX, row, 48, 2);
-		row += ROW_STEP + 4;
+		amountField = generalField(fieldX, row, 48, 2);
+
+		// Stats tab: two columns of four numeric stats, then the custom name on its own row.
+		statColumnWidth = (formWidth - 6) / 2;
+		int statFieldWidth = statColumnWidth - STAT_LABEL_WIDTH;
+		SpawnStats.Stat[] stats = SpawnStats.Stat.values();
+		for (int i = 0; i < stats.length; i++) {
+			int columnX = formX + (i % 2) * (statColumnWidth + 6);
+			int statRow = formTop + (i / 2) * ROW_STEP;
+			TextFieldWidget field = spawnField(columnX + STAT_LABEL_WIDTH, statRow, statFieldWidth, 12);
+			statsTabFields.add(field);
+			statFields.put(stats[i], field);
+		}
+		customNameField = spawnField(formX + STAT_LABEL_WIDTH, formTop + 4 * ROW_STEP, formWidth - STAT_LABEL_WIDTH,
+			SpawnStats.MAX_NAME_LENGTH);
+		statsTabFields.add(customNameField);
+		row = formTop + 5 * ROW_STEP + 4;
 
 		int buttonWidth = (formWidth - 8) / 3;
 		saveSpawnButton = addDrawableChild(new FlatButton(formX, row, buttonWidth, FIELD_HEIGHT,
@@ -382,6 +445,12 @@ public class DungeonManagementScreen extends Screen {
 		return field;
 	}
 
+	private TextFieldWidget generalField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = spawnField(x, y, width, maxLength);
+		generalTabFields.add(field);
+		return field;
+	}
+
 	private TextFieldWidget createField(int x, int y, int width, int maxLength) {
 		TextFieldWidget field = field(x, y, width, maxLength);
 		createViewFields.add(field);
@@ -415,15 +484,38 @@ public class DungeonManagementScreen extends Screen {
 			// The GUI works in seconds; the protocol and the save file keep ticks (1 s = 20 ticks).
 			int interval = (int) Math.min(Integer.MAX_VALUE, Math.round(parseSeconds(intervalField.getText()) * 20.0D));
 			int amount = Integer.parseInt(amountField.getText().trim());
+			SpawnStats stats;
+			try {
+				// Non-dungeonmanager entities never carry stats: saving drops any stats left in the fields.
+				stats = isModEntitySelected() ? readStatFields() : new SpawnStats();
+			} catch (NumberFormatException exception) {
+				formTab = FormTab.STATS;
+				setLocalStatus(Text.translatable(KEY + "error.stats_numbers"), StatusKind.ERROR);
+				return;
+			}
 			boolean updating = findSelectedSpawn().isPresent();
 			String spawnId = spawnIdField.getText().trim();
 			DungeonClientNetworking.sendAction(updating ? "update_spawn" : "add_spawn", selectedDungeonName, spawnId,
-				entityIdField.getText().trim(), updating ? selectedSpawnId : "", x, y, z, interval, amount);
+				entityIdField.getText().trim(), updating ? selectedSpawnId : "", x, y, z, interval, amount, stats);
 			pendingSpawnSelection = spawnId;
 			resetConfirmations();
 		} catch (NumberFormatException exception) {
+			formTab = FormTab.GENERAL;
 			setLocalStatus(Text.translatable(KEY + "error.spawn_numbers"), StatusKind.ERROR);
 		}
+	}
+
+	/** Builds the overrides from the Stats tab; empty fields stay null (= base value). */
+	private SpawnStats readStatFields() {
+		SpawnStats stats = new SpawnStats();
+		for (Map.Entry<SpawnStats.Stat, TextFieldWidget> entry : statFields.entrySet()) {
+			String text = entry.getValue().getText().trim();
+			if (!text.isEmpty()) {
+				stats.set(entry.getKey(), parseNumber(text));
+			}
+		}
+		stats.setCustomName(customNameField.getText());
+		return stats;
 	}
 
 	private void sendSelectionCoordinates(String action) {
@@ -456,6 +548,12 @@ public class DungeonManagementScreen extends Screen {
 		spawnZField.setText(format(spawn.getZ()));
 		intervalField.setText(format(spawn.getIntervalTicks() / 20.0D));
 		amountField.setText(Integer.toString(spawn.getBatchSize()));
+		SpawnStats stats = spawn.getStats();
+		for (Map.Entry<SpawnStats.Stat, TextFieldWidget> entry : statFields.entrySet()) {
+			Double value = stats.get(entry.getKey());
+			entry.getValue().setText(value == null ? "" : format(value));
+		}
+		customNameField.setText(stats.getCustomName() == null ? "" : stats.getCustomName());
 	}
 
 	private void clearSpawnFields() {
@@ -468,6 +566,10 @@ public class DungeonManagementScreen extends Screen {
 		spawnZField.setText("");
 		intervalField.setText("10");
 		amountField.setText("1");
+		for (TextFieldWidget field : statFields.values()) {
+			field.setText("");
+		}
+		customNameField.setText("");
 	}
 
 	private void resetConfirmations() {
@@ -509,13 +611,69 @@ public class DungeonManagementScreen extends Screen {
 		return id != null && Registries.ENTITY_TYPE.containsId(id);
 	}
 
+	/** True when the entity field names a registered entity of the dungeonmanager namespace. */
+	private boolean isModEntitySelected() {
+		Identifier id = Identifier.tryParse(entityIdField.getText().trim());
+		return id != null && DungeonManager.MOD_ID.equals(id.getNamespace()) && Registries.ENTITY_TYPE.containsId(id);
+	}
+
+	/** Base value of a stat for the entity in the form, or null when it cannot be read. */
+	@SuppressWarnings("unchecked")
+	private Double baseStatValue(SpawnStats.Stat stat) {
+		if (stat == SpawnStats.Stat.REGENERATION) {
+			return 0.0D;
+		}
+		Identifier id = Identifier.tryParse(entityIdField.getText().trim());
+		if (id == null || !Registries.ENTITY_TYPE.containsId(id)) {
+			return null;
+		}
+		EntityType<?> type = Registries.ENTITY_TYPE.get(id);
+		EntityAttribute attribute = DungeonMobEntity.attributeFor(stat);
+		try {
+			if (!DefaultAttributeRegistry.hasDefinitionFor(type)) {
+				return null;
+			}
+			DefaultAttributeContainer container = DefaultAttributeRegistry.get((EntityType<? extends LivingEntity>) type);
+			return container.has(attribute) ? container.getBaseValue(attribute) : null;
+		} catch (RuntimeException exception) {
+			return null;
+		}
+	}
+
+	/** True when a stat field holds something that is not a number inside the allowed range. */
+	private boolean isStatFieldInvalid(SpawnStats.Stat stat, TextFieldWidget field) {
+		String text = field.getText().trim();
+		if (text.isEmpty()) {
+			return false;
+		}
+		try {
+			return !stat.isValid(parseNumber(text));
+		} catch (NumberFormatException exception) {
+			return true;
+		}
+	}
+
+	private int countStatOverrides() {
+		int count = customNameField.getText().isBlank() ? 0 : 1;
+		for (TextFieldWidget field : statFields.values()) {
+			if (!field.getText().isBlank()) {
+				count++;
+			}
+		}
+		return count;
+	}
+
 	/** Accepts "30", "2.5" or "2,5". */
 	private static double parseSeconds(String text) {
-		double seconds = Double.parseDouble(text.trim().replace(',', '.'));
-		if (!Double.isFinite(seconds)) {
+		return parseNumber(text);
+	}
+
+	private static double parseNumber(String text) {
+		double value = Double.parseDouble(text.trim().replace(',', '.'));
+		if (!Double.isFinite(value)) {
 			throw new NumberFormatException("Not a finite number");
 		}
-		return seconds;
+		return value;
 	}
 
 	/** 90 -> "1 min 30 s", 5400 -> "1 h 30 min". */
@@ -550,9 +708,35 @@ public class DungeonManagementScreen extends Screen {
 		for (FlatButton button : spawnViewButtons) {
 			button.visible = spawnView;
 		}
-		for (TextFieldWidget field : spawnViewFields) {
-			field.setVisible(spawnView);
+		boolean modEntity = isModEntitySelected();
+		if (!modEntity) {
+			formTab = FormTab.GENERAL;
 		}
+		boolean generalTab = formTab == FormTab.GENERAL;
+		for (TextFieldWidget field : generalTabFields) {
+			field.setVisible(spawnView && generalTab);
+		}
+		for (FlatButton button : generalTabButtons) {
+			button.visible = spawnView && generalTab;
+		}
+		for (TextFieldWidget field : statsTabFields) {
+			field.setVisible(spawnView && !generalTab);
+		}
+		generalTabButton.setHighlighted(generalTab);
+		statsTabButton.setHighlighted(!generalTab);
+		statsTabButton.active = modEntity;
+		int overrides = countStatOverrides();
+		statsTabButton.setMessage(overrides > 0 && modEntity
+			? Text.translatable(KEY + "tab.stats_count", overrides)
+			: Text.translatable(KEY + "tab.stats"));
+		for (Map.Entry<SpawnStats.Stat, TextFieldWidget> entry : statFields.entrySet()) {
+			TextFieldWidget field = entry.getValue();
+			Double base = field.getText().isEmpty() ? baseStatValue(entry.getKey()) : null;
+			field.setSuggestion(base == null ? null : format(base));
+			field.setEditableColor(isStatFieldInvalid(entry.getKey(), field) ? UiTheme.ERROR : UiTheme.TEXT);
+		}
+		customNameField.setSuggestion(customNameField.getText().isEmpty()
+			? Text.translatable(KEY + "stat.name_hint").getString() : null);
 		for (FlatButton button : createViewButtons) {
 			button.visible = !spawnView;
 		}
@@ -626,6 +810,7 @@ public class DungeonManagementScreen extends Screen {
 		};
 		UiTheme.drawTrimmed(context, textRenderer, Text.literal(icon).append(statusText),
 			panelX + 8, bodyBottom + 5, panelWidth - 16, statusColor);
+		renderStatTooltip(context, mouseX, mouseY);
 	}
 
 	private void renderSpawnView(DrawContext context, DungeonDefinition dungeon, int mouseX, int mouseY) {
@@ -649,8 +834,13 @@ public class DungeonManagementScreen extends Screen {
 		spawnList.render(context, textRenderer, mouseX, mouseY);
 		context.fill(formX - 5, contentY, formX - 4, bodyBottom - PAD, UiTheme.BORDER);
 
+		int row = formTop + 4;
+		if (formTab == FormTab.STATS) {
+			renderStatsLabels(context, row);
+			return;
+		}
+
 		// Form labels
-		int row = contentY + 4;
 		label(context, "spawn.id", formX, row);
 		label(context, "spawn.entity", formX, row + ROW_STEP);
 		label(context, "spawn.position", formX, row + 2 * ROW_STEP);
@@ -669,9 +859,50 @@ public class DungeonManagementScreen extends Screen {
 			formWidth - labelWidth - 54, UiTheme.TEXT_DIM);
 		context.drawText(textRenderer, Text.translatable(KEY + "spawn.amount_hint"),
 			formX + labelWidth + 54, row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
-		if (!entityIdField.getText().isBlank() && !isEntityIdValid()) {
+		int messageY = row + 5 * ROW_STEP + 22;
+		// Only when it fits above the status bar (small screens rely on the red field frame).
+		if (!entityIdField.getText().isBlank() && !isEntityIdValid() && messageY + 9 <= bodyBottom - 2) {
 			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "error.entity"),
-				formX, row + 5 * ROW_STEP + 22, formWidth, UiTheme.ERROR);
+				formX, messageY, formWidth, UiTheme.ERROR);
+		}
+	}
+
+	private void renderStatsLabels(DrawContext context, int row) {
+		SpawnStats.Stat[] stats = SpawnStats.Stat.values();
+		for (int i = 0; i < stats.length; i++) {
+			int columnX = formX + (i % 2) * (statColumnWidth + 6);
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "stat." + stats[i].key()),
+				columnX, row + (i / 2) * ROW_STEP, STAT_LABEL_WIDTH - 3, UiTheme.TEXT_DIM);
+		}
+		UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "stat.name"),
+			formX, row + 4 * ROW_STEP, STAT_LABEL_WIDTH - 3, UiTheme.TEXT_DIM);
+		int messageY = row + 5 * ROW_STEP + 22;
+		if (messageY + 9 <= bodyBottom - 2) {
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "stats.hint"),
+				formX, messageY, formWidth, UiTheme.TEXT_DISABLED);
+		}
+	}
+
+	/** Full name, base value and allowed range of the stat under the mouse (Stats tab only). */
+	private void renderStatTooltip(DrawContext context, int mouseX, int mouseY) {
+		if (formTab != FormTab.STATS || findSelectedDungeon().isEmpty()) {
+			return;
+		}
+		SpawnStats.Stat[] stats = SpawnStats.Stat.values();
+		for (int i = 0; i < stats.length; i++) {
+			int columnX = formX + (i % 2) * (statColumnWidth + 6);
+			int rowY = formTop + (i / 2) * ROW_STEP;
+			if (mouseX >= columnX && mouseX < columnX + STAT_LABEL_WIDTH && mouseY >= rowY && mouseY < rowY + FIELD_HEIGHT) {
+				SpawnStats.Stat stat = stats[i];
+				Double base = baseStatValue(stat);
+				List<Text> lines = new ArrayList<>();
+				lines.add(Text.translatable(KEY + "stat." + stat.key() + ".full"));
+				lines.add(Text.translatable(KEY + "stat.base", base == null ? "?" : format(base)));
+				lines.add(Text.translatable(KEY + "stat.range", SpawnStats.formatNumber(stat.min()),
+					SpawnStats.formatNumber(stat.max())));
+				context.drawTooltip(textRenderer, lines, mouseX, mouseY);
+				return;
+			}
 		}
 	}
 
@@ -733,6 +964,11 @@ public class DungeonManagementScreen extends Screen {
 			int border = field.isFocused() ? UiTheme.ACCENT : UiTheme.BORDER_LIGHT;
 			if (field == entityIdField && !field.getText().isBlank() && !isEntityIdValid()) {
 				border = UiTheme.ERROR;
+			}
+			for (Map.Entry<SpawnStats.Stat, TextFieldWidget> entry : statFields.entrySet()) {
+				if (entry.getValue() == field && isStatFieldInvalid(entry.getKey(), field)) {
+					border = UiTheme.ERROR;
+				}
 			}
 			UiTheme.panel(context, x, y, width, FIELD_HEIGHT, 0xFF121317, border);
 		}

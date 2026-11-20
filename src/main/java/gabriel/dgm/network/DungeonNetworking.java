@@ -4,6 +4,7 @@ import gabriel.dgm.DungeonManager;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
 import gabriel.dgm.model.SpawnDefinition;
+import gabriel.dgm.model.SpawnStats;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
@@ -15,6 +16,8 @@ public final class DungeonNetworking {
 	public static final Identifier GUI_ACTION = new Identifier(DungeonManager.MOD_ID, "gui_action");
 	public static final Identifier GUI_STATE = new Identifier(DungeonManager.MOD_ID, "gui_state");
 	public static final Identifier OPEN_GUI = new Identifier(DungeonManager.MOD_ID, "open_gui");
+	/** Wire limit for custom names; the server validates the real limit ({@link SpawnStats#MAX_NAME_LENGTH}). */
+	private static final int NAME_PACKET_LIMIT = 64;
 
 	private DungeonNetworking() {
 	}
@@ -35,10 +38,50 @@ public final class DungeonNetworking {
 			double z = buf.readDouble();
 			int interval = buf.readVarInt();
 			int batchSize = buf.readVarInt();
+			SpawnStats stats = readStats(buf);
 
 			server.execute(() -> DungeonManager.getInstance().handleGuiAction(
-				player, action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize));
+				player, action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize, stats));
 		});
+	}
+
+	/** Bit mask of present fields, one double per present numeric stat, then the name if present. */
+	public static void writeStats(PacketByteBuf buf, SpawnStats stats) {
+		SpawnStats.Stat[] values = SpawnStats.Stat.values();
+		int mask = 0;
+		for (int i = 0; i < values.length; i++) {
+			if (stats.get(values[i]) != null) {
+				mask |= 1 << i;
+			}
+		}
+		String name = stats.getCustomName();
+		if (name != null) {
+			mask |= 1 << values.length;
+		}
+		buf.writeVarInt(mask);
+		for (int i = 0; i < values.length; i++) {
+			if ((mask & (1 << i)) != 0) {
+				buf.writeDouble(stats.get(values[i]));
+			}
+		}
+		if (name != null) {
+			buf.writeString(name, NAME_PACKET_LIMIT);
+		}
+	}
+
+	public static SpawnStats readStats(PacketByteBuf buf) {
+		SpawnStats.Stat[] values = SpawnStats.Stat.values();
+		SpawnStats stats = new SpawnStats();
+		int mask = buf.readVarInt();
+		for (int i = 0; i < values.length; i++) {
+			if ((mask & (1 << i)) != 0) {
+				stats.set(values[i], buf.readDouble());
+			}
+		}
+		if ((mask & (1 << values.length)) != 0) {
+			stats.setCustomName(buf.readString(NAME_PACKET_LIMIT));
+		}
+		return stats;
 	}
 
 	public static void sendState(ServerPlayerEntity player, boolean success, String message) {
@@ -68,6 +111,7 @@ public final class DungeonNetworking {
 				buf.writeVarInt(spawn.getIntervalTicks());
 				buf.writeVarInt(spawn.getBatchSize());
 				buf.writeBoolean(spawn.isEnabled());
+				writeStats(buf, spawn.getStats());
 			}
 		}
 

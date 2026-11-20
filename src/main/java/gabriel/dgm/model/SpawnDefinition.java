@@ -29,6 +29,21 @@ public class SpawnDefinition {
 	private Map<String, Long> trackedEntities = new LinkedHashMap<>();
 	private Set<UUID> livingEntityIds = new HashSet<>();
 	private String trackingTag = "dungeonmanager.spawn." + UUID.randomUUID();
+	/** Optional stat overrides (only for dungeonmanager mobs); null in saves from before phase 3. */
+	private SpawnStats stats;
+
+	/** Never null: an empty object when the spawn uses the mob's base stats. */
+	public SpawnStats getStats() {
+		return stats == null ? new SpawnStats() : stats;
+	}
+
+	public void setStats(SpawnStats stats) {
+		this.stats = stats == null || stats.isEmpty() ? null : stats;
+	}
+
+	public boolean hasCustomStats() {
+		return stats != null && !stats.isEmpty();
+	}
 
 	public String getId() {
 		return id;

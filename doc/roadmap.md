@@ -8,8 +8,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 |---|---|---|
 | 0 | Gestión solo por GUI (`/dungeon` abre la interfaz) | ✅ |
 | 1 | Rediseño de la interfaz | ✅ |
-| 2 | Base de mobs propios + primer mob de prueba | 🔄 (implementada, falta probarla en el juego) |
-| 3 | Estadísticas personalizadas por spawn desde la GUI | ⏳ |
+| 2 | Base de mobs propios + primer mob de prueba | ✅ |
+| 3 | Estadísticas personalizadas por spawn desde la GUI | ✅ |
 | 4 | Mobs del mod (goblin, etc.) | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -134,10 +134,10 @@ que en la fase 3 se le aplicarán stats personalizadas por spawn.
 **Ampliación opcional (más adelante):** si los mismos valores se repiten en muchos spawns, crear **variantes con nombre** (por ejemplo `goblin_alpha` = goblin con vida ×2 y daño ×1,5) que se puedan elegir en lugar de escribir los números cada vez.
 
 **Terminado cuando:**
-- [ ] Un spawn con vida 60 genera goblins con 60 de vida, y uno sin modificaciones genera goblins con la vida base.
-- [ ] Las stats se mantienen al reiniciar el servidor (tanto en el JSON como en los mobs vivos).
-- [ ] Con un mob vanilla o de otro mod, el panel aparece desactivado y el servidor rechaza las stats.
-- [ ] Un `dungeon_manager.json` antiguo, sin el campo de stats, se sigue cargando bien.
+- [x] Un spawn con vida 60 genera goblins con 60 de vida, y uno sin modificaciones genera goblins con la vida base.
+- [x] Las stats se mantienen al reiniciar el servidor (tanto en el JSON como en los mobs vivos).
+- [x] Con un mob vanilla o de otro mod, el panel aparece desactivado y el servidor rechaza las stats.
+- [x] Un `dungeon_manager.json` antiguo, sin el campo de stats, se sigue cargando bien.
 
 **Prompt:**
 

@@ -5,6 +5,7 @@ import java.util.List;
 
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.SpawnDefinition;
+import gabriel.dgm.model.SpawnStats;
 import gabriel.dgm.network.DungeonNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -48,6 +49,7 @@ public final class DungeonClientNetworking {
 					spawn.setIntervalTicks(buf.readVarInt());
 					spawn.setBatchSize(buf.readVarInt());
 					spawn.setEnabled(buf.readBoolean());
+					spawn.setStats(DungeonNetworking.readStats(buf));
 					dungeon.addSpawn(spawn);
 				}
 				dungeons.add(dungeon);
@@ -62,11 +64,11 @@ public final class DungeonClientNetworking {
 
 	public static void sendAction(String action, String dungeonName, String value1, String value2,
 			double x, double y, double z, int interval, int batchSize) {
-		sendAction(action, dungeonName, value1, value2, "", x, y, z, interval, batchSize);
+		sendAction(action, dungeonName, value1, value2, "", x, y, z, interval, batchSize, new SpawnStats());
 	}
 
 	public static void sendAction(String action, String dungeonName, String value1, String value2, String value3,
-			double x, double y, double z, int interval, int batchSize) {
+			double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeString(action, 32);
 		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
@@ -78,6 +80,7 @@ public final class DungeonClientNetworking {
 		buf.writeDouble(z);
 		buf.writeVarInt(interval);
 		buf.writeVarInt(batchSize);
+		DungeonNetworking.writeStats(buf, stats == null ? new SpawnStats() : stats);
 		ClientPlayNetworking.send(DungeonNetworking.GUI_ACTION, buf);
 	}
 

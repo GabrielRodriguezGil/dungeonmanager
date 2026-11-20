@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import gabriel.dgm.items.ModItems;
+import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.mobs.ModMobs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,7 @@ import gabriel.dgm.command.DungeonCommand;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
 import gabriel.dgm.model.SpawnDefinition;
+import gabriel.dgm.model.SpawnStats;
 import gabriel.dgm.network.DungeonNetworking;
 import gabriel.dgm.storage.DungeonStorage;
 import net.fabricmc.api.ModInitializer;
@@ -146,7 +148,7 @@ public class DungeonManager implements ModInitializer {
 
 	public void handleGuiAction(net.minecraft.server.network.ServerPlayerEntity player, String action,
 			String dungeonName, String value1, String value2, String value3, double x, double y, double z,
-			int interval, int batchSize) {
+			int interval, int batchSize, SpawnStats stats) {
 		if (!player.getCommandSource().hasPermissionLevel(2)) {
 			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
 			return;
@@ -212,7 +214,7 @@ public class DungeonManager implements ModInitializer {
 					break;
 				case "add_spawn":
 				case "update_spawn":
-					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize);
+					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize, stats);
 					break;
 				case "toggle_spawn":
 					response = toggleGuiSpawn(dungeonName, value1);
@@ -232,7 +234,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private GuiResult updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
-			double x, double y, double z, int interval, int batchSize) {
+			double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
 		if (!SAFE_NAME.matcher(spawnId).matches()) {
 			return GuiResult.error("Spawn ID must use 1-32 letters, numbers, underscores, or hyphens.");
 		}
@@ -248,6 +250,10 @@ public class DungeonManager implements ModInitializer {
 		if (entityIdentifier == null || !Registries.ENTITY_TYPE.containsId(entityIdentifier)
 				|| !Registries.ENTITY_TYPE.get(entityIdentifier).isSummonable()) {
 			return GuiResult.error("Entity type is not a valid summonable registered entity.");
+		}
+		String statsError = validateStats(entityIdentifier, stats);
+		if (statsError != null) {
+			return GuiResult.error(statsError);
 		}
 
 		Optional<DungeonDefinition> selectedDungeon = getDungeon(dungeonName);
@@ -284,11 +290,34 @@ public class DungeonManager implements ModInitializer {
 		spawn.setZ(z);
 		spawn.setIntervalTicks(interval);
 		spawn.setBatchSize(batchSize);
+		spawn.setStats(stats);
 		if (existing.isEmpty()) {
 			dungeon.addSpawn(spawn);
 		}
 		save();
 		return GuiResult.ok(action.equals("add_spawn") ? "Spawn '" + spawnId + "' added." : "Spawn '" + spawnId + "' updated.");
+	}
+
+	/** Returns an error message, or null when the stat overrides are acceptable for that entity. */
+	private static String validateStats(Identifier entityId, SpawnStats stats) {
+		if (stats == null || stats.isEmpty()) {
+			return null;
+		}
+		if (!ModMobs.isModEntity(entityId)) {
+			return "Custom stats are only allowed for " + MOD_ID + " mobs.";
+		}
+		for (SpawnStats.Stat stat : SpawnStats.Stat.values()) {
+			Double value = stats.get(stat);
+			if (value != null && !stat.isValid(value)) {
+				return "Stat '" + stat.key() + "' must be between " + SpawnStats.formatNumber(stat.min())
+					+ " and " + SpawnStats.formatNumber(stat.max()) + ".";
+			}
+		}
+		String name = stats.getCustomName();
+		if (name != null && (name.length() > SpawnStats.MAX_NAME_LENGTH || name.indexOf('§') >= 0)) {
+			return "Custom name must have at most " + SpawnStats.MAX_NAME_LENGTH + " characters and no formatting codes.";
+		}
+		return null;
 	}
 
 	private GuiResult toggleGuiSpawn(String dungeonName, String spawnId) {
@@ -444,6 +473,9 @@ public class DungeonManager implements ModInitializer {
 					}
 					entity.refreshPositionAndAngles(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);
 					entity.addCommandTag(spawn.getTrackingTag());
+					if (ModMobs.isModEntity(entityId) && entity instanceof DungeonMobEntity dungeonMob) {
+						dungeonMob.applySpawnStats(spawn.getStats());
+					}
 					if (world.spawnEntity(entity)) {
 						spawn.trackLivingEntity(livingEntity.getUuid(), livingEntity.getBlockPos().getX() >> 4,
 							livingEntity.getBlockPos().getZ() >> 4);

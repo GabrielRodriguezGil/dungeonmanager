@@ -143,8 +143,9 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 ┌─ DUNGEON MANAGER ───────────────────────────────────── ↻ ✕ ┐
 │ DUNGEONS (3)  │ cripta                  [Resaltar] [Borrar] │
 │ ┃ cripta    3 │ overworld · 41×21×41 · (100,60,200) → (…)   │
-│   torre     1 │ SPAWNS (3)   [+] │ ID        [entrada      ] │
-│               │ ● entrada        │ Entidad   [minecraft:…  ] │
+│   torre     1 │ SPAWNS (3)   [+] │ [General] [Stats (2)]    │
+│               │ ● entrada        │ ID        [entrada      ] │
+│               │ ● alfa         ✦ │ Entidad   [minecraft:…  ] │
 │               │ ● pasillo        │ Posición  [x][y][z][Aquí]│
 │               │ ○ jefe           │ Intervalo [10] segundos  │
 │               │                  │ Cantidad  [3]            │
@@ -169,8 +170,10 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - Cabecera con el nombre, la dimensión, el tamaño y los límites.
 - **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro) y un contorno naranja parpadeante alrededor del bloque de cada spawn. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
-- **Lista de spawns**: ● activo, ○ pausado. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
-- **Formulario**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") y Cantidad.
+- **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
+- El formulario tiene dos pestañas, **General** y **Stats**. Los botones de abajo son comunes a las dos, y **Guardar** guarda las dos a la vez.
+- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") y Cantidad.
+- **Pestaña Stats** (solo se activa si la entidad es `dungeonmanager:*`): vida, daño, velocidad, detección, armadura, dureza, resistencia al empuje, regeneración (vida por segundo) y nombre visible. Un campo **vacío** usa el valor base del mob, que se muestra en gris dentro del campo. Al pasar el ratón por una etiqueta se ve su nombre completo, el valor base y el rango permitido. Un valor no numérico o fuera de rango pone el campo en rojo. La pestaña indica cuántos valores se han cambiado, por ejemplo "Stats (2)". Si cambias la entidad de un spawn a un mob vanilla o de otro mod, al guardar se descartan sus stats. Ver [Stats por spawn](#stats-por-spawn).
 - **Añadir / Guardar**: dice "Añadir" si estás creando un spawn nuevo y "Guardar" si estás editando uno (también permite renombrarlo).
 - **Pausar / Reanudar** y **Eliminar** (con doble confirmación).
 
@@ -210,11 +213,19 @@ Se guarda automáticamente al crear, editar o borrar algo, cuando cambia el segu
         "nextRunAt": 0,
         "trackedEntities": { "<uuid-del-mob>": 1234567890 },
         "trackingTag": "dungeonmanager.spawn.<uuid>"
+      },
+      {
+        "id": "alfa",
+        "entityId": "dungeonmanager:goblin",
+        "…": "…",
+        "stats": { "maxHealth": 300.0, "attackDamage": 25.0, "customName": "Goblin Alfa" }
       }
     ]
   }
 ]
 ```
+
+`stats` es opcional y solo contiene los valores cambiados. Los archivos de versiones anteriores, que no lo tienen, se cargan igual (el spawn usa las stats base del mob).
 
 Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` ni `trackedEntities` salvo que quieras "liberar" un spawn bloqueado (en ese caso, deja `trackedEntities` como `{}`).
 
@@ -231,6 +242,15 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Cantidad por oleada (GUI) | 1–64 |
 | Selección | Las dos esquinas tienen que estar en la misma dimensión |
 | Spawn | Tiene que estar dentro de los límites de su dungeon |
+| Stats personalizadas | Solo para entidades `dungeonmanager:*` |
+| Vida máxima | 1 – 1 000 000 (no se limita a 1024: el modpack trae AttributeFix) |
+| Daño de ataque | 0 – 100 000 |
+| Velocidad | 0 – 2 |
+| Rango de detección | 1 – 128 bloques |
+| Armadura / dureza | 0 – 100 / 0 – 20 |
+| Resistencia al empuje | 0 – 1 |
+| Regeneración | 0 – 10 000 vida/s |
+| Nombre visible | Hasta 48 caracteres, sin códigos de formato `§` |
 
 ---
 
@@ -247,6 +267,16 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin | `dungeonmanager:goblin` | 16 (8 ❤) | 3 | 0,32 (zombi: 0,23) | 2 | Pequeño (1,2 bloques), rápido y frágil. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
 
 La textura del goblin se genera con `doc/tools/generate_goblin_texture.ps1` y se puede retocar libremente. Los sonidos son provisionales (los del zombi, con un tono más agudo).
+
+### Stats por spawn
+
+Cada spawn de un mob del mod puede cambiar sus stats desde la pestaña **Stats** de la GUI. Así, un spawn saca goblins normales y otro, en otra zona, un "Goblin Alfa" con más vida y daño.
+
+- Se aplican **al generar cada mob de la oleada**, encima de sus stats base, y la vida se rellena al máximo al aparecer.
+- Cambiar las stats de un spawn afecta a las **siguientes oleadas**, no a los mobs que ya están vivos.
+- Vida, daño, velocidad, detección, armadura, dureza y empuje son atributos vanilla (`generic.*`): se guardan en el NBT del mob y se conservan al descargar chunks o reiniciar el servidor. El nombre también.
+- La **regeneración** no es un atributo vanilla: la implementa la clase base `DungeonMobEntity`, que cura al mob en cada tick mientras está herido, y se guarda en su NBT (`DungeonRegen`).
+- **Ojo en el Nether y el End:** *Custom Entity Attributes* de Prominence suma a todos los mobs, también a los nuestros, +3 de daño (Nether) o +5 (End) y más velocidad de ataque, encima de lo que pongas aquí.
 
 ---
 
@@ -265,7 +295,8 @@ src/main/java/gabriel/dgm/
 ├── model/
 │   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns)
 │   ├── DungeonSelection.java  Selección temporal pos1/pos2 de un jugador
-│   └── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
+│   ├── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
+│   └── SpawnStats.java        Stats personalizadas opcionales de un spawn y sus rangos
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod
