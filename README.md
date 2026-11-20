@@ -16,9 +16,10 @@ Está pensado para un servidor dedicado multijugador (modpack objetivo: *Promine
 6. [Interfaz gráfica](#interfaz-gráfica)
 7. [Persistencia de datos](#persistencia-de-datos)
 8. [Validaciones y límites](#validaciones-y-límites)
-9. [Extras](#extras)
-10. [Estructura del código](#estructura-del-código)
-11. [Compilar](#compilar)
+9. [Mobs del mod](#mobs-del-mod)
+10. [Extras](#extras)
+11. [Estructura del código](#estructura-del-código)
+12. [Compilar](#compilar)
 
 ---
 
@@ -47,7 +48,8 @@ Una dungeon puede tener tantos spawns como quieras. Cada spawn tiene:
 
 - Minecraft Java **1.20.1**
 - Fabric Loader **≥ 0.18.3**
-- Fabric API (desarrollado con `0.92.12+1.20.1`)
+- Fabric API **≥ 0.92.6+1.20.1** (la versión que trae Prominence II)
+- **GeckoLib 4.7.4+** para Fabric 1.20.1, para los modelos animados de los mobs. Prominence II ya lo incluye; en otro modpack hay que añadirlo.
 - Java **17+**
 
 El `.jar` tiene que estar en la carpeta `mods/` del **servidor** y también en la del **cliente**, porque toda la gestión se hace desde la interfaz gráfica.
@@ -216,6 +218,22 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 
 ---
 
+## Mobs del mod
+
+Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **Entidad** se escribe su ID (por ejemplo `dungeonmanager:goblin`). Todos comparten estas reglas:
+
+- **No aparecen de forma natural** en el mundo. Solo salen de los spawns de las dungeons o de su huevo generador (pestaña *Huevos generadores* del creativo).
+- **No hacen despawn** al alejarse el jugador: solo desaparecen al morir.
+- Están animados con GeckoLib. Los modelos (`geo/entity/*.geo.json`) y las animaciones (`animations/entity/*.animation.json`) se pueden abrir y editar en Blockbench con el plugin de GeckoLib.
+
+| Mob | ID | Vida | Daño | Velocidad | Armadura | Comportamiento |
+|---|---|---|---|---|---|---|
+| Goblin | `dungeonmanager:goblin` | 16 (8 ❤) | 3 | 0,32 (zombi: 0,23) | 2 | Pequeño (1,2 bloques), rápido y frágil. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
+
+La textura del goblin se genera con `doc/tools/generate_goblin_texture.ps1` y se puede retocar libremente. Los sonidos son provisionales (los del zombi, con un tono más agudo).
+
+---
+
 ## Extras
 
 - **Espada del Vacío** (`dungeonmanager:simplesword`): espada de prueba con material de madera, añadida a la pestaña de Combate del inventario creativo. Es un elemento en desarrollo y no tiene relación con el sistema de dungeons.
@@ -234,14 +252,16 @@ src/main/java/gabriel/dgm/
 │   └── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
-└── items/ModItems.java             Objetos del mod
+├── items/ModItems.java             Objetos del mod
+└── mobs/                           DungeonMobEntity (base de los mobs), GoblinEntity y ModMobs (registro)
 
 src/client/java/gabriel/dgm/client/
 ├── DungeonManagerClient.java       Punto de entrada del cliente y atajo de teclado (sin asignar)
 ├── DungeonManagementScreen.java    La GUI
 ├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
-└── SpawnHighlightRenderer.java     Contornos de los spawns en el mundo
+├── SpawnHighlightRenderer.java     Contornos de los spawns en el mundo
+└── mobs/                           Renderers GeckoLib de los mobs
 ```
 
 El mod no usa mixins para su lógica (los que hay son los de ejemplo de la plantilla). Todo funciona con eventos de Fabric API, para reducir conflictos con otros mods del modpack.

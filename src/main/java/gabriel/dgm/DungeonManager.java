@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import gabriel.dgm.items.ModItems;
+import gabriel.dgm.mobs.ModMobs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -108,6 +109,7 @@ public class DungeonManager implements ModInitializer {
 		DungeonNetworking.registerServerReceivers();
 		LOGGER.info("Dungeon Manager initialized.");
 		ModItems.registerModItems();
+		ModMobs.register();
 	}
 
 	private void registerCommands(CommandDispatcher<ServerCommandSource> dispatcher, CommandRegistryAccess registryAccess, CommandManager.RegistrationEnvironment environment) {

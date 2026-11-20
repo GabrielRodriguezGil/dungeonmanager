@@ -2,6 +2,10 @@ package gabriel.dgm.client;
 
 import org.lwjgl.glfw.GLFW;
 
+import gabriel.dgm.client.mobs.GoblinRenderer;
+import gabriel.dgm.mobs.ModMobs;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -16,6 +20,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		DungeonClientNetworking.registerReceivers();
 		SpawnHighlightRenderer.register();
+		EntityRendererRegistry.register(ModMobs.GOBLIN, GoblinRenderer::new);
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,

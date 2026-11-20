@@ -1,4 +1,47 @@
 package gabriel.dgm.mobs;
 
-public class ModMobs {
+import gabriel.dgm.DungeonManager;
+import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroups;
+import net.minecraft.item.SpawnEggItem;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.util.Identifier;
+
+/**
+ * Registers the mod's mobs. No natural (biome) spawns are added on purpose:
+ * these mobs only appear through dungeon spawns or spawn eggs.
+ */
+public final class ModMobs {
+	public static final EntityType<GoblinEntity> GOBLIN = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin"),
+		EntityType.Builder.create(GoblinEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(0.6F, 1.2F)
+			.maxTrackingRange(8)
+			.build("goblin"));
+
+	public static final Item GOBLIN_SPAWN_EGG = Registry.register(Registries.ITEM, id("goblin_spawn_egg"),
+		new SpawnEggItem(GOBLIN, 0x4E7A2E, 0x7A4F2A, new FabricItemSettings()));
+
+	private ModMobs() {
+	}
+
+	public static void register() {
+		FabricDefaultAttributeRegistry.register(GOBLIN, GoblinEntity.createGoblinAttributes());
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(GOBLIN_SPAWN_EGG));
+	}
+
+	/** True for entities registered by this mod (namespace {@code dungeonmanager}). */
+	public static boolean isModEntity(Identifier entityId) {
+		return entityId != null && DungeonManager.MOD_ID.equals(entityId.getNamespace());
+	}
+
+	private static Identifier id(String path) {
+		return new Identifier(DungeonManager.MOD_ID, path);
+	}
 }

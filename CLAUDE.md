@@ -4,7 +4,8 @@ Este archivo se carga automáticamente en cada sesión. Contiene las reglas **pe
 
 ## Proyecto
 
-- Mod **Fabric para Minecraft 1.20.1**, Java 17, Yarn `1.20.1+build.10`, Fabric API `0.92.12+1.20.1`.
+- Mod **Fabric para Minecraft 1.20.1**, Java 17, Yarn `1.20.1+build.10`, Fabric API `0.92.6+1.20.1` (la misma versión que el modpack; no la subas) y **GeckoLib 4.7.4** (incluido en el modpack y aprobado como dependencia).
+- La instancia local del modpack para consultar versiones y mods está en `%USERPROFILE%/curseforge/minecraft/Instances/Prominence_ II Hasturian Era/`.
 - Destino: **servidor dedicado** con el modpack *Prominence II RPG: Hasturian Era 3.9.12*. El mod va instalado también en los clientes.
 - Objetivo: crear dungeons (regiones del mundo) con spawns de **mobs propios del mod**, configurados desde una GUI.
 - Para entender el funcionamiento actual, lee el [README.md](README.md).
@@ -16,6 +17,7 @@ Este archivo se carga automáticamente en cada sesión. Contiene las reglas **pe
 - El atajo de teclado de la GUI existe, pero **sin tecla por defecto**.
 - **El servidor es la autoridad.** Todo lo que envía el cliente se valida en el servidor (rangos, permisos, existencia de entidades/dungeons).
 - Los datos se guardan en `<mundo>/dungeon_manager.json` (Gson). Cualquier campo nuevo debe tener un valor por defecto, para que los JSON antiguos se sigan cargando.
+- Los mobs del mod heredan de `DungeonMobEntity`: no aparecen de forma natural, no hacen despawn y se animan con GeckoLib (con las animaciones `idle`, `walk` y `attack`).
 - Las estadísticas personalizables (vida, daño, etc.) solo se aplican a **mobs del namespace `dungeonmanager`**, nunca a mobs vanilla ni de otros mods.
 
 ## Reglas de compatibilidad (modpack grande)

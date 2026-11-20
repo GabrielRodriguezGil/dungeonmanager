@@ -1,5 +1,7 @@
 {
   "item.dungeonmanager.simplesword": "Void Sword",
+  "entity.dungeonmanager.goblin": "Goblin",
+  "item.dungeonmanager.goblin_spawn_egg": "Goblin Spawn Egg",
   "key.dungeonmanager.open_gui": "Open Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 

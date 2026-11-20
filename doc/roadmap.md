@@ -8,7 +8,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 |---|---|---|
 | 0 | Gestión solo por GUI (`/dungeon` abre la interfaz) | ✅ |
 | 1 | Rediseño de la interfaz | ✅ |
-| 2 | Base de mobs propios + primer mob de prueba | ⏳ |
+| 2 | Base de mobs propios + primer mob de prueba | 🔄 (implementada, falta probarla en el juego) |
 | 3 | Estadísticas personalizadas por spawn desde la GUI | ⏳ |
 | 4 | Mobs del mod (goblin, etc.) | 💬 |
 
@@ -64,7 +64,7 @@ ni el servidor. Espera a que apruebe el boceto antes de programar.
 - Los mobs del mod **no aparecen de forma natural** en el mundo: solo a través de los spawns de las dungeons.
 - La GUI y el servidor deben distinguir los mobs del mod (`dungeonmanager:*`) del resto.
 
-**Decisión pendiente:** cómo se hacen los modelos.
+**Decidido: GeckoLib 4.7.4.** Prominence II 3.9.12 ya lo incluye (`geckolib-fabric-1.20.1-4.7.4`), así que no supone ningún requisito extra. Además, el proyecto pasa a compilar contra Fabric API 0.92.6, la misma versión que el modpack. Opciones que se valoraron:
 - *Modelo Java vanilla* (`EntityModel`, se exporta desde Blockbench como "Modded Entity"): sin dependencias, pero las animaciones se programan a mano.
 - *GeckoLib*: animaciones hechas en Blockbench, mucho más cómodas. Es una dependencia extra; hay que comprobar si Prominence II ya incluye GeckoLib y en qué versión.
 

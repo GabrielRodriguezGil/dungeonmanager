@@ -1,5 +1,7 @@
 {
   "item.dungeonmanager.simplesword": "Espada del Vacío",
+  "entity.dungeonmanager.goblin": "Goblin",
+  "item.dungeonmanager.goblin_spawn_egg": "Huevo generador de goblin",
   "key.dungeonmanager.open_gui": "Abrir Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
 
