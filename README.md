@@ -79,20 +79,33 @@ Son el núcleo del mod. En **cada tick del servidor**, para cada spawn de cada d
 1. **La dimensión de la dungeon está cargada** en el servidor.
 2. **El spawn está activado** (`enabled = true`).
 3. **No queda vivo ningún mob de la oleada anterior.** Un spawn no vuelve a generar nada mientras siga viva *cualquiera* de las entidades que creó. Esto evita que los mobs se acumulen sin límite.
-4. **Ha pasado el intervalo.** Desde la última oleada tienen que haber pasado al menos `intervalTicks`.
+4. **Ha pasado el intervalo desde que murió el último mob.** El temporizador de `intervalTicks` empieza cuando se limpia la oleada anterior.
 5. **La entidad es válida**: existe en el registro y se puede invocar.
 6. **La posición del spawn está dentro de los límites de la dungeon.**
+7. **La zona del spawn está cargada** (hay algún jugador cerca). Nunca se generan mobs en chunks descargados.
 
 Si se cumple todo, aparecen `batchSize` entidades en `(x, y, z)`. Solo se tienen en cuenta entidades **vivas** (`LivingEntity`); no se pueden usar, por ejemplo, flechas o barcos.
 
 ### Cómo se cuenta el tiempo
 
-El intervalo empieza a contar **desde que aparece la oleada**, no desde que muere el último mob. Así:
+El intervalo empieza a contar **cuando muere el último mob de la oleada**, no cuando aparece:
 
-- Si los mobs mueren **antes** de que acabe el intervalo → la siguiente oleada sale cuando se cumple el intervalo.
-- Si los mobs mueren **después** → la siguiente oleada sale **justo** al morir el último.
+1. El spawn genera la oleada.
+2. Mientras quede algún mob vivo, no pasa nada, por mucho tiempo que pase.
+3. Cuando muere (o desaparece) el último, arranca el temporizador.
+4. Al cumplirse `intervalTicks`, sale la siguiente oleada.
 
-Es decir: la siguiente oleada sale cuando se cumplen **las dos** condiciones, *todos muertos* **y** *intervalo cumplido*.
+Ejemplo con un intervalo de 10 segundos: el goblin aparece, se pasea 2 minutos, lo matas y **10 segundos después** sale otro.
+
+**El temporizador corre siempre, en tiempo real.** El intervalo se mide en tiempo de reloj. Por eso sigue avanzando aunque no haya nadie en la dungeon, aunque todos se hayan desconectado e incluso con el servidor apagado. Si se cumple con la zona descargada, la oleada queda "lista" y aparece en cuanto alguien vuelve a cargar la zona.
+
+Ejemplo: el jugador 1 mata al jefe (30 min) y se va. A los 45 minutos llega el jugador 2: el jefe ya está ahí esperándole.
+
+Casos especiales:
+- **Primera oleada**: al crear el spawn (o al arrancar el servidor sin ningún mob vivo de ese spawn), la oleada sale enseguida.
+- **Servidor apagado o reiniciado**: el temporizador va en **tiempo real**. Se guarda la hora exacta en la que toca la siguiente oleada (`nextRunAt`), así que el tiempo con el servidor apagado también cuenta. Si faltaban 30 minutos y el servidor está apagado 2 horas, al arrancar la oleada ya está lista.
+- **Lag**: como es tiempo real, si el servidor va lento (menos de 20 TPS), los 30 minutos siguen siendo 30 minutos de reloj.
+- **Spawn pausado**: si la oleada muere mientras está pausado, el temporizador corre igualmente; al reanudarlo, sale en cuanto se cumpla.
 
 ### Seguimiento de los mobs
 
@@ -102,7 +115,7 @@ Cada mob generado se marca con una etiqueta interna única del spawn (`dungeonma
 - **Conversión** (zombi que se ahoga y pasa a ser *drowned*, aldeano que se convierte en zombi, etc.) → el mob nuevo **hereda** el seguimiento: el spawn sigue ocupado.
 - **El chunk se descarga** (nadie cerca) → el mob sigue contando como vivo. Cuando el chunk vuelve a cargarse, el mob se reconoce por su etiqueta.
 - **Desaparición** (*despawn* natural, `/kill`, `/tp` a otra dimensión…) → cuando el chunk donde estaba el mob está cargado y el mob ya no aparece en él, se olvida y el spawn queda libre.
-- **Reinicio del servidor / salir y entrar al mundo** → el seguimiento se guarda en disco, así que **no se duplican oleadas** al reiniciar. El temporizador del intervalo sí se reinicia al arrancar, porque los ticks del servidor vuelven a empezar desde 0.
+- **Reinicio del servidor / salir y entrar al mundo** → el seguimiento se guarda en disco, así que **no se duplican oleadas** al reiniciar. El temporizador es de tiempo real, así que el tiempo con el servidor apagado también cuenta.
 
 > **Nota:** como un spawn no repone mobs mientras quede uno vivo, si un mob se escapa lejos y su chunk queda descargado, el spawn no volverá a generar nada hasta que alguien pase por esa zona.
 
@@ -193,6 +206,8 @@ Se guarda automáticamente al crear, editar o borrar algo, cuando cambia el segu
         "intervalTicks": 200,
         "batchSize": 3,
         "enabled": true,
+        "waveActive": true,
+        "nextRunAt": 0,
         "trackedEntities": { "<uuid-del-mob>": 1234567890 },
         "trackingTag": "dungeonmanager.spawn.<uuid>"
       }

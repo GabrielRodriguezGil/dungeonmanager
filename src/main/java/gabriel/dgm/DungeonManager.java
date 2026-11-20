@@ -370,7 +370,10 @@ public class DungeonManager implements ModInitializer {
 			if (dungeon != null && dungeon.getName() != null && !dungeon.getName().isBlank()) {
 				for (SpawnDefinition spawn : dungeon.getSpawns()) {
 					spawn.clearLegacyTracking();
-					spawn.setNextRunTick(0L);
+					if (spawn.hasLivingEntities()) {
+						// Saves from before waveActive existed: a wave still alive must start the timer when it dies.
+						spawn.setWaveActive(true);
+					}
 				}
 				dungeons.put(dungeon.getNormalizedName(), dungeon);
 			}
@@ -387,6 +390,7 @@ public class DungeonManager implements ModInitializer {
 		pendingChunkReconciliations.clear();
 
 		long tick = server.getTicks();
+		long now = System.currentTimeMillis();
 		if (storageDirty && tick % 20L == 0L) {
 			save();
 		}
@@ -403,7 +407,17 @@ public class DungeonManager implements ModInitializer {
 			}
 			for (SpawnDefinition spawn : dungeon.getSpawns()) {
 				reconcileTrackedEntities(world, spawn);
-				if (!spawn.isEnabled() || spawn.hasLivingEntities() || spawn.getNextRunTick() > tick) {
+				if (spawn.hasLivingEntities()) {
+					continue;
+				}
+				if (spawn.isWaveActive()) {
+					// The last mob of the wave is gone: the respawn timer starts now (real time).
+					spawn.setWaveActive(false);
+					spawn.setNextRunAt(now + spawn.getIntervalMillis());
+					storageDirty = true;
+					continue;
+				}
+				if (!spawn.isEnabled() || spawn.getNextRunAt() > now) {
 					continue;
 				}
 				Identifier entityId = Identifier.tryParse(spawn.getEntityId());
@@ -416,6 +430,11 @@ public class DungeonManager implements ModInitializer {
 				}
 				BlockPos pos = new BlockPos((int) Math.floor(spawn.getX()), (int) Math.floor(spawn.getY()), (int) Math.floor(spawn.getZ()));
 				if (!dungeon.contains(pos)) {
+					continue;
+				}
+				if (!world.shouldTickEntity(pos)) {
+					// Area not loaded (nobody nearby): never spawn into unloaded chunks. The wave is
+					// "ready" and appears as soon as a player loads the area again.
 					continue;
 				}
 				for (int i = 0; i < spawn.getBatchSize(); i++) {
@@ -431,7 +450,9 @@ public class DungeonManager implements ModInitializer {
 						storageDirty = true;
 					}
 				}
-				spawn.setNextRunTick(tick + spawn.getIntervalTicks());
+				// The timer starts when this wave is cleared (see above), not now.
+				spawn.setWaveActive(true);
+				storageDirty = true;
 			}
 		}
 	}

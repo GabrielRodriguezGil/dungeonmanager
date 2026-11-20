@@ -18,7 +18,14 @@ public class SpawnDefinition {
 	private int intervalTicks = 200;
 	private int batchSize = 1;
 	private boolean enabled = true;
-	private long nextRunTick = 0L;
+	/**
+	 * Real-world time (epoch milliseconds) when the next wave may spawn; 0 = ready.
+	 * Wall-clock based so the timer keeps running while the area is unloaded, while the server lags
+	 * and even while the server is off.
+	 */
+	private long nextRunAt;
+	/** True while the last spawned wave has not been cleared yet; the respawn timer starts when it is. */
+	private boolean waveActive;
 	private Map<String, Long> trackedEntities = new LinkedHashMap<>();
 	private Set<UUID> livingEntityIds = new HashSet<>();
 	private String trackingTag = "dungeonmanager.spawn." + UUID.randomUUID();
@@ -95,12 +102,25 @@ public class SpawnDefinition {
 		this.enabled = enabled;
 	}
 
-	public long getNextRunTick() {
-		return nextRunTick;
+	/** Interval in real milliseconds (1 tick = 50 ms). */
+	public long getIntervalMillis() {
+		return intervalTicks * 50L;
 	}
 
-	public void setNextRunTick(long nextRunTick) {
-		this.nextRunTick = nextRunTick;
+	public long getNextRunAt() {
+		return nextRunAt;
+	}
+
+	public void setNextRunAt(long nextRunAt) {
+		this.nextRunAt = nextRunAt;
+	}
+
+	public boolean isWaveActive() {
+		return waveActive;
+	}
+
+	public void setWaveActive(boolean waveActive) {
+		this.waveActive = waveActive;
 	}
 
 	public boolean hasLivingEntities() {
