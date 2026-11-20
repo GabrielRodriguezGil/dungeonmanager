@@ -23,6 +23,7 @@ public final class DungeonClientNetworking {
 				}
 			}));
 		ClientPlayNetworking.registerGlobalReceiver(DungeonNetworking.GUI_STATE, (client, handler, buf, responseSender) -> {
+			boolean success = buf.readBoolean();
 			String message = buf.readString(256);
 			int dungeonCount = Math.min(buf.readVarInt(), 256);
 			List<DungeonDefinition> dungeons = new ArrayList<>(dungeonCount);
@@ -55,7 +56,7 @@ public final class DungeonClientNetworking {
 			BlockPos first = buf.readBoolean() ? readPos(buf) : null;
 			BlockPos second = buf.readBoolean() ? readPos(buf) : null;
 			String dimension = buf.readString(256);
-			client.execute(() -> DungeonManagementScreen.updateServerState(dungeons, first, second, dimension, message));
+			client.execute(() -> DungeonManagementScreen.updateServerState(dungeons, first, second, dimension, success, message));
 		});
 	}
 

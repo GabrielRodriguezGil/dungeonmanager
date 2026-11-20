@@ -41,8 +41,9 @@ public final class DungeonNetworking {
 		});
 	}
 
-	public static void sendState(ServerPlayerEntity player, String message) {
+	public static void sendState(ServerPlayerEntity player, boolean success, String message) {
 		PacketByteBuf buf = PacketByteBufs.create();
+		buf.writeBoolean(success);
 		buf.writeString(message == null ? "" : message, 256);
 		var dungeons = DungeonManager.getInstance().getDungeons();
 		buf.writeVarInt(Math.min(dungeons.size(), 256));

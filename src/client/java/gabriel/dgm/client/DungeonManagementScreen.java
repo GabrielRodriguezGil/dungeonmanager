@@ -1,315 +1,748 @@
 package gabriel.dgm.client;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
+import gabriel.dgm.client.ui.FlatButton;
+import gabriel.dgm.client.ui.ScrollList;
+import gabriel.dgm.client.ui.UiTheme;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.SpawnDefinition;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
+/**
+ * Dungeon management GUI. Two views share the right-hand panel:
+ * <ul>
+ *   <li><b>Spawns</b>, when a dungeon is selected in the sidebar;</li>
+ *   <li><b>New dungeon</b>, when none is selected (corner selection + name).</li>
+ * </ul>
+ * All layout is computed from the screen size in {@link #init()}, which Minecraft calls again on resize.
+ */
 public class DungeonManagementScreen extends Screen {
+	private static final String KEY = "gui.dungeonmanager.";
+	private static final int MAX_PANEL_WIDTH = 640;
+	private static final int MAX_PANEL_HEIGHT = 400;
+	private static final int TITLE_HEIGHT = 18;
+	private static final int STATUS_HEIGHT = 16;
+	private static final int HEADER_HEIGHT = 30;
+	private static final int PAD = 6;
+	private static final int FIELD_HEIGHT = 16;
+	private static final int ROW_STEP = 20;
+
+	private enum StatusKind { NEUTRAL, SUCCESS, ERROR }
+
+	// Server state and UI selection are static so they survive closing and reopening the screen.
 	private static List<DungeonDefinition> serverDungeons = List.of();
 	private static BlockPos serverPos1;
 	private static BlockPos serverPos2;
 	private static String selectionDimension = "";
-	private static String statusMessage = "Connecting to server...";
+	private static Text statusText = Text.translatable(KEY + "status.connecting");
+	private static StatusKind statusKind = StatusKind.NEUTRAL;
+	private static String selectedDungeonName = "";
+	private static String selectedSpawnId = "";
+	private static String pendingDungeonSelection = "";
+	private static String pendingSpawnSelection = "";
 
+	// Layout (recomputed in init)
+	private int panelX;
+	private int panelY;
+	private int panelWidth;
+	private int panelHeight;
+	private int sidebarWidth;
+	private int detailX;
+	private int detailWidth;
+	private int bodyY;
+	private int bodyBottom;
+	private int contentY;
+	private int spawnListX;
+	private int spawnListWidth;
+	private int formX;
+	private int formWidth;
+	private int labelWidth;
+
+	private final List<TextFieldWidget> framedFields = new ArrayList<>();
+	private final List<FlatButton> spawnViewButtons = new ArrayList<>();
+	private final List<FlatButton> createViewButtons = new ArrayList<>();
+	private final List<TextFieldWidget> spawnViewFields = new ArrayList<>();
+	private final List<TextFieldWidget> createViewFields = new ArrayList<>();
+
+	private ScrollList<DungeonDefinition> dungeonList;
+	private ScrollList<SpawnDefinition> spawnList;
+
+	// New-dungeon view
 	private TextFieldWidget dungeonNameField;
+	private TextFieldWidget regionXField;
+	private TextFieldWidget regionYField;
+	private TextFieldWidget regionZField;
+
+	// Spawn view
 	private TextFieldWidget spawnIdField;
 	private TextFieldWidget entityIdField;
-	private TextFieldWidget xField;
-	private TextFieldWidget yField;
-	private TextFieldWidget zField;
+	private TextFieldWidget spawnXField;
+	private TextFieldWidget spawnYField;
+	private TextFieldWidget spawnZField;
 	private TextFieldWidget intervalField;
 	private TextFieldWidget amountField;
-	private String selectedDungeonName = "";
-	private String selectedSpawnId = "";
+	private FlatButton highlightButton;
+	private FlatButton deleteDungeonButton;
+	private FlatButton saveSpawnButton;
+	private FlatButton toggleSpawnButton;
+	private FlatButton removeSpawnButton;
+
 	private boolean confirmDungeonDelete;
 	private boolean confirmSpawnDelete;
-	private int dungeonScroll;
-	private int spawnScroll;
-	private ButtonWidget dungeonDeleteButton;
-	private ButtonWidget spawnDeleteButton;
 
 	public DungeonManagementScreen() {
-		super(Text.literal("Dungeon Manager"));
+		super(Text.translatable(KEY + "title"));
 	}
 
 	public static void updateServerState(List<DungeonDefinition> dungeons, BlockPos pos1, BlockPos pos2,
-			String dimension, String message) {
+			String dimension, boolean success, String message) {
 		serverDungeons = List.copyOf(dungeons);
 		serverPos1 = pos1;
 		serverPos2 = pos2;
 		selectionDimension = dimension;
-		statusMessage = message;
+		statusText = Text.literal(message);
+		statusKind = success ? StatusKind.SUCCESS : StatusKind.ERROR;
 		SpawnHighlightRenderer.updateDungeons(dungeons);
+
+		if (!pendingDungeonSelection.isEmpty() && findDungeon(pendingDungeonSelection).isPresent()) {
+			selectDungeonStatic(pendingDungeonSelection);
+		}
+		pendingDungeonSelection = "";
+		if (!pendingSpawnSelection.isEmpty()
+				&& findDungeon(selectedDungeonName).flatMap(d -> d.getSpawn(pendingSpawnSelection)).isPresent()) {
+			selectedSpawnId = pendingSpawnSelection;
+		}
+		pendingSpawnSelection = "";
+		if (findDungeon(selectedDungeonName).isEmpty()) {
+			selectDungeonStatic("");
+		} else if (findSelectedSpawn().isEmpty()) {
+			selectedSpawnId = "";
+		}
 	}
+
+	private static void selectDungeonStatic(String name) {
+		selectedDungeonName = name;
+		selectedSpawnId = "";
+		SpawnHighlightRenderer.selectDungeon(name);
+	}
+
+	// ------------------------------------------------------------------ layout & widgets
 
 	@Override
 	protected void init() {
-		int left = 8;
-		int right = Math.max(140, Math.min(this.width - 180, this.width / 2 - 155));
-		dungeonNameField = addDrawableChild(new TextFieldWidget(textRenderer, right, 26, 84, 20, Text.literal("Dungeon name")));
-		dungeonNameField.setMaxLength(32);
-		spawnIdField = addDrawableChild(new TextFieldWidget(textRenderer, right, 54, 66, 20, Text.literal("Spawn ID")));
-		spawnIdField.setMaxLength(32);
-		entityIdField = addDrawableChild(new TextFieldWidget(textRenderer, right + 72, 54, Math.max(70, Math.min(124, this.width - right - 80)), 20, Text.literal("Entity ID")));
-		entityIdField.setMaxLength(256);
-		xField = addDrawableChild(new TextFieldWidget(textRenderer, right, 80, 40, 20, Text.literal("X")));
-		yField = addDrawableChild(new TextFieldWidget(textRenderer, right + 44, 80, 40, 20, Text.literal("Y")));
-		zField = addDrawableChild(new TextFieldWidget(textRenderer, right + 88, 80, 40, 20, Text.literal("Z")));
-		intervalField = addDrawableChild(new TextFieldWidget(textRenderer, right, 106, 74, 20, Text.literal("Ticks")));
-		amountField = addDrawableChild(new TextFieldWidget(textRenderer, right + 80, 106, 52, 20, Text.literal("Amount")));
-		intervalField.setText("200");
-		amountField.setText("1");
-		addDrawableChild(ButtonWidget.builder(Text.literal("Here"), button -> {
-			if (client != null && client.player != null) {
-				BlockPos position = client.player.getBlockPos();
-				xField.setText(Double.toString(position.getX() + 0.5D));
-				yField.setText(Double.toString(position.getY() + 0.5D));
-				zField.setText(Double.toString(position.getZ() + 0.5D));
-			}
-		}).dimensions(right + 132, 80, 42, 20).build());
+		framedFields.clear();
+		spawnViewButtons.clear();
+		createViewButtons.clear();
+		spawnViewFields.clear();
+		createViewFields.clear();
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Create"), button -> {
-			DungeonClientNetworking.sendAction("create", dungeonNameField.getText(), "", "", 0, 0, 0, 0, 0);
-			confirmDungeonDelete = false;
-		}).dimensions(right + 90, 26, 52, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Set pos1"), button ->
-			DungeonClientNetworking.sendAction("pos1", "", "", "", 0, 0, 0, 0, 0)).dimensions(left, 54, 64, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Set pos2"), button ->
-			DungeonClientNetworking.sendAction("pos2", "", "", "", 0, 0, 0, 0, 0)).dimensions(left + 68, 54, 64, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Pos1 XYZ"), button -> sendSelectionCoordinates("pos1_coords"))
-			.dimensions(left, 80, 64, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Pos2 XYZ"), button -> sendSelectionCoordinates("pos2_coords"))
-			.dimensions(left + 68, 80, 64, 20).build());
-		dungeonDeleteButton = addDrawableChild(ButtonWidget.builder(Text.literal("Delete dungeon"), button -> {
-			if (confirmDungeonDelete && !selectedDungeonName.isEmpty()) {
-				DungeonClientNetworking.sendAction("delete", selectedDungeonName, "", "", 0, 0, 0, 0, 0);
-				selectedDungeonName = "";
-				selectedSpawnId = "";
-				confirmDungeonDelete = false;
-				dungeonDeleteButton.setMessage(Text.literal("Delete dungeon"));
-			} else {
-				confirmDungeonDelete = true;
-				statusMessage = "Click Delete dungeon again to confirm.";
-			}
-		}).dimensions(left, 106, 132, 20).build());
+		panelWidth = Math.min(this.width - 16, MAX_PANEL_WIDTH);
+		panelHeight = Math.min(this.height - 16, MAX_PANEL_HEIGHT);
+		panelX = (this.width - panelWidth) / 2;
+		panelY = (this.height - panelHeight) / 2;
+		bodyY = panelY + TITLE_HEIGHT;
+		bodyBottom = panelY + panelHeight - STATUS_HEIGHT;
+		sidebarWidth = Math.max(100, Math.min(150, panelWidth * 28 / 100));
+		detailX = panelX + sidebarWidth + 1;
+		detailWidth = panelWidth - sidebarWidth - 1;
+		contentY = bodyY + HEADER_HEIGHT + PAD;
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Add spawn"), button -> sendSpawnUpdate("add_spawn"))
-			.dimensions(right, 132, 76, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Save spawn"), button -> sendSpawnUpdate("update_spawn"))
-			.dimensions(right + 82, 132, 76, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Toggle"), button -> {
-			if (!selectedDungeonName.isEmpty() && !selectedSpawnId.isEmpty()) {
-				DungeonClientNetworking.sendAction("toggle_spawn", selectedDungeonName, selectedSpawnId, "", 0, 0, 0, 0, 0);
-			}
-		}).dimensions(right, 158, 76, 20).build());
-		spawnDeleteButton = addDrawableChild(ButtonWidget.builder(Text.literal("Remove spawn"), button -> {
-			if (confirmSpawnDelete && !selectedDungeonName.isEmpty() && !selectedSpawnId.isEmpty()) {
-				DungeonClientNetworking.sendAction("remove_spawn", selectedDungeonName, selectedSpawnId, "", 0, 0, 0, 0, 0);
-				selectedSpawnId = "";
-				confirmSpawnDelete = false;
-				spawnDeleteButton.setMessage(Text.literal("Remove spawn"));
-			} else {
-				confirmSpawnDelete = true;
-				statusMessage = "Click Remove spawn again to confirm.";
-			}
-		}).dimensions(right + 82, 158, 96, 20).build());
-		addDrawableChild(ButtonWidget.builder(highlightButtonText(), button -> {
-			boolean enabled = SpawnHighlightRenderer.toggle();
-			button.setMessage(highlightButtonText());
-			statusMessage = enabled
-				? "Spawn highlights enabled for the selected dungeon."
-				: "Spawn highlights disabled.";
-		}).dimensions(right, 184, 180, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), button ->
-			DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0)).dimensions(this.width - 72, 6, 64, 18).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("Close"), button -> close())
-			.dimensions(this.width - 72, this.height - 26, 64, 18).build());
+		initTitleBar();
+		initSidebar();
+		initHeader();
+		initSpawnView();
+		initCreateView();
 
-		dungeonDeleteButton.setMessage(Text.literal("Delete dungeon"));
-		spawnDeleteButton.setMessage(Text.literal("Remove spawn"));
 		SpawnHighlightRenderer.selectDungeon(selectedDungeonName);
-		findSelectedDungeon().ifPresent(dungeon -> dungeonNameField.setText(dungeon.getName()));
-		findSelectedSpawn().ifPresent(this::populateSpawnFields);
+		findSelectedSpawn().ifPresentOrElse(this::populateSpawnFields, this::clearSpawnFields);
 		DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0);
 	}
 
-	private void sendSpawnUpdate(String action) {
+	private void initTitleBar() {
+		int buttonSize = 14;
+		int y = panelY + 2;
+		addDrawableChild(new FlatButton(panelX + panelWidth - buttonSize - 2, y, buttonSize, buttonSize,
+			Text.literal("✕"), button -> close(), FlatButton.Style.GHOST));
+		addDrawableChild(new FlatButton(panelX + panelWidth - 2 * buttonSize - 4, y, buttonSize, buttonSize,
+			Text.literal("↻"), button -> DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0),
+			FlatButton.Style.GHOST));
+	}
+
+	private void initSidebar() {
+		int x = panelX + 4;
+		int width = sidebarWidth - 8;
+		int buttonY = bodyBottom - PAD - FIELD_HEIGHT;
+		addDrawableChild(new FlatButton(x, buttonY, width, FIELD_HEIGHT,
+			Text.translatable(KEY + "new_dungeon"), button -> {
+				selectDungeonStatic("");
+				resetConfirmations();
+				setFocused(null);
+			}, FlatButton.Style.NORMAL));
+
+		dungeonList = new ScrollList<>(
+			(context, dungeon, rowX, rowY, rowWidth, selected, hovered) -> {
+				String count = Integer.toString(dungeon.getSpawns().size());
+				int countWidth = textRenderer.getWidth(count);
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(dungeon.getName()), rowX + 6, rowY + 3,
+					rowWidth - countWidth - 14, selected ? UiTheme.TEXT : 0xFFC8CBD2);
+				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
+			},
+			dungeon -> dungeon.getName().equalsIgnoreCase(selectedDungeonName),
+			dungeon -> {
+				selectDungeonStatic(dungeon.getName());
+				spawnList.resetScroll();
+				resetConfirmations();
+				clearSpawnFields();
+				setFocused(null);
+			},
+			Text.translatable(KEY + "no_dungeons"));
+		int listY = bodyY + 18;
+		dungeonList.setBounds(x, listY, width, buttonY - 4 - listY);
+	}
+
+	private void initHeader() {
+		int y = bodyY + 7;
+		int right = detailX + detailWidth - PAD;
+		deleteDungeonButton = addDrawableChild(new FlatButton(right - 56, y, 56, FIELD_HEIGHT,
+			Text.translatable(KEY + "delete"), button -> {
+				if (selectedDungeonName.isEmpty()) {
+					return;
+				}
+				if (confirmDungeonDelete) {
+					DungeonClientNetworking.sendAction("delete", selectedDungeonName, "", "", 0, 0, 0, 0, 0);
+					selectDungeonStatic("");
+					resetConfirmations();
+				} else {
+					confirmDungeonDelete = true;
+					setLocalStatus(Text.translatable(KEY + "confirm.delete_dungeon"), StatusKind.NEUTRAL);
+				}
+			}, FlatButton.Style.NORMAL));
+		highlightButton = addDrawableChild(new FlatButton(right - 56 - 4 - 84, y, 84, FIELD_HEIGHT,
+			highlightText(), button -> {
+				SpawnHighlightRenderer.toggle();
+				button.setMessage(highlightText());
+			}, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(deleteDungeonButton);
+		spawnViewButtons.add(highlightButton);
+	}
+
+	private void initSpawnView() {
+		spawnListX = detailX + PAD;
+		spawnListWidth = Math.max(80, Math.min(130, detailWidth * 30 / 100));
+		formX = spawnListX + spawnListWidth + 8;
+		formWidth = detailX + detailWidth - PAD - formX;
+		labelWidth = 50;
+		int fieldX = formX + labelWidth;
+		int fieldWidth = formWidth - labelWidth;
+
+		FlatButton newSpawn = addDrawableChild(new FlatButton(spawnListX + spawnListWidth - 14, contentY - 2, 14, 12,
+			Text.literal("+"), button -> {
+				selectedSpawnId = "";
+				resetConfirmations();
+				clearSpawnFields();
+				setFocused(spawnIdField);
+			}, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(newSpawn);
+
+		spawnList = new ScrollList<>(
+			(context, spawn, rowX, rowY, rowWidth, selected, hovered) -> {
+				boolean enabled = spawn.isEnabled();
+				context.drawText(textRenderer, enabled ? "●" : "○", rowX + 6, rowY + 3,
+					enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3, rowWidth - 20,
+					enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+			},
+			spawn -> spawn.getId().equalsIgnoreCase(selectedSpawnId),
+			spawn -> {
+				selectedSpawnId = spawn.getId();
+				resetConfirmations();
+				populateSpawnFields(spawn);
+				setFocused(null);
+			},
+			Text.translatable(KEY + "no_spawns"));
+		spawnList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
+
+		int row = contentY;
+		spawnIdField = spawnField(fieldX, row, fieldWidth, 32);
+		row += ROW_STEP;
+		entityIdField = spawnField(fieldX, row, fieldWidth, 256);
+		row += ROW_STEP;
+		int hereWidth = 40;
+		int coordWidth = (fieldWidth - hereWidth - 12) / 3;
+		spawnXField = spawnField(fieldX, row, coordWidth, 16);
+		spawnYField = spawnField(fieldX + coordWidth + 4, row, coordWidth, 16);
+		spawnZField = spawnField(fieldX + 2 * (coordWidth + 4), row, coordWidth, 16);
+		spawnViewButtons.add(addDrawableChild(new FlatButton(fieldX + fieldWidth - hereWidth, row, hereWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "here"), button -> fillWithPlayerPosition(spawnXField, spawnYField, spawnZField, true),
+			FlatButton.Style.NORMAL)));
+		row += ROW_STEP;
+		intervalField = spawnField(fieldX, row, 48, 6);
+		row += ROW_STEP;
+		amountField = spawnField(fieldX, row, 48, 2);
+		row += ROW_STEP + 4;
+
+		int buttonWidth = (formWidth - 8) / 3;
+		saveSpawnButton = addDrawableChild(new FlatButton(formX, row, buttonWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "spawn.add"), button -> sendSpawnUpdate(), FlatButton.Style.PRIMARY));
+		toggleSpawnButton = addDrawableChild(new FlatButton(formX + buttonWidth + 4, row, buttonWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "spawn.pause"), button -> {
+				if (!selectedDungeonName.isEmpty() && !selectedSpawnId.isEmpty()) {
+					DungeonClientNetworking.sendAction("toggle_spawn", selectedDungeonName, selectedSpawnId, "", 0, 0, 0, 0, 0);
+				}
+			}, FlatButton.Style.NORMAL));
+		removeSpawnButton = addDrawableChild(new FlatButton(formX + 2 * (buttonWidth + 4), row, buttonWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "spawn.remove"), button -> {
+				if (selectedDungeonName.isEmpty() || selectedSpawnId.isEmpty()) {
+					return;
+				}
+				if (confirmSpawnDelete) {
+					DungeonClientNetworking.sendAction("remove_spawn", selectedDungeonName, selectedSpawnId, "", 0, 0, 0, 0, 0);
+					selectedSpawnId = "";
+					clearSpawnFields();
+					resetConfirmations();
+				} else {
+					confirmSpawnDelete = true;
+					setLocalStatus(Text.translatable(KEY + "confirm.remove_spawn"), StatusKind.NEUTRAL);
+				}
+			}, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(saveSpawnButton);
+		spawnViewButtons.add(toggleSpawnButton);
+		spawnViewButtons.add(removeSpawnButton);
+	}
+
+	private void initCreateView() {
+		int x = detailX + PAD;
+		int width = detailWidth - 2 * PAD;
+		int valueX = x + 56;
+		int buttonWidth = 76;
+		int row = contentY;
+
+		createViewButtons.add(addDrawableChild(new FlatButton(x + width - buttonWidth, row, buttonWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "my_position"), button -> DungeonClientNetworking.sendAction("pos1", "", "", "", 0, 0, 0, 0, 0),
+			FlatButton.Style.NORMAL)));
+		row += ROW_STEP;
+		createViewButtons.add(addDrawableChild(new FlatButton(x + width - buttonWidth, row, buttonWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "my_position"), button -> DungeonClientNetworking.sendAction("pos2", "", "", "", 0, 0, 0, 0, 0),
+			FlatButton.Style.NORMAL)));
+		row += ROW_STEP;
+
+		int smallButton = 36;
+		int coordWidth = Math.max(28, Math.min(48, (width - 56 - 3 * smallButton - 24) / 3));
+		regionXField = createField(valueX, row, coordWidth, 16);
+		regionYField = createField(valueX + coordWidth + 4, row, coordWidth, 16);
+		regionZField = createField(valueX + 2 * (coordWidth + 4), row, coordWidth, 16);
+		int buttonsX = valueX + 3 * (coordWidth + 4) + 4;
+		createViewButtons.add(addDrawableChild(new FlatButton(buttonsX, row, smallButton, FIELD_HEIGHT,
+			Text.translatable(KEY + "here"), button -> fillWithPlayerPosition(regionXField, regionYField, regionZField, false),
+			FlatButton.Style.NORMAL)));
+		createViewButtons.add(addDrawableChild(new FlatButton(buttonsX + smallButton + 4, row, smallButton, FIELD_HEIGHT,
+			Text.translatable(KEY + "to_corner1"), button -> sendSelectionCoordinates("pos1_coords"), FlatButton.Style.NORMAL)));
+		createViewButtons.add(addDrawableChild(new FlatButton(buttonsX + 2 * (smallButton + 4), row, smallButton, FIELD_HEIGHT,
+			Text.translatable(KEY + "to_corner2"), button -> sendSelectionCoordinates("pos2_coords"), FlatButton.Style.NORMAL)));
+		row += 2 * ROW_STEP + 6;
+
+		int createWidth = 96;
+		dungeonNameField = createField(valueX, row, Math.max(60, width - 56 - createWidth - 4), 32);
+		createViewButtons.add(addDrawableChild(new FlatButton(x + width - createWidth, row, createWidth, FIELD_HEIGHT,
+			Text.translatable(KEY + "create"), button -> {
+				String name = dungeonNameField.getText().trim();
+				pendingDungeonSelection = name;
+				DungeonClientNetworking.sendAction("create", name, "", "", 0, 0, 0, 0, 0);
+			}, FlatButton.Style.PRIMARY)));
+	}
+
+	/** Creates a text field without the vanilla background; its frame is drawn by {@link #drawFieldFrames}. */
+	private TextFieldWidget field(int frameX, int frameY, int frameWidth, int maxLength) {
+		TextFieldWidget field = new TextFieldWidget(textRenderer, frameX + 4, frameY + 4, frameWidth - 8, FIELD_HEIGHT - 6, Text.empty());
+		field.setDrawsBackground(false);
+		field.setMaxLength(maxLength);
+		field.setEditableColor(UiTheme.TEXT);
+		addDrawableChild(field);
+		framedFields.add(field);
+		return field;
+	}
+
+	private TextFieldWidget spawnField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = field(x, y, width, maxLength);
+		spawnViewFields.add(field);
+		return field;
+	}
+
+	private TextFieldWidget createField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = field(x, y, width, maxLength);
+		createViewFields.add(field);
+		return field;
+	}
+
+	@Override
+	public void resize(MinecraftClient client, int width, int height) {
+		// init() rebuilds every widget; keep what the user was typing.
+		Map<Integer, String> texts = new LinkedHashMap<>();
+		for (int i = 0; i < framedFields.size(); i++) {
+			texts.put(i, framedFields.get(i).getText());
+		}
+		super.resize(client, width, height);
+		for (int i = 0; i < framedFields.size() && texts.containsKey(i); i++) {
+			framedFields.get(i).setText(texts.get(i));
+		}
+	}
+
+	// ------------------------------------------------------------------ actions
+
+	private void sendSpawnUpdate() {
 		if (selectedDungeonName.isEmpty()) {
-			statusMessage = "Select a dungeon first.";
+			setLocalStatus(Text.translatable(KEY + "error.select_dungeon"), StatusKind.ERROR);
 			return;
 		}
 		try {
-			double x = Double.parseDouble(xField.getText());
-			double y = Double.parseDouble(yField.getText());
-			double z = Double.parseDouble(zField.getText());
-			int interval = Integer.parseInt(intervalField.getText());
-			int amount = Integer.parseInt(amountField.getText());
-			String previousSpawnId = action.equals("update_spawn") ? selectedSpawnId : "";
-			DungeonClientNetworking.sendAction(action, selectedDungeonName, spawnIdField.getText(),
-				entityIdField.getText(), previousSpawnId, x, y, z, interval, amount);
-			selectedSpawnId = spawnIdField.getText();
-			confirmSpawnDelete = false;
+			double x = Double.parseDouble(spawnXField.getText().trim());
+			double y = Double.parseDouble(spawnYField.getText().trim());
+			double z = Double.parseDouble(spawnZField.getText().trim());
+			int interval = Integer.parseInt(intervalField.getText().trim());
+			int amount = Integer.parseInt(amountField.getText().trim());
+			boolean updating = findSelectedSpawn().isPresent();
+			String spawnId = spawnIdField.getText().trim();
+			DungeonClientNetworking.sendAction(updating ? "update_spawn" : "add_spawn", selectedDungeonName, spawnId,
+				entityIdField.getText().trim(), updating ? selectedSpawnId : "", x, y, z, interval, amount);
+			pendingSpawnSelection = spawnId;
+			resetConfirmations();
 		} catch (NumberFormatException exception) {
-			statusMessage = "Enter valid spawn coordinates, ticks, and amount.";
+			setLocalStatus(Text.translatable(KEY + "error.spawn_numbers"), StatusKind.ERROR);
 		}
 	}
 
 	private void sendSelectionCoordinates(String action) {
 		try {
-			double x = Double.parseDouble(xField.getText());
-			double y = Double.parseDouble(yField.getText());
-			double z = Double.parseDouble(zField.getText());
+			double x = Double.parseDouble(regionXField.getText().trim());
+			double y = Double.parseDouble(regionYField.getText().trim());
+			double z = Double.parseDouble(regionZField.getText().trim());
 			DungeonClientNetworking.sendAction(action, "", "", "", x, y, z, 0, 0);
 		} catch (NumberFormatException exception) {
-			statusMessage = "Enter valid X, Y, and Z coordinates first.";
+			setLocalStatus(Text.translatable(KEY + "error.coords"), StatusKind.ERROR);
 		}
 	}
 
-	private Optional<DungeonDefinition> findSelectedDungeon() {
-		return serverDungeons.stream()
-			.filter(dungeon -> dungeon.getName().equalsIgnoreCase(selectedDungeonName))
-			.findFirst();
-	}
-
-	private Text highlightButtonText() {
-		return Text.literal("Spawn highlights: " + (SpawnHighlightRenderer.isEnabled() ? "ON" : "OFF"));
-	}
-
-	private Optional<SpawnDefinition> findSelectedSpawn() {
-		return findSelectedDungeon().flatMap(dungeon -> dungeon.getSpawn(selectedSpawnId));
+	private void fillWithPlayerPosition(TextFieldWidget xField, TextFieldWidget yField, TextFieldWidget zField, boolean blockCenter) {
+		if (client == null || client.player == null) {
+			return;
+		}
+		BlockPos position = client.player.getBlockPos();
+		double offset = blockCenter ? 0.5D : 0.0D;
+		xField.setText(format(position.getX() + offset));
+		yField.setText(Integer.toString(position.getY()));
+		zField.setText(format(position.getZ() + offset));
 	}
 
 	private void populateSpawnFields(SpawnDefinition spawn) {
 		spawnIdField.setText(spawn.getId());
 		entityIdField.setText(spawn.getEntityId());
-		xField.setText(Double.toString(spawn.getX()));
-		yField.setText(Double.toString(spawn.getY()));
-		zField.setText(Double.toString(spawn.getZ()));
+		spawnXField.setText(format(spawn.getX()));
+		spawnYField.setText(format(spawn.getY()));
+		spawnZField.setText(format(spawn.getZ()));
 		intervalField.setText(Integer.toString(spawn.getIntervalTicks()));
 		amountField.setText(Integer.toString(spawn.getBatchSize()));
 	}
+
+	private void clearSpawnFields() {
+		spawnIdField.setText("");
+		if (entityIdField.getText().isBlank()) {
+			entityIdField.setText("minecraft:zombie");
+		}
+		spawnXField.setText("");
+		spawnYField.setText("");
+		spawnZField.setText("");
+		intervalField.setText("200");
+		amountField.setText("1");
+	}
+
+	private void resetConfirmations() {
+		confirmDungeonDelete = false;
+		confirmSpawnDelete = false;
+	}
+
+	private static void setLocalStatus(Text text, StatusKind kind) {
+		statusText = text;
+		statusKind = kind;
+	}
+
+	// ------------------------------------------------------------------ state helpers
+
+	private static Optional<DungeonDefinition> findDungeon(String name) {
+		if (name == null || name.isEmpty()) {
+			return Optional.empty();
+		}
+		return serverDungeons.stream().filter(d -> d.getName().equalsIgnoreCase(name)).findFirst();
+	}
+
+	private static Optional<DungeonDefinition> findSelectedDungeon() {
+		return findDungeon(selectedDungeonName);
+	}
+
+	private static Optional<SpawnDefinition> findSelectedSpawn() {
+		if (selectedSpawnId.isEmpty()) {
+			return Optional.empty();
+		}
+		return findSelectedDungeon().flatMap(dungeon -> dungeon.getSpawn(selectedSpawnId));
+	}
+
+	private Text highlightText() {
+		return Text.translatable(KEY + (SpawnHighlightRenderer.isEnabled() ? "highlight.on" : "highlight.off"));
+	}
+
+	private boolean isEntityIdValid() {
+		Identifier id = Identifier.tryParse(entityIdField.getText().trim());
+		return id != null && Registries.ENTITY_TYPE.containsId(id);
+	}
+
+	private static String format(double value) {
+		return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+	}
+
+	private static String shortDimension(String dimension) {
+		return dimension.startsWith("minecraft:") ? dimension.substring("minecraft:".length()) : dimension;
+	}
+
+	/** Shows/hides widgets for the current view and refreshes dynamic labels. */
+	private void updateWidgetStates() {
+		boolean spawnView = findSelectedDungeon().isPresent();
+		for (FlatButton button : spawnViewButtons) {
+			button.visible = spawnView;
+		}
+		for (TextFieldWidget field : spawnViewFields) {
+			field.setVisible(spawnView);
+		}
+		for (FlatButton button : createViewButtons) {
+			button.visible = !spawnView;
+		}
+		for (TextFieldWidget field : createViewFields) {
+			field.setVisible(!spawnView);
+		}
+		if (getFocused() instanceof TextFieldWidget focused && !focused.isVisible()) {
+			setFocused(null);
+		}
+
+		Optional<SpawnDefinition> spawn = findSelectedSpawn();
+		saveSpawnButton.setMessage(Text.translatable(KEY + (spawn.isPresent() ? "spawn.save" : "spawn.add")));
+		toggleSpawnButton.active = spawn.isPresent();
+		toggleSpawnButton.setMessage(Text.translatable(KEY + (spawn.map(SpawnDefinition::isEnabled).orElse(true)
+			? "spawn.pause" : "spawn.resume")));
+		removeSpawnButton.active = spawn.isPresent();
+		removeSpawnButton.setStyle(confirmSpawnDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
+		removeSpawnButton.setMessage(Text.translatable(KEY + (confirmSpawnDelete ? "confirm" : "spawn.remove")));
+		deleteDungeonButton.setStyle(confirmDungeonDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
+		deleteDungeonButton.setMessage(Text.translatable(KEY + (confirmDungeonDelete ? "confirm" : "delete")));
+		highlightButton.setHighlighted(SpawnHighlightRenderer.isEnabled());
+		highlightButton.setMessage(highlightText());
+		entityIdField.setEditableColor(isEntityIdValid() ? UiTheme.TEXT : UiTheme.ERROR);
+	}
+
+	// ------------------------------------------------------------------ rendering
+
+	@Override
+	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+		updateWidgetStates();
+		context.fill(0, 0, this.width, this.height, UiTheme.BACKDROP);
+
+		// Panel, title bar, sidebar, status bar
+		UiTheme.panel(context, panelX, panelY, panelWidth, panelHeight, UiTheme.PANEL, UiTheme.BORDER);
+		context.fill(panelX + 1, panelY + 1, panelX + panelWidth - 1, bodyY, UiTheme.PANEL_DARK);
+		context.fill(panelX, bodyY, panelX + panelWidth, bodyY + 1, UiTheme.BORDER);
+		context.fill(panelX + 1, bodyY + 1, panelX + sidebarWidth, bodyBottom, UiTheme.PANEL_DARK);
+		context.fill(panelX + sidebarWidth, bodyY + 1, panelX + sidebarWidth + 1, bodyBottom, UiTheme.BORDER);
+		context.fill(panelX, bodyBottom, panelX + panelWidth, bodyBottom + 1, UiTheme.BORDER);
+		context.fill(panelX + 1, bodyBottom + 1, panelX + panelWidth - 1, panelY + panelHeight - 1, UiTheme.PANEL_DARK);
+
+		context.fill(panelX + 6, panelY + 6, panelX + 9, panelY + 12, UiTheme.ACCENT);
+		context.drawText(textRenderer, getTitle(), panelX + 13, panelY + 5, UiTheme.TEXT, false);
+
+		// Sidebar
+		Text dungeonsCaption = Text.translatable(KEY + "dungeons", serverDungeons.size());
+		UiTheme.caption(context, textRenderer, dungeonsCaption, panelX + 8, bodyY + 6);
+		dungeonList.setItems(serverDungeons);
+		dungeonList.render(context, textRenderer, mouseX, mouseY);
+
+		Optional<DungeonDefinition> selected = findSelectedDungeon();
+		if (selected.isPresent()) {
+			renderSpawnView(context, selected.get(), mouseX, mouseY);
+		} else {
+			renderCreateView(context);
+		}
+
+		drawFieldFrames(context);
+		super.render(context, mouseX, mouseY, delta);
+
+		// Status bar
+		int statusColor = switch (statusKind) {
+			case SUCCESS -> UiTheme.SUCCESS;
+			case ERROR -> UiTheme.ERROR;
+			default -> UiTheme.TEXT_DIM;
+		};
+		String icon = switch (statusKind) {
+			case SUCCESS -> "✔ ";
+			case ERROR -> "✖ ";
+			default -> "• ";
+		};
+		UiTheme.drawTrimmed(context, textRenderer, Text.literal(icon).append(statusText),
+			panelX + 8, bodyBottom + 5, panelWidth - 16, statusColor);
+	}
+
+	private void renderSpawnView(DrawContext context, DungeonDefinition dungeon, int mouseX, int mouseY) {
+		int x = detailX + PAD;
+		int headerRight = highlightButton.getX() - 6;
+		UiTheme.drawTrimmed(context, textRenderer, Text.literal(dungeon.getName()), x, bodyY + 6, headerRight - x, UiTheme.TEXT);
+		int sizeX = dungeon.getMaxX() - dungeon.getMinX() + 1;
+		int sizeY = dungeon.getMaxY() - dungeon.getMinY() + 1;
+		int sizeZ = dungeon.getMaxZ() - dungeon.getMinZ() + 1;
+		Text info = Text.literal(shortDimension(dungeon.getDimension()) + " · " + sizeX + "×" + sizeY + "×" + sizeZ
+			+ " · (" + dungeon.getMinX() + ", " + dungeon.getMinY() + ", " + dungeon.getMinZ() + ") → ("
+			+ dungeon.getMaxX() + ", " + dungeon.getMaxY() + ", " + dungeon.getMaxZ() + ")");
+		UiTheme.drawTrimmed(context, textRenderer, info, x, bodyY + 18, headerRight - x, UiTheme.TEXT_DIM);
+		context.fill(detailX, bodyY + HEADER_HEIGHT, detailX + detailWidth, bodyY + HEADER_HEIGHT + 1, UiTheme.BORDER);
+
+		// Spawn list
+		UiTheme.caption(context, textRenderer, Text.translatable(KEY + "spawns", dungeon.getSpawns().size()), spawnListX, contentY);
+		UiTheme.panel(context, spawnListX - 1, contentY + 13, spawnListWidth + 2, bodyBottom - PAD - contentY - 12,
+			UiTheme.PANEL_DARK, UiTheme.BORDER);
+		spawnList.setItems(dungeon.getSpawns());
+		spawnList.render(context, textRenderer, mouseX, mouseY);
+		context.fill(formX - 5, contentY, formX - 4, bodyBottom - PAD, UiTheme.BORDER);
+
+		// Form labels
+		int row = contentY + 4;
+		label(context, "spawn.id", formX, row);
+		label(context, "spawn.entity", formX, row + ROW_STEP);
+		label(context, "spawn.position", formX, row + 2 * ROW_STEP);
+		label(context, "spawn.interval", formX, row + 3 * ROW_STEP);
+		label(context, "spawn.amount", formX, row + 4 * ROW_STEP);
+		try {
+			int ticks = Integer.parseInt(intervalField.getText().trim());
+			context.drawText(textRenderer, Text.translatable(KEY + "seconds", String.format(Locale.ROOT, "%.1f", ticks / 20.0D)),
+				formX + labelWidth + 54, row + 3 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		} catch (NumberFormatException ignored) {
+			// Invalid input is reported on save.
+		}
+		context.drawText(textRenderer, Text.translatable(KEY + "spawn.amount_hint"),
+			formX + labelWidth + 54, row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		if (!entityIdField.getText().isBlank() && !isEntityIdValid()) {
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "error.entity"),
+				formX, row + 5 * ROW_STEP + 22, formWidth, UiTheme.ERROR);
+		}
+	}
+
+	private void renderCreateView(DrawContext context) {
+		int x = detailX + PAD;
+		int width = detailWidth - 2 * PAD;
+		context.drawText(textRenderer, Text.translatable(KEY + "new.title"), x, bodyY + 6, UiTheme.TEXT, false);
+		UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "new.hint"), x, bodyY + 18, width, UiTheme.TEXT_DIM);
+		context.fill(detailX, bodyY + HEADER_HEIGHT, detailX + detailWidth, bodyY + HEADER_HEIGHT + 1, UiTheme.BORDER);
+
+		int valueX = x + 56;
+		int valueWidth = width - 56 - 80;
+		int row = contentY + 4;
+		label(context, "corner1", x, row);
+		cornerValue(context, serverPos1, valueX, row, valueWidth);
+		label(context, "corner2", x, row + ROW_STEP);
+		cornerValue(context, serverPos2, valueX, row + ROW_STEP, valueWidth);
+		label(context, "coords", x, row + 2 * ROW_STEP);
+
+		int infoY = row + 3 * ROW_STEP;
+		label(context, "size", x, infoY);
+		Text sizeText;
+		if (serverPos1 != null && serverPos2 != null) {
+			int sx = Math.abs(serverPos1.getX() - serverPos2.getX()) + 1;
+			int sy = Math.abs(serverPos1.getY() - serverPos2.getY()) + 1;
+			int sz = Math.abs(serverPos1.getZ() - serverPos2.getZ()) + 1;
+			sizeText = Text.translatable(KEY + "size_value", sx, sy, sz, shortDimension(selectionDimension));
+		} else {
+			sizeText = Text.translatable(KEY + "size_missing");
+		}
+		UiTheme.drawTrimmed(context, textRenderer, sizeText, valueX, infoY, width - 56, UiTheme.TEXT_DIM);
+
+		label(context, "name", x, row + 4 * ROW_STEP + 6);
+		UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "name_hint"), valueX,
+			row + 5 * ROW_STEP + 6, width - 56, UiTheme.TEXT_DISABLED);
+	}
+
+	private void cornerValue(DrawContext context, BlockPos pos, int x, int y, int width) {
+		if (pos == null) {
+			context.drawText(textRenderer, Text.translatable(KEY + "unset"), x, y, UiTheme.TEXT_DISABLED, false);
+		} else {
+			UiTheme.drawTrimmed(context, textRenderer, Text.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()),
+				x, y, width, UiTheme.ACCENT);
+		}
+	}
+
+	private void label(DrawContext context, String key, int x, int y) {
+		context.drawText(textRenderer, Text.translatable(KEY + key), x, y, UiTheme.TEXT_DIM, false);
+	}
+
+	private void drawFieldFrames(DrawContext context) {
+		for (TextFieldWidget field : framedFields) {
+			if (!field.isVisible()) {
+				continue;
+			}
+			int x = field.getX() - 4;
+			int y = field.getY() - 4;
+			int width = field.getWidth() + 8;
+			int border = field.isFocused() ? UiTheme.ACCENT : UiTheme.BORDER_LIGHT;
+			if (field == entityIdField && !field.getText().isBlank() && !isEntityIdValid()) {
+				border = UiTheme.ERROR;
+			}
+			UiTheme.panel(context, x, y, width, FIELD_HEIGHT, 0xFF121317, border);
+		}
+	}
+
+	// ------------------------------------------------------------------ input
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (super.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
-		int left = 8;
-		int right = Math.max(140, Math.min(this.width - 180, this.width / 2 - 155));
-		if (mouseX >= left && mouseX < left + 132 && mouseY >= 186 && mouseY < this.height - 32) {
-			int index = dungeonScroll + (int) ((mouseY - 186) / 14);
-			if (index < serverDungeons.size()) {
-				DungeonDefinition selected = serverDungeons.get(index);
-				selectedDungeonName = selected.getName();
-				selectedSpawnId = "";
-				dungeonScroll = Math.max(0, dungeonScroll);
-				spawnScroll = 0;
-				dungeonNameField.setText(selected.getName());
-				SpawnHighlightRenderer.selectDungeon(selectedDungeonName);
-				confirmDungeonDelete = false;
-				confirmSpawnDelete = false;
-				dungeonDeleteButton.setMessage(Text.literal("Delete dungeon"));
-				spawnDeleteButton.setMessage(Text.literal("Remove spawn"));
+		// Clicking anywhere inside a field frame focuses that field.
+		for (TextFieldWidget field : framedFields) {
+			if (field.isVisible() && mouseX >= field.getX() - 4 && mouseX < field.getX() + field.getWidth() + 4
+					&& mouseY >= field.getY() - 4 && mouseY < field.getY() - 4 + FIELD_HEIGHT) {
+				setFocused(field);
 				return true;
 			}
 		}
-		if (mouseX >= right && mouseX < this.width - 8 && mouseY >= 255 && mouseY < this.height - 32) {
-			Optional<DungeonDefinition> dungeon = findSelectedDungeon();
-			if (dungeon.isPresent()) {
-				int index = spawnScroll + (int) ((mouseY - 255) / 14);
-				if (index < dungeon.get().getSpawns().size()) {
-					SpawnDefinition selected = dungeon.get().getSpawns().get(index);
-					selectedSpawnId = selected.getId();
-					populateSpawnFields(selected);
-					confirmSpawnDelete = false;
-					spawnDeleteButton.setMessage(Text.literal("Remove spawn"));
-					return true;
-				}
-			}
+		if (button != 0) {
+			return false;
 		}
-		return false;
+		if (dungeonList.mouseClicked(mouseX, mouseY)) {
+			return true;
+		}
+		return findSelectedDungeon().isPresent() && spawnList.mouseClicked(mouseX, mouseY);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-		int left = 8;
-		int right = Math.max(140, Math.min(this.width - 180, this.width / 2 - 155));
-		if (mouseX >= left && mouseX < left + 132 && mouseY >= 186) {
-			dungeonScroll = clampScroll(dungeonScroll - (int) Math.signum(amount), serverDungeons.size(), this.height - 218);
+		if (dungeonList.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
-		if (mouseX >= right && mouseX < this.width - 8 && mouseY >= 255) {
-			int count = findSelectedDungeon().map(dungeon -> dungeon.getSpawns().size()).orElse(0);
-			spawnScroll = clampScroll(spawnScroll - (int) Math.signum(amount), count, this.height - 287);
+		if (findSelectedDungeon().isPresent() && spawnList.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, amount);
 	}
 
-	private int clampScroll(int offset, int count, int availableHeight) {
-		int visibleRows = Math.max(1, availableHeight / 14);
-		return Math.max(0, Math.min(offset, count - visibleRows));
-	}
-
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-		renderBackground(context);
-		super.render(context, mouseX, mouseY, delta);
-		int left = 8;
-		int right = Math.max(140, Math.min(this.width - 180, this.width / 2 - 155));
-		context.drawCenteredTextWithShadow(textRenderer, getTitle(), this.width / 2, 8, 0xFFFFFFFF);
-		context.drawText(textRenderer, "Dungeons", left, 172, 0xFFFFFF, false);
-		context.drawText(textRenderer, "Spawn ID", right, 43, 0xAAAAAA, false);
-		context.drawText(textRenderer, "Entity registry ID", right + 82, 43, 0xAAAAAA, false);
-		context.drawText(textRenderer, "X", right, 70, 0xAAAAAA, false);
-		context.drawText(textRenderer, "Y", right + 44, 70, 0xAAAAAA, false);
-		context.drawText(textRenderer, "Z", right + 88, 70, 0xAAAAAA, false);
-		context.drawText(textRenderer, "Interval (ticks)", right, 96, 0xAAAAAA, false);
-		context.drawText(textRenderer, "Amount", right + 84, 96, 0xAAAAAA, false);
-		context.drawText(textRenderer, "Pos1: " + (serverPos1 == null ? "unset" : serverPos1.toShortString()), left, 130, 0xCCCCCC, false);
-		context.drawText(textRenderer, "Pos2: " + (serverPos2 == null ? "unset" : serverPos2.toShortString()), left, 143, 0xCCCCCC, false);
-		if (!selectionDimension.isEmpty()) {
-			context.drawText(textRenderer, "Selection: " + selectionDimension, left, 158, 0x888888, false);
-		}
-
-		int y = 186;
-		for (int index = dungeonScroll; index < serverDungeons.size(); index++) {
-			if (y > this.height - 38) {
-				break;
-			}
-			DungeonDefinition dungeon = serverDungeons.get(index);
-			int color = dungeon.getName().equalsIgnoreCase(selectedDungeonName) ? 0xFFFF55 : 0xFFFFFF;
-			context.drawText(textRenderer, dungeon.getName() + " (" + dungeon.getSpawns().size() + ")", left, y, color, false);
-			y += 14;
-		}
-
-		context.drawText(textRenderer, "Selected: " + (selectedDungeonName.isEmpty() ? "none" : selectedDungeonName), right, 212, 0xFFFFFF, false);
-		Optional<DungeonDefinition> selectedDungeon = findSelectedDungeon();
-		if (selectedDungeon.isPresent()) {
-			DungeonDefinition dungeon = selectedDungeon.get();
-			context.drawText(textRenderer, dungeon.getDimension(), right, 226, 0xAAAAAA, false);
-			context.drawText(textRenderer, dungeon.getMinX() + "," + dungeon.getMinY() + "," + dungeon.getMinZ()
-				+ " to " + dungeon.getMaxX() + "," + dungeon.getMaxY() + "," + dungeon.getMaxZ(), right, 239, 0xAAAAAA, false);
-			int spawnY = 255;
-			for (int index = spawnScroll; index < dungeon.getSpawns().size(); index++) {
-				if (spawnY > this.height - 38) {
-					break;
-				}
-				SpawnDefinition spawn = dungeon.getSpawns().get(index);
-				int color = spawn.getId().equalsIgnoreCase(selectedSpawnId) ? 0xFFFF55 : 0xFFFFFF;
-				context.drawText(textRenderer, spawn.getId() + " -> " + spawn.getEntityId()
-					+ (spawn.isEnabled() ? " [on]" : " [off]"), right, spawnY, color, false);
-				spawnY += 14;
-			}
-		}
-		context.drawText(textRenderer, statusMessage, left, this.height - 38, 0xFFFF55, false);
+	public boolean shouldPause() {
+		return false;
 	}
 }

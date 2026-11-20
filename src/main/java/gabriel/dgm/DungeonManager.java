@@ -146,15 +146,15 @@ public class DungeonManager implements ModInitializer {
 			String dungeonName, String value1, String value2, String value3, double x, double y, double z,
 			int interval, int batchSize) {
 		if (!player.getCommandSource().hasPermissionLevel(2)) {
-			DungeonNetworking.sendState(player, "You need operator permission to manage dungeons.");
+			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
 			return;
 		}
 
-		String response;
+		GuiResult response;
 		try {
 			switch (action) {
 				case "refresh":
-					response = "Dungeon data refreshed.";
+					response = GuiResult.ok("Dungeon data refreshed.");
 					break;
 				case "pos1":
 				case "pos2":
@@ -165,7 +165,7 @@ public class DungeonManager implements ModInitializer {
 					boolean explicitCoordinates = action.endsWith("_coords");
 					if (explicitCoordinates && (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
 							|| Math.abs(x) > 30_000_000D || Math.abs(z) > 30_000_000D || y < -2048D || y > 2048D)) {
-						response = "Selection coordinates are outside the allowed range.";
+						response = GuiResult.error("Selection coordinates are outside the allowed range.");
 						break;
 					}
 					BlockPos position = explicitCoordinates ? BlockPos.ofFloored(x, y, z) : player.getBlockPos();
@@ -177,36 +177,36 @@ public class DungeonManager implements ModInitializer {
 						second = position;
 					}
 					setSelection(player.getUuid(), new DungeonSelection(first, second, dimension));
-					response = action + " set to " + position + ".";
+					response = GuiResult.ok(action + " set to " + position + ".");
 					break;
 				case "create":
 					if (!SAFE_NAME.matcher(dungeonName).matches()) {
-						response = "Dungeon name must use 1-32 letters, numbers, underscores, or hyphens.";
+						response = GuiResult.error("Dungeon name must use 1-32 letters, numbers, underscores, or hyphens.");
 						break;
 					}
 					DungeonSelection selection = getSelection(player.getUuid());
 					if (selection == null || !selection.isComplete()) {
-						response = "Set both region corners before creating a dungeon.";
+						response = GuiResult.error("Set both region corners before creating a dungeon.");
 						break;
 					}
 					if (getDungeon(dungeonName).isPresent()) {
-						response = "A dungeon with that name already exists.";
+						response = GuiResult.error("A dungeon with that name already exists.");
 						break;
 					}
 					if (!selection.getDimension().equals(player.getWorld().getRegistryKey())) {
-						response = "The selection belongs to a different dimension.";
+						response = GuiResult.error("The selection belongs to a different dimension.");
 						break;
 					}
 					DungeonDefinition newDungeon = new DungeonDefinition(
 						dungeonName, selection.getDimension().getValue().toString(),
 						selection.getFirst(), selection.getSecond());
 					addDungeon(newDungeon);
-					response = "Dungeon '" + dungeonName + "' created.";
+					response = GuiResult.ok("Dungeon '" + dungeonName + "' created.");
 					break;
 				case "delete":
 					response = removeDungeon(dungeonName)
-						? "Dungeon '" + dungeonName + "' deleted."
-						: "Dungeon '" + dungeonName + "' was not found.";
+						? GuiResult.ok("Dungeon '" + dungeonName + "' deleted.")
+						: GuiResult.error("Dungeon '" + dungeonName + "' was not found.");
 					break;
 				case "add_spawn":
 				case "update_spawn":
@@ -219,43 +219,43 @@ public class DungeonManager implements ModInitializer {
 					response = removeGuiSpawn(dungeonName, value1);
 					break;
 				default:
-					response = "Unknown GUI action.";
+					response = GuiResult.error("Unknown GUI action.");
 					break;
 			}
 		} catch (RuntimeException exception) {
 			LOGGER.warn("Rejected invalid dungeon GUI request '{}'.", action, exception);
-			response = "The request could not be processed. Check the entered values.";
+			response = GuiResult.error("The request could not be processed. Check the entered values.");
 		}
-		DungeonNetworking.sendState(player, response);
+		DungeonNetworking.sendState(player, response.success(), response.message());
 	}
 
-	private String updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
+	private GuiResult updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
 			double x, double y, double z, int interval, int batchSize) {
 		if (!SAFE_NAME.matcher(spawnId).matches()) {
-			return "Spawn ID must use 1-32 letters, numbers, underscores, or hyphens.";
+			return GuiResult.error("Spawn ID must use 1-32 letters, numbers, underscores, or hyphens.");
 		}
 		if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
 				|| x < -30_000_000D || x > 30_000_000D || z < -30_000_000D || z > 30_000_000D
 				|| y < -2048D || y > 2048D) {
-			return "Spawn coordinates are outside the allowed range.";
+			return GuiResult.error("Spawn coordinates are outside the allowed range.");
 		}
 		if (interval < 1 || interval > 72_000 || batchSize < 1 || batchSize > 64) {
-			return "Interval must be 1-72000 ticks and amount must be 1-64.";
+			return GuiResult.error("Interval must be 1-72000 ticks and amount must be 1-64.");
 		}
 		Identifier entityIdentifier = Identifier.tryParse(entityId);
 		if (entityIdentifier == null || !Registries.ENTITY_TYPE.containsId(entityIdentifier)
 				|| !Registries.ENTITY_TYPE.get(entityIdentifier).isSummonable()) {
-			return "Entity type is not a valid summonable registered entity.";
+			return GuiResult.error("Entity type is not a valid summonable registered entity.");
 		}
 
 		Optional<DungeonDefinition> selectedDungeon = getDungeon(dungeonName);
 		if (selectedDungeon.isEmpty()) {
-			return "Dungeon '" + dungeonName + "' does not exist.";
+			return GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
 		}
 		DungeonDefinition dungeon = selectedDungeon.get();
 		BlockPos spawnPos = BlockPos.ofFloored(x, y, z);
 		if (!dungeon.contains(spawnPos)) {
-			return "Spawn position must be inside the dungeon bounds.";
+			return GuiResult.error("Spawn position must be inside the dungeon bounds.");
 		}
 
 		Optional<SpawnDefinition> existing = action.equals("update_spawn")
@@ -263,14 +263,14 @@ public class DungeonManager implements ModInitializer {
 			: Optional.empty();
 		Optional<SpawnDefinition> conflicting = dungeon.getSpawn(spawnId);
 		if (action.equals("add_spawn") && conflicting.isPresent()) {
-			return "That spawn ID already exists.";
+			return GuiResult.error("That spawn ID already exists.");
 		}
 		if (action.equals("update_spawn") && existing.isEmpty()) {
-			return "The selected spawn no longer exists.";
+			return GuiResult.error("The selected spawn no longer exists.");
 		}
 		if (action.equals("update_spawn") && conflicting.isPresent()
 				&& conflicting.get() != existing.orElseThrow()) {
-			return "Another spawn already uses that ID.";
+			return GuiResult.error("Another spawn already uses that ID.");
 		}
 
 		SpawnDefinition spawn = existing.orElseGet(SpawnDefinition::new);
@@ -286,34 +286,34 @@ public class DungeonManager implements ModInitializer {
 			dungeon.addSpawn(spawn);
 		}
 		save();
-		return action.equals("add_spawn") ? "Spawn '" + spawnId + "' added." : "Spawn '" + spawnId + "' updated.";
+		return GuiResult.ok(action.equals("add_spawn") ? "Spawn '" + spawnId + "' added." : "Spawn '" + spawnId + "' updated.");
 	}
 
-	private String toggleGuiSpawn(String dungeonName, String spawnId) {
+	private GuiResult toggleGuiSpawn(String dungeonName, String spawnId) {
 		Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
 		if (dungeon.isEmpty()) {
-			return "Dungeon '" + dungeonName + "' does not exist.";
+			return GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
 		}
 		Optional<SpawnDefinition> spawn = dungeon.get().getSpawn(spawnId);
 		if (spawn.isEmpty()) {
-			return "Spawn '" + spawnId + "' does not exist.";
+			return GuiResult.error("Spawn '" + spawnId + "' does not exist.");
 		}
 		spawn.get().setEnabled(!spawn.get().isEnabled());
 		save();
-		return "Spawn '" + spawnId + "' is now " + (spawn.get().isEnabled() ? "enabled." : "disabled.");
+		return GuiResult.ok("Spawn '" + spawnId + "' is now " + (spawn.get().isEnabled() ? "enabled." : "disabled."));
 	}
 
-	private String removeGuiSpawn(String dungeonName, String spawnId) {
+	private GuiResult removeGuiSpawn(String dungeonName, String spawnId) {
 		Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
 		if (dungeon.isEmpty()) {
-			return "Dungeon '" + dungeonName + "' does not exist.";
+			return GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
 		}
 		if (dungeon.get().getSpawn(spawnId).isEmpty()) {
-			return "Spawn '" + spawnId + "' does not exist.";
+			return GuiResult.error("Spawn '" + spawnId + "' does not exist.");
 		}
 		dungeon.get().removeSpawn(spawnId);
 		save();
-		return "Spawn '" + spawnId + "' removed.";
+		return GuiResult.ok("Spawn '" + spawnId + "' removed.");
 	}
 
 	public List<DungeonDefinition> getDungeons() {
@@ -466,6 +466,17 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private record LoadedChunk(ServerWorld world, int chunkX, int chunkZ) {
+	}
+
+	/** Result of a GUI action: whether it succeeded and the message shown in the status bar. */
+	private record GuiResult(boolean success, String message) {
+		static GuiResult ok(String message) {
+			return new GuiResult(true, message);
+		}
+
+		static GuiResult error(String message) {
+			return new GuiResult(false, message);
+		}
 	}
 
 	private boolean refreshTrackedEntityLocations(ServerWorld world) {

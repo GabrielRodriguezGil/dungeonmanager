@@ -59,14 +59,13 @@ Para usar el comando y la GUI hace falta **permiso de operador nivel 2** (`/op`)
 ## Flujo de trabajo rápido
 
 ```text
-1. Abre la interfaz                        →  /dungeon
-2. Ponte en una esquina de la zona         →  Set pos1
-3. Ve a la esquina opuesta                 →  Set pos2
-4. Escribe un nombre ("cripta")            →  Create
-5. Haz clic en "cripta" en la lista
-6. Colócate donde quieras que salgan mobs  →  Here
-7. Rellena Spawn ID, Entity ID (minecraft:zombie), Ticks (200) y Amount (3)  →  Add spawn
-8. Listo: cuando mueren los 3 zombis y han pasado al menos 10 s, salen otros 3.
+1. Abre la interfaz                        →  /dungeon  (sale la vista "Nueva dungeon")
+2. Ponte en una esquina de la zona         →  Esquina 1 · Mi posición
+3. Ve a la esquina opuesta                 →  Esquina 2 · Mi posición
+4. Escribe un nombre ("cripta")            →  Crear dungeon  (se selecciona sola)
+5. Colócate donde quieras que salgan mobs  →  Posición · Aquí
+6. Rellena ID, Entidad (minecraft:zombie), Intervalo (200) y Cantidad (3)  →  Añadir
+7. Listo: cuando mueren los 3 zombis y han pasado al menos 10 s, salen otros 3.
 ```
 
 ---
@@ -123,30 +122,45 @@ Los nombres de dungeons y spawns no distinguen mayúsculas de minúsculas (`Crip
 
 ## Interfaz gráfica
 
-Se abre con `/dungeon`. Al abrirla, el servidor envía la lista actualizada de dungeons y spawns.
+Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño de la pantalla y a la escala de la GUI. No pausa el juego, así que los spawns siguen funcionando mientras la tienes abierta. Recuerda la dungeon y el spawn seleccionados al cerrarla y volver a abrirla.
 
-**Columna izquierda: dungeons**
+```
+┌─ DUNGEON MANAGER ───────────────────────────────────── ↻ ✕ ┐
+│ DUNGEONS (3)  │ cripta                  [Resaltar] [Borrar] │
+│ ┃ cripta    3 │ overworld · 41×21×41 · (100,60,200) → (…)   │
+│   torre     1 │ SPAWNS (3)   [+] │ ID        [entrada      ] │
+│               │ ● entrada        │ Entidad   [minecraft:…  ] │
+│               │ ● pasillo        │ Posición  [x][y][z][Aquí]│
+│               │ ○ jefe           │ Intervalo [200] = 10.0 s │
+│               │                  │ Cantidad  [3]            │
+│ [+ Nueva]     │                  │ [Guardar][Pausar][Elimin.]│
+├───────────────┴──────────────────┴──────────────────────────┤
+│ ✔ Spawn 'entrada' updated.                                  │
+└─────────────────────────────────────────────────────────────┘
+```
 
-- Campo de nombre + **Create**: crea la dungeon con tu selección.
-- **Set pos1 / Set pos2**: marcan las esquinas en tu posición actual.
-- **Pos1 XYZ / Pos2 XYZ**: marcan las esquinas usando los campos X, Y y Z.
-- **Delete dungeon**: borra la dungeon seleccionada (hay que pulsarlo **dos veces** para confirmar).
-- Lista desplazable de dungeons: haz clic en una para seleccionarla.
+**Barra lateral: dungeons**
+- Lista desplazable con el número de spawns de cada dungeon. Haz clic en una para seleccionarla.
+- **+ Nueva dungeon**: quita la selección y abre la vista de creación.
 
-**Columna derecha: spawns de la dungeon seleccionada**
+**Vista "Nueva dungeon"** (cuando no hay ninguna dungeon seleccionada)
+- **Esquina 1 / Esquina 2**: muestran la selección actual. **Mi posición** marca cada una en el bloque donde estás.
+- **X Y Z** + **Aquí / → E1 / → E2**: escribe unas coordenadas (o rellénalas con tu posición) y asígnalas a una esquina.
+- **Tamaño**: vista previa de las dimensiones de la selección.
+- **Nombre** + **Crear dungeon**: crea la dungeon y la selecciona automáticamente.
 
-- Campos: **Spawn ID**, **Entity ID**, **X / Y / Z**, **Ticks** (intervalo) y **Amount** (mobs por oleada, de 1 a 64).
-- **Here**: rellena X, Y y Z con tu posición.
-- **Add spawn**: crea un spawn nuevo con los valores de los campos.
-- **Save spawn**: guarda los cambios del spawn seleccionado (también permite renombrarlo).
-- **Toggle**: activa o pausa el spawn seleccionado.
-- **Remove spawn**: lo elimina (también hay que pulsarlo dos veces).
-- **Spawn highlights: ON/OFF**: dibuja un contorno naranja parpadeante alrededor del bloque de cada spawn de la dungeon seleccionada, visible a través de las paredes. Solo se muestra si estás en la misma dimensión.
-- Lista desplazable de spawns: al hacer clic en uno, sus datos se cargan en los campos.
+**Vista de dungeon** (cuando hay una seleccionada)
+- Cabecera con el nombre, la dimensión, el tamaño y los límites.
+- **Resaltar**: dibuja un contorno naranja parpadeante alrededor del bloque de cada spawn de esta dungeon, visible a través de las paredes (solo si estás en la misma dimensión).
+- **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
+- **Lista de spawns**: ● activo, ○ pausado. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
+- **Formulario**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en ticks (con su equivalencia en segundos) y Cantidad.
+- **Añadir / Guardar**: dice "Añadir" si estás creando un spawn nuevo y "Guardar" si estás editando uno (también permite renombrarlo).
+- **Pausar / Reanudar** y **Eliminar** (con doble confirmación).
 
-**Refresh** vuelve a pedir los datos al servidor, y **Close** cierra la ventana.
+**Barra de estado:** muestra el resultado de cada acción, en verde (✔) si ha ido bien y en rojo (✖) si ha fallado. **↻** recarga los datos del servidor y **✕** cierra la ventana.
 
-Antes de guardar nada, el servidor valida la entidad, los rangos y que el spawn esté dentro de la dungeon. Si algo no es válido, el motivo aparece en el mensaje de estado de la ventana.
+Antes de guardar nada, el servidor valida la entidad, los rangos y que el spawn esté dentro de la dungeon. Si algo no es válido, el motivo aparece en rojo en la barra de estado. Los mensajes del servidor de momento están en inglés.
 
 ---
 
@@ -225,6 +239,7 @@ src/main/java/gabriel/dgm/
 src/client/java/gabriel/dgm/client/
 ├── DungeonManagerClient.java       Punto de entrada del cliente y atajo de teclado (sin asignar)
 ├── DungeonManagementScreen.java    La GUI
+├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
 └── SpawnHighlightRenderer.java     Contornos de los spawns en el mundo
 ```
