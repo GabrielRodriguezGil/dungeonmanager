@@ -382,6 +382,8 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (más con botín). |
 | Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta 2–5 de hierro en bruto y 2–5 de oro en bruto (más con botín), 1–3 de cobre en bruto, un diamante (10 %) y 40 de experiencia. |
 | Goblin chamán | `dungeonmanager:goblin_shaman` | 220 | 3 (escala vanilla) | 0,27 | 2 | Mago de tierra con capucha, braga y un bastón con una gema menta que brilla. Se queda a unos 12 bloques y lanza **hechizos con un círculo mágico en el suelo**: una **erupción** y unas **raíces** que inmovilizan. Si lo arrinconas, te aparta con un bastonazo. Suelta 0–2 huesos (más con botín), un fragmento de amatista (25 %) y 10 de experiencia. |
+| Acólito de la Luz | `dungeonmanager:luminar_acolyte` | 200 | 3 (escala vanilla) | 0,27 | 2 | Primer mob de la mini dungeon **Luminar**. Túnica blanca con ribetes dorados, capucha con el rostro en sombra y un báculo dorado con una cruz que brilla. Se queda a unos 12 bloques y lanza **proyectiles de luz**; si lo arrinconas, te aparta con un bastonazo. Suelta 0–3 pepitas de oro (más con botín), polvo de piedra luminosa (20 %) y 10 de experiencia. |
+| *(Proyectil de luz)* | `dungeonmanager:light_bolt` | – | – | – | – | Proyectil del acólito. No se puede invocar ni usar en un spawn. |
 | *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
 | *(Círculo mágico, raíces de chamán)* | `dungeonmanager:shaman_circle`, `dungeonmanager:shaman_root` | – | – | – | – | Efectos de los hechizos del chamán. No se pueden invocar ni usar en un spawn. |
 
@@ -435,6 +437,12 @@ Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin, el g
 - El campo *Daño* de la pestaña Stats ajusta todos sus ataques. Ninguno afecta a los mobs del mod.
 - Ninguno de sus ataques ignora la armadura.
 
+**Acólito de la Luz:**
+- Se mueve como el chamán: de lado, a unos 12 bloques, retrocediendo si te acercas.
+- **Proyectil de luz** (cada 2,5 s más la carga; el primero, 1 s después de detectarte): si te ve a 16 bloques o menos, se para, alza el báculo (0,8 s) y a los 0,5 s dispara una cruz de luz que vuela recta, sin gravedad, durante 3 s y deja una estela. Hace `attack_damage × 1,0`. Tipo de daño `dungeonmanager:light_bolt` (cuenta como proyectil), mensaje "fue purificado por Acólito de la Luz". Atraviesa a los mobs del mod.
+- **Bastonazo:** igual que el del chamán (`attack_damage × 0,5` y empuje, cada 1,5 s, a ~2 bloques).
+- Sonidos: un tono de faro al empezar a cargar, el hechizo del ilusionista al disparar y amatista al impactar.
+
 **Ojo con el daño en Prominence:** el modpack escala el daño de **todos** los mobs, también los nuestros:
 - *SimplySkills* (DAS) les suma daño y vida según el nivel de los jugadores cercanos.
 - *Prominent Talents* multiplica todo el daño que reciben los jugadores según su nivel: ×8 a nivel 50.
@@ -485,8 +493,8 @@ src/main/java/gabriel/dgm/
 ├── items/ModItems.java             Objetos del mod (mana shard)
 ├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre
 │                                   (aspecto agotado en las minas) y ModBlocks (registro)
-└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán),
-                                    sus IA propias, la flecha de goblin, el círculo y las raíces del chamán,
+└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán), el acólito de la Luz,
+                                    sus IA propias (KiteGoal compartido por los mobs a distancia), la flecha de goblin, el proyectil de luz, el círculo y las raíces del chamán,
                                     el efecto Enraizado, ModMobs y ModEffects (registro)
 
 src/client/java/gabriel/dgm/client/

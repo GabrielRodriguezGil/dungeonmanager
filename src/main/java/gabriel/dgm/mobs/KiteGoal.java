@@ -6,17 +6,17 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
 
 /**
- * Keeps the shaman at casting distance: walks towards a target that is too far or out of sight, and otherwise
+ * Keeps a ranged dungeon mob (goblin shaman, Luminar acolyte...) at casting distance: walks towards a target that is too far or out of sight, and otherwise
  * strafes around it and backs off when it gets close. Same movement as {@link GoblinRangedAttackGoal} (the vanilla
- * bow AI) without the shooting; the spells are cast by {@link GoblinShamanSpellGoal}. When cornered it swats the
- * target away with its staff ({@link GoblinShamanEntity#staffStrike}).
+ * bow AI) without the shooting; the attacks are cast by each mob's own goal. When cornered it swats the
+ * target away with its staff ({@link StaffStriker#staffStrike}).
  */
-public class GoblinShamanKiteGoal extends Goal {
+public class KiteGoal<T extends DungeonMobEntity & StaffStriker> extends Goal {
 	/** Horizontal reach of the staff strike, in blocks. */
 	private static final double STRIKE_REACH = 2.2D;
 	private static final int STRIKE_COOLDOWN = 30;
 
-	private final GoblinShamanEntity actor;
+	private final T actor;
 	private final double speed;
 	private final float squaredRange;
 	private int targetSeeingTicker;
@@ -25,7 +25,7 @@ public class GoblinShamanKiteGoal extends Goal {
 	private int combatTicks = -1;
 	private int strikeCooldown;
 
-	public GoblinShamanKiteGoal(GoblinShamanEntity actor, double speed, float range) {
+	public KiteGoal(T actor, double speed, float range) {
 		this.actor = actor;
 		this.speed = speed;
 		this.squaredRange = range * range;

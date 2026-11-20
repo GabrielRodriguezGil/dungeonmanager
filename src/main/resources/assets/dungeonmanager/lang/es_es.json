@@ -131,5 +131,10 @@
   "block.dungeonmanager.depleted_mana_crystal_small": "Cristal de maná pequeño agotado",
   "block.dungeonmanager.depleted_mana_crystal_medium": "Cristal de maná agotado",
   "block.dungeonmanager.depleted_mana_crystal_large": "Cristal de maná grande agotado",
-  "item.dungeonmanager.mana_shard": "Fragmento de maná"
+  "item.dungeonmanager.mana_shard": "Fragmento de maná",
+  "entity.dungeonmanager.luminar_acolyte": "Acólito de la Luz",
+  "item.dungeonmanager.luminar_acolyte_spawn_egg": "Huevo generador de acólito de la Luz",
+  "entity.dungeonmanager.light_bolt": "Proyectil de luz",
+  "death.attack.dungeonmanager.light_bolt": "%1$s fue purificado por %2$s",
+  "death.attack.dungeonmanager.light_bolt.item": "%1$s fue purificado por %2$s con %3$s"
 }

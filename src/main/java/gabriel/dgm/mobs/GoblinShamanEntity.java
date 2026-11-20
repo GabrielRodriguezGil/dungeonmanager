@@ -24,7 +24,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 
 /**
- * Earth mage goblin. It keeps its distance ({@link GoblinShamanKiteGoal}) and casts spells marked by a magic circle
+ * Earth mage goblin. It keeps its distance ({@link KiteGoal}) and casts spells marked by a magic circle
  * on the ground under its target ({@link GoblinShamanSpellGoal}, {@link ShamanCircleEntity}): players who step out
  * of the circle in time take nothing. Its spells are an earth eruption and roots that hold the player in place
  * ({@link ShamanRootEntity}).
@@ -32,7 +32,7 @@ import software.bernie.geckolib.core.object.PlayState;
  * Spell damage is {@code attack_damage} x the spell's factor, so the "Damage" stat of a spawn tunes it. Only players
  * are hurt, never the mod's own mobs.
  */
-public class GoblinShamanEntity extends GoblinEntity {
+public class GoblinShamanEntity extends GoblinEntity implements StaffStriker {
 	/** Eruption damage = attack_damage x this factor. */
 	public static final float ERUPTION_DAMAGE_FACTOR = 1.0F;
 	/** Roots damage = attack_damage x this factor (their real threat is holding the player for the eruption). */
@@ -73,7 +73,7 @@ public class GoblinShamanEntity extends GoblinEntity {
 	protected void initGoals() {
 		goalSelector.add(0, new SwimGoal(this));
 		goalSelector.add(1, new GoblinShamanSpellGoal(this));
-		goalSelector.add(2, new GoblinShamanKiteGoal(this, 1.0D, KEEP_DISTANCE));
+		goalSelector.add(2, new KiteGoal<>(this, 1.0D, KEEP_DISTANCE));
 		goalSelector.add(5, new WanderAroundFarGoal(this, 0.8D));
 		goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8.0F));
 		goalSelector.add(7, new LookAroundGoal(this));
@@ -104,6 +104,7 @@ public class GoblinShamanEntity extends GoblinEntity {
 	 * Swats a target that got too close with the staff and pushes it away, back to casting distance. Plays the
 	 * "attack" animation through the hand swing.
 	 */
+	@Override
 	public void staffStrike(LivingEntity target) {
 		swingHand(Hand.MAIN_HAND);
 		if (target.damage(getDamageSources().mobAttack(this), spellDamage(STRIKE_DAMAGE_FACTOR))) {

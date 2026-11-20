@@ -436,6 +436,24 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
+## Fase 11: Luminar, Acólito de la Luz ✅
+
+**Contexto:** primera criatura de la mini dungeon **Luminar** ("La Purificación"), una instancia pequeña aparte del cúmulo de maná. Sus assets van en subcarpetas `luminar/` (geo, animaciones y texturas).
+
+### Acólito de la Luz (`dungeonmanager:luminar_acolyte`, "Light Acolyte" en inglés)
+- Modelo, texturas y animaciones generados con `doc/tools/generate_luminar_acolyte.py` y `generate_luminar_acolyte_animations.py` (idle, walk, attack = bastonazo, cast = disparo).
+- Mob a distancia: mantiene ~12 bloques (`KiteGoal`, ahora compartido con el chamán vía `StaffStriker`), dispara un proyectil de luz (`dungeonmanager:light_bolt`) cada ~2,5 s y da un bastonazo si lo arrinconan.
+- Stats: 200 PV, daño 3 (escala vanilla), velocidad 0,27, armadura 2.
+
+**Terminado cuando:**
+- [x] idle, walk, attack y cast se ven bien en el juego y el báculo queda en la mano.
+- [x] Dispara a ~12–16 bloques, el proyectil brilla, deja estela y hace daño.
+- [x] Retrocede si te acercas y da el bastonazo si lo arrinconas.
+- [x] El proyectil no daña a otros mobs del mod; el chamán sigue igual tras el refactor.
+- [ ] Funciona en el servidor dedicado.
+
+---
+
 ## Fases siguientes 💬
 
 Por definir, en este orden aproximado: la primera prueba en el servidor dedicado, campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 (si surgen ideas al construir la dungeon) y el boss del piso 5.

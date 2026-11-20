@@ -9,6 +9,8 @@ import gabriel.dgm.client.mobs.GreatGoblinRenderer;
 import gabriel.dgm.client.mobs.GoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GreatGoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GoblinShamanRenderer;
+import gabriel.dgm.client.mobs.LightBoltRenderer;
+import gabriel.dgm.client.mobs.LuminarAcolyteRenderer;
 import gabriel.dgm.client.mobs.ShamanCircleRenderer;
 import gabriel.dgm.client.mobs.ShamanRootRenderer;
 import gabriel.dgm.blocks.ModBlocks;
@@ -40,6 +42,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.GOBLIN_SHAMAN, GoblinShamanRenderer::new);
 		EntityRendererRegistry.register(ModMobs.SHAMAN_CIRCLE, ShamanCircleRenderer::new);
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
+		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
+		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
 		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
 			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);

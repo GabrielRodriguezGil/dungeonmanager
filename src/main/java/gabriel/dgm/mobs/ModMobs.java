@@ -117,6 +117,29 @@ public final class ModMobs {
 			.trackingTickInterval(20)
 			.build("goblin_arrow"));
 
+	/** "Acólito de la Luz": ranged caster of the Luminar small dungeon. */
+	public static final EntityType<LuminarAcolyteEntity> LUMINAR_ACOLYTE = Registry.register(Registries.ENTITY_TYPE,
+		id("luminar_acolyte"),
+		EntityType.Builder.create(LuminarAcolyteEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(0.6F, 1.95F)
+			.maxTrackingRange(8)
+			.build("luminar_acolyte"));
+
+	public static final Item LUMINAR_ACOLYTE_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("luminar_acolyte_spawn_egg"),
+		new SpawnEggItem(LUMINAR_ACOLYTE, 0xECE6F0, 0xDDAA3C, new FabricItemSettings()));
+
+	/** Light bolt shot by Luminar acolytes. Not summonable and without attributes, so it is never offered as a spawn. */
+	public static final EntityType<LightBoltEntity> LIGHT_BOLT = Registry.register(Registries.ENTITY_TYPE,
+		id("light_bolt"),
+		EntityType.Builder.<LightBoltEntity>create(LightBoltEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.4F, 0.4F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("light_bolt"));
+
 	private ModMobs() {
 	}
 
@@ -128,6 +151,7 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN_MINER,
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_SHAMAN, GoblinShamanEntity.createGoblinShamanAttributes());
+		FabricDefaultAttributeRegistry.register(LUMINAR_ACOLYTE, LuminarAcolyteEntity.createLuminarAcolyteAttributes());
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
@@ -135,6 +159,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);
+			entries.add(LUMINAR_ACOLYTE_SPAWN_EGG);
 		});
 	}
 

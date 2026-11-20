@@ -131,5 +131,10 @@
   "block.dungeonmanager.depleted_mana_crystal_small": "Depleted Small Mana Crystal",
   "block.dungeonmanager.depleted_mana_crystal_medium": "Depleted Mana Crystal",
   "block.dungeonmanager.depleted_mana_crystal_large": "Depleted Large Mana Crystal",
-  "item.dungeonmanager.mana_shard": "Mana Shard"
+  "item.dungeonmanager.mana_shard": "Mana Shard",
+  "entity.dungeonmanager.luminar_acolyte": "Light Acolyte",
+  "item.dungeonmanager.luminar_acolyte_spawn_egg": "Light Acolyte Spawn Egg",
+  "entity.dungeonmanager.light_bolt": "Light Bolt",
+  "death.attack.dungeonmanager.light_bolt": "%1$s was purified by %2$s",
+  "death.attack.dungeonmanager.light_bolt.item": "%1$s was purified by %2$s using %3$s"
 }
