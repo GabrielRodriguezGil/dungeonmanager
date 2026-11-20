@@ -2,6 +2,8 @@
 
 Plan por fases. Cada fase incluye su objetivo, el alcance, los criterios para darla por terminada y un **prompt listo para pegar en Claude Code en modo plan**. Las reglas generales están en [CLAUDE.md](../CLAUDE.md) y no hace falta repetirlas en los prompts.
 
+> La facción **Luminar** (la iglesia, mini instancias de dungeon) tiene su propio roadmap: [roadmap_church.md](roadmap_church.md).
+
 Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 
 | # | Fase | Estado |
@@ -433,24 +435,6 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 - [x] En una mina se capturan (el grande cuenta como 1), al picarlos queda el cristal apagado correcto y vuelven al intervalo, también tras TNT y tras reiniciar.
 - [x] Con un bloque encima del grande, no se regenera hasta que se quita.
 - [x] Funciona en el servidor dedicado.
-
----
-
-## Fase 11: Luminar, Acólito de la Luz ✅
-
-**Contexto:** primera criatura de la mini dungeon **Luminar** ("La Purificación"), una instancia pequeña aparte del cúmulo de maná. Sus assets van en subcarpetas `luminar/` (geo, animaciones y texturas).
-
-### Acólito de la Luz (`dungeonmanager:luminar_acolyte`, "Light Acolyte" en inglés)
-- Modelo, texturas y animaciones generados con `doc/tools/generate_luminar_acolyte.py` y `generate_luminar_acolyte_animations.py` (idle, walk, attack = bastonazo, cast = disparo).
-- Mob a distancia: mantiene ~12 bloques (`KiteGoal`, ahora compartido con el chamán vía `StaffStriker`), dispara un proyectil de luz (`dungeonmanager:light_bolt`) cada ~2,5 s y da un bastonazo si lo arrinconan.
-- Stats: 200 PV, daño 3 (escala vanilla), velocidad 0,27, armadura 2.
-
-**Terminado cuando:**
-- [x] idle, walk, attack y cast se ven bien en el juego y el báculo queda en la mano.
-- [x] Dispara a ~12–16 bloques, el proyectil brilla, deja estela y hace daño.
-- [x] Retrocede si te acercas y da el bastonazo si lo arrinconas.
-- [x] El proyectil no daña a otros mobs del mod; el chamán sigue igual tras el refactor.
-- [ ] Funciona en el servidor dedicado.
 
 ---
 

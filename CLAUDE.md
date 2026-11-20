@@ -1,6 +1,6 @@
 # Dungeon Manager: pautas para Claude Code
 
-Este archivo se carga automáticamente en cada sesión. Contiene las reglas **permanentes** del proyecto. El plan de trabajo por fases está en [doc/roadmap.md](doc/roadmap.md).
+Este archivo se carga automáticamente en cada sesión. Contiene las reglas **permanentes** del proyecto. El plan de trabajo por fases está en dos roadmaps independientes: [doc/roadmap.md](doc/roadmap.md) (principal: cúmulo de maná y goblins) y [doc/roadmap_church.md](doc/roadmap_church.md) (expansión de la iglesia: facción Luminar). Cuando el usuario pida una fase, confirma de qué roadmap es.
 
 ## Proyecto
 
@@ -41,7 +41,7 @@ Este archivo se carga automáticamente en cada sesión. Contiene las reglas **pe
 ## Cómo trabajar
 
 - **Usa el modo plan** antes de cualquier cambio que toque más de 2–3 archivos. Presenta el plan y espera a que lo apruebe.
-- Trabaja **una fase del roadmap cada vez**. No adelantes trabajo de fases siguientes.
+- Trabaja **una fase de un roadmap cada vez**. No adelantes trabajo de fases siguientes.
 - Si una decisión de diseño no está clara (aspecto visual, valores por defecto, qué stats exponer…), **pregunta** en lugar de suponer.
 - Verifica siempre compilando: `./gradlew build`. Para probar en el juego, el usuario ejecuta `./gradlew runClient` o el servidor. Indica siempre qué hay que probar a mano.
 - Responde en español.
