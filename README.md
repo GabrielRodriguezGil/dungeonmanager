@@ -172,7 +172,10 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
 - **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
 - El formulario tiene dos pestañas, **General** y **Stats**. Los botones de abajo son comunes a las dos, y **Guardar** guarda las dos a la vez.
-- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") y Cantidad.
+- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe; ver el autocompletado justo debajo), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") y Cantidad.
+- **Autocompletado de la entidad:** al escribir en el campo Entidad aparece una lista con los **mobs del mod** (`dungeonmanager:*`) que coinciden con el texto, por ID o por nombre traducido (por ejemplo, "minero" encuentra los dos goblins mineros). Si el campo ya tiene un ID completo (por ejemplo, el `minecraft:zombie` por defecto), la lista muestra todos los mobs del mod para poder cambiarlo.
+  - **↑/↓** para moverte, **Tab** o **Intro** para elegir, **Esc** para cerrar la lista (no cierra la pantalla). También se puede hacer clic o usar la rueda del ratón.
+  - La lista solo **sugiere** mobs del mod (la flecha del arquero no sale porque no es un mob). Se puede seguir escribiendo a mano cualquier entidad vanilla o de otro mod.
 - **Pestaña Stats** (solo se activa si la entidad es `dungeonmanager:*`): vida, daño, velocidad, detección, armadura, dureza, resistencia al empuje, regeneración (vida por segundo) y nombre visible. Un campo **vacío** usa el valor base del mob, que se muestra en gris dentro del campo. Al pasar el ratón por una etiqueta se ve su nombre completo, el valor base y el rango permitido. Un valor no numérico o fuera de rango pone el campo en rojo. La pestaña indica cuántos valores se han cambiado, por ejemplo "Stats (2)". Si cambias la entidad de un spawn a un mob vanilla o de otro mod, al guardar se descartan sus stats. Ver [Stats por spawn](#stats-por-spawn).
 - **Añadir / Guardar**: dice "Añadir" si estás creando un spawn nuevo y "Guardar" si estás editando uno (también permite renombrarlo).
 - **Pausar / Reanudar** y **Eliminar** (con doble confirmación).
@@ -256,7 +259,7 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 
 ## Mobs del mod
 
-Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **Entidad** se escribe su ID (por ejemplo `dungeonmanager:goblin`). Todos comparten estas reglas:
+Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **Entidad** se escribe su ID (por ejemplo `dungeonmanager:goblin`) o se elige en la lista de autocompletado. Todos comparten estas reglas:
 
 - **No aparecen de forma natural** en el mundo. Solo salen de los spawns de las dungeons o de su huevo generador (pestaña *Huevos generadores* del creativo).
 - **No hacen despawn** al alejarse el jugador: solo desaparecen al morir.

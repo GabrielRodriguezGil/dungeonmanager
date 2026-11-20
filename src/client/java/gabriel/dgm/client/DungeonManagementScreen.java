@@ -29,6 +29,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Dungeon management GUI. Two views share the right-hand panel:
@@ -128,6 +129,15 @@ public class DungeonManagementScreen extends Screen {
 
 	private boolean confirmDungeonDelete;
 	private boolean confirmSpawnDelete;
+
+	// Entity autocomplete (only the mod's own mobs are suggested)
+	private static final int SUGGESTION_ROW_HEIGHT = 12;
+	private static final int MAX_SUGGESTION_ROWS = 6;
+	private List<Identifier> entitySuggestions = List.of();
+	private int suggestionIndex;
+	private int suggestionScroll;
+	private boolean suggestionsDismissed;
+	private String lastEntityText = "";
 
 	public DungeonManagementScreen() {
 		super(Text.translatable(KEY + "title"));
@@ -617,6 +627,159 @@ public class DungeonManagementScreen extends Screen {
 		return id != null && DungeonManager.MOD_ID.equals(id.getNamespace()) && Registries.ENTITY_TYPE.containsId(id);
 	}
 
+	// ------------------------------------------------------------------ entity autocomplete
+
+	/** Mobs of the dungeonmanager namespace (entities with attributes, so projectiles are left out), sorted by id. */
+	private static List<Identifier> modMobIds() {
+		List<Identifier> ids = new ArrayList<>();
+		for (Identifier id : Registries.ENTITY_TYPE.getIds()) {
+			if (DungeonManager.MOD_ID.equals(id.getNamespace())) {
+				EntityType<?> type = Registries.ENTITY_TYPE.get(id);
+				if (DefaultAttributeRegistry.hasDefinitionFor(type)) {
+					ids.add(id);
+				}
+			}
+		}
+		ids.sort(Identifier::compareTo);
+		return ids;
+	}
+
+	/**
+	 * Suggestions for the entity field. A complete registered id (the default one, or a mob already chosen) shows
+	 * every mod mob so it can be switched; anything else filters by id or translated name.
+	 */
+	private List<Identifier> computeEntitySuggestions() {
+		List<Identifier> all = modMobIds();
+		String text = entityIdField.getText().trim().toLowerCase(java.util.Locale.ROOT);
+		if (text.isEmpty() || isEntityIdValid()) {
+			return all;
+		}
+		List<Identifier> matches = new ArrayList<>();
+		for (Identifier id : all) {
+			String name = Text.translatable(Registries.ENTITY_TYPE.get(id).getTranslationKey()).getString()
+				.toLowerCase(java.util.Locale.ROOT);
+			if (id.toString().contains(text) || name.contains(text)) {
+				matches.add(id);
+			}
+		}
+		return matches;
+	}
+
+	private boolean areSuggestionsVisible() {
+		return findSelectedDungeon().isPresent() && formTab == FormTab.GENERAL && entityIdField.isVisible()
+			&& entityIdField.isFocused() && !suggestionsDismissed && !entitySuggestions.isEmpty();
+	}
+
+	/** Recomputes the suggestions when the entity text changes (typing reopens a closed list). */
+	private void updateEntitySuggestions() {
+		String text = entityIdField.getText();
+		if (!text.equals(lastEntityText)) {
+			lastEntityText = text;
+			suggestionsDismissed = false;
+			entitySuggestions = computeEntitySuggestions();
+			int current = entitySuggestions.indexOf(Identifier.tryParse(text.trim()));
+			suggestionIndex = Math.max(0, current);
+			suggestionScroll = 0;
+		}
+		if (!entityIdField.isFocused()) {
+			// Leaving the field closes the list; it opens again the next time the field is focused.
+			suggestionsDismissed = false;
+		}
+		ensureSuggestionVisible();
+		// Grey completion of the highlighted id while typing its beginning.
+		String typed = text.trim();
+		String suggestion = null;
+		if (areSuggestionsVisible() && !typed.isEmpty() && !isEntityIdValid()) {
+			String id = entitySuggestions.get(suggestionIndex).toString();
+			if (id.startsWith(typed) && entityIdField.getCursor() == text.length()) {
+				suggestion = id.substring(typed.length());
+			}
+		}
+		entityIdField.setSuggestion(suggestion);
+	}
+
+	private int suggestionRows() {
+		int listY = entityIdField.getY() - 4 + FIELD_HEIGHT;
+		int fit = (bodyBottom - 2 - listY) / SUGGESTION_ROW_HEIGHT;
+		return Math.max(1, Math.min(Math.min(MAX_SUGGESTION_ROWS, fit), entitySuggestions.size()));
+	}
+
+	private void ensureSuggestionVisible() {
+		int rows = suggestionRows();
+		if (suggestionIndex < suggestionScroll) {
+			suggestionScroll = suggestionIndex;
+		} else if (suggestionIndex >= suggestionScroll + rows) {
+			suggestionScroll = suggestionIndex - rows + 1;
+		}
+		suggestionScroll = Math.max(0, Math.min(suggestionScroll, entitySuggestions.size() - rows));
+	}
+
+	private void acceptSuggestion(int index) {
+		if (index < 0 || index >= entitySuggestions.size()) {
+			return;
+		}
+		entityIdField.setText(entitySuggestions.get(index).toString());
+		entityIdField.setCursorToEnd();
+		lastEntityText = entityIdField.getText();
+		suggestionsDismissed = true;
+	}
+
+	/** Index of the suggestion row under the mouse, or -1. */
+	private int suggestionAt(double mouseX, double mouseY) {
+		if (!areSuggestionsVisible()) {
+			return -1;
+		}
+		int x = entityIdField.getX() - 4;
+		int y = entityIdField.getY() - 4 + FIELD_HEIGHT;
+		int width = entityIdField.getWidth() + 8;
+		int rows = suggestionRows();
+		if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + rows * SUGGESTION_ROW_HEIGHT) {
+			return -1;
+		}
+		return suggestionScroll + (int) ((mouseY - y) / SUGGESTION_ROW_HEIGHT);
+	}
+
+	private void renderEntitySuggestions(DrawContext context, int mouseX, int mouseY) {
+		if (!areSuggestionsVisible()) {
+			return;
+		}
+		int x = entityIdField.getX() - 4;
+		int y = entityIdField.getY() - 4 + FIELD_HEIGHT;
+		int width = entityIdField.getWidth() + 8;
+		int rows = suggestionRows();
+		context.getMatrices().push();
+		context.getMatrices().translate(0.0F, 0.0F, 300.0F);
+		UiTheme.panel(context, x, y - 1, width, rows * SUGGESTION_ROW_HEIGHT + 2, 0xFF17181C, UiTheme.ACCENT_DARK);
+		int hovered = suggestionAt(mouseX, mouseY);
+		for (int row = 0; row < rows; row++) {
+			int index = suggestionScroll + row;
+			Identifier id = entitySuggestions.get(index);
+			int rowY = y + row * SUGGESTION_ROW_HEIGHT;
+			if (index == suggestionIndex) {
+				context.fill(x + 1, rowY, x + width - 1, rowY + SUGGESTION_ROW_HEIGHT, UiTheme.ROW_SELECTED);
+			} else if (index == hovered) {
+				context.fill(x + 1, rowY, x + width - 1, rowY + SUGGESTION_ROW_HEIGHT, UiTheme.ROW_HOVER);
+			}
+			String path = id.getPath();
+			int pathWidth = textRenderer.getWidth(path);
+			Text name = Text.translatable(Registries.ENTITY_TYPE.get(id).getTranslationKey());
+			boolean showPath = pathWidth + 40 < width;
+			UiTheme.drawTrimmed(context, textRenderer, name, x + 4, rowY + 2,
+				width - 8 - (showPath ? pathWidth + 6 : 0), UiTheme.TEXT);
+			if (showPath) {
+				context.drawText(textRenderer, path, x + width - 4 - pathWidth, rowY + 2, UiTheme.TEXT_DIM, false);
+			}
+		}
+		if (entitySuggestions.size() > rows) {
+			// Scroll indicator
+			int trackHeight = rows * SUGGESTION_ROW_HEIGHT;
+			int thumbHeight = Math.max(4, trackHeight * rows / entitySuggestions.size());
+			int thumbY = y + (trackHeight - thumbHeight) * suggestionScroll / (entitySuggestions.size() - rows);
+			context.fill(x + width - 3, thumbY, x + width - 1, thumbY + thumbHeight, UiTheme.BORDER_LIGHT);
+		}
+		context.getMatrices().pop();
+	}
+
 	/** Base value of a stat for the entity in the form, or null when it cannot be read. */
 	@SuppressWarnings("unchecked")
 	private Double baseStatValue(SpawnStats.Stat stat) {
@@ -760,6 +923,7 @@ public class DungeonManagementScreen extends Screen {
 		highlightButton.setHighlighted(SpawnHighlightRenderer.isEnabled());
 		highlightButton.setMessage(highlightText());
 		entityIdField.setEditableColor(isEntityIdValid() ? UiTheme.TEXT : UiTheme.ERROR);
+		updateEntitySuggestions();
 	}
 
 	// ------------------------------------------------------------------ rendering
@@ -810,6 +974,7 @@ public class DungeonManagementScreen extends Screen {
 		};
 		UiTheme.drawTrimmed(context, textRenderer, Text.literal(icon).append(statusText),
 			panelX + 8, bodyBottom + 5, panelWidth - 16, statusColor);
+		renderEntitySuggestions(context, mouseX, mouseY);
 		renderStatTooltip(context, mouseX, mouseY);
 	}
 
@@ -978,6 +1143,14 @@ public class DungeonManagementScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		// The suggestion list is drawn over other widgets, so it gets the click first.
+		int suggestion = suggestionAt(mouseX, mouseY);
+		if (suggestion >= 0) {
+			if (button == 0) {
+				acceptSuggestion(suggestion);
+			}
+			return true;
+		}
 		if (super.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
@@ -1000,6 +1173,12 @@ public class DungeonManagementScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+		if (suggestionAt(mouseX, mouseY) >= 0) {
+			int maxScroll = Math.max(0, entitySuggestions.size() - suggestionRows());
+			suggestionScroll = Math.max(0, Math.min(maxScroll, suggestionScroll - (int) Math.signum(amount)));
+			suggestionIndex = Math.max(suggestionScroll, Math.min(suggestionIndex, suggestionScroll + suggestionRows() - 1));
+			return true;
+		}
 		if (dungeonList.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
@@ -1007,6 +1186,36 @@ public class DungeonManagementScreen extends Screen {
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, amount);
+	}
+
+	@Override
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		if (areSuggestionsVisible()) {
+			switch (keyCode) {
+				case GLFW.GLFW_KEY_DOWN -> {
+					suggestionIndex = (suggestionIndex + 1) % entitySuggestions.size();
+					ensureSuggestionVisible();
+					return true;
+				}
+				case GLFW.GLFW_KEY_UP -> {
+					suggestionIndex = (suggestionIndex - 1 + entitySuggestions.size()) % entitySuggestions.size();
+					ensureSuggestionVisible();
+					return true;
+				}
+				case GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+					acceptSuggestion(suggestionIndex);
+					return true;
+				}
+				case GLFW.GLFW_KEY_ESCAPE -> {
+					// Closes the list, not the screen.
+					suggestionsDismissed = true;
+					return true;
+				}
+				default -> {
+				}
+			}
+		}
+		return super.keyPressed(keyCode, scanCode, modifiers);
 	}
 
 	@Override
