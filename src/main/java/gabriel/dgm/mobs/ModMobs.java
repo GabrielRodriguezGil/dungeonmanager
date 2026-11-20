@@ -72,6 +72,42 @@ public final class ModMobs {
 		id("great_goblin_miner_spawn_egg"),
 		new SpawnEggItem(GREAT_GOBLIN_MINER, 0x4E7A2E, 0x6A3E9A, new FabricItemSettings()));
 
+	/** Earth mage goblin: keeps its distance and casts spells marked by a magic circle on the ground. */
+	public static final EntityType<GoblinShamanEntity> GOBLIN_SHAMAN = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_shaman"),
+		EntityType.Builder.create(GoblinShamanEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(0.6F, 1.2F)
+			.maxTrackingRange(8)
+			.build("goblin_shaman"));
+
+	public static final Item GOBLIN_SHAMAN_SPAWN_EGG = Registry.register(Registries.ITEM, id("goblin_shaman_spawn_egg"),
+		new SpawnEggItem(GOBLIN_SHAMAN, 0x4E7A2E, 0x7FE0C0, new FabricItemSettings()));
+
+	/**
+	 * Magic circle of the goblin shaman's spells. Not summonable and without attributes, so it is never offered as
+	 * a spawn. The box covers the widest circle so it is not culled while its centre is off screen.
+	 */
+	public static final EntityType<ShamanCircleEntity> SHAMAN_CIRCLE = Registry.register(Registries.ENTITY_TYPE,
+		id("shaman_circle"),
+		EntityType.Builder.<ShamanCircleEntity>create(ShamanCircleEntity::new, SpawnGroup.MISC)
+			.setDimensions(5.0F, 0.25F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(8)
+			.trackingTickInterval(Integer.MAX_VALUE)
+			.build("shaman_circle"));
+
+	/** Roots of the goblin shaman's root spell (purely visual + one hit, see ShamanRootEntity). */
+	public static final EntityType<ShamanRootEntity> SHAMAN_ROOT = Registry.register(Registries.ENTITY_TYPE,
+		id("shaman_root"),
+		EntityType.Builder.<ShamanRootEntity>create(ShamanRootEntity::new, SpawnGroup.MISC)
+			.setDimensions(2.0F, 1.5F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(8)
+			.trackingTickInterval(Integer.MAX_VALUE)
+			.build("shaman_root"));
+
 	/** Arrow shot by goblin archers (own type so other mods' arrow tweaks do not apply). */
 	public static final EntityType<GoblinArrowEntity> GOBLIN_ARROW = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_arrow"),
@@ -91,12 +127,14 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GOBLIN_MINER, GoblinMinerEntity.createGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN_MINER,
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_SHAMAN, GoblinShamanEntity.createGoblinShamanAttributes());
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
+			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);
 		});
 	}
 

@@ -15,6 +15,7 @@ import gabriel.dgm.items.ModItems;
 import gabriel.dgm.mines.MineManager;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.mobs.DungeonMobEntity;
+import gabriel.dgm.mobs.ModEffects;
 import gabriel.dgm.mobs.ModMobs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,6 +129,7 @@ public class DungeonManager implements ModInitializer {
 		DungeonNetworking.registerServerReceivers();
 		LOGGER.info("Dungeon Manager initialized.");
 		ModItems.registerModItems();
+		ModEffects.register();
 		ModMobs.register();
 	}
 

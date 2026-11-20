@@ -1,0 +1,596 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.shaman_root",
+        "texture_width": 32,
+        "texture_height": 32,
+        "visible_bounds_width": 3,
+        "visible_bounds_height": 2.5,
+        "visible_bounds_offset": [
+          0,
+          1,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "tendril0",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "tendril0_base",
+          "parent": "tendril0",
+          "pivot": [
+            0,
+            0,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.5,
+                -2,
+                -10.5
+              ],
+              "size": [
+                3,
+                9,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril0_mid",
+          "parent": "tendril0_base",
+          "pivot": [
+            0,
+            7,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                7,
+                -10
+              ],
+              "size": [
+                2,
+                6,
+                2
+              ],
+              "uv": [
+                12,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -0.5,
+                9,
+                -11
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            },
+            {
+              "origin": [
+                1,
+                11,
+                -9.5
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril0_tip",
+          "parent": "tendril0_mid",
+          "pivot": [
+            0,
+            13,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                13,
+                -9.5
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "uv": [
+                20,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril1",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            105,
+            0
+          ]
+        },
+        {
+          "name": "tendril1_base",
+          "parent": "tendril1",
+          "pivot": [
+            0,
+            0,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.5,
+                -2,
+                -10.5
+              ],
+              "size": [
+                3,
+                9,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril1_mid",
+          "parent": "tendril1_base",
+          "pivot": [
+            0,
+            7,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                7,
+                -10
+              ],
+              "size": [
+                2,
+                6,
+                2
+              ],
+              "uv": [
+                12,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -0.5,
+                9,
+                -11
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            },
+            {
+              "origin": [
+                1,
+                11,
+                -9.5
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril1_tip",
+          "parent": "tendril1_mid",
+          "pivot": [
+            0,
+            13,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                13,
+                -9.5
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "uv": [
+                20,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril2",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            180,
+            0
+          ]
+        },
+        {
+          "name": "tendril2_base",
+          "parent": "tendril2",
+          "pivot": [
+            0,
+            0,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.5,
+                -2,
+                -10.5
+              ],
+              "size": [
+                3,
+                9,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril2_mid",
+          "parent": "tendril2_base",
+          "pivot": [
+            0,
+            7,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                7,
+                -10
+              ],
+              "size": [
+                2,
+                6,
+                2
+              ],
+              "uv": [
+                12,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -0.5,
+                9,
+                -11
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            },
+            {
+              "origin": [
+                1,
+                11,
+                -9.5
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril2_tip",
+          "parent": "tendril2_mid",
+          "pivot": [
+            0,
+            13,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                13,
+                -9.5
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "uv": [
+                20,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril3",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            285,
+            0
+          ]
+        },
+        {
+          "name": "tendril3_base",
+          "parent": "tendril3",
+          "pivot": [
+            0,
+            0,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.5,
+                -2,
+                -10.5
+              ],
+              "size": [
+                3,
+                9,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril3_mid",
+          "parent": "tendril3_base",
+          "pivot": [
+            0,
+            7,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                7,
+                -10
+              ],
+              "size": [
+                2,
+                6,
+                2
+              ],
+              "uv": [
+                12,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -0.5,
+                9,
+                -11
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            },
+            {
+              "origin": [
+                1,
+                11,
+                -9.5
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tendril3_tip",
+          "parent": "tendril3_mid",
+          "pivot": [
+            0,
+            13,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                13,
+                -9.5
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "uv": [
+                20,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "stump",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                -2,
+                -3
+              ],
+              "size": [
+                6,
+                3,
+                6
+              ],
+              "uv": [
+                0,
+                12
+              ]
+            },
+            {
+              "origin": [
+                4,
+                -1,
+                3
+              ],
+              "size": [
+                2,
+                3,
+                2
+              ],
+              "uv": [
+                12,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                -1,
+                2
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": [
+                12,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

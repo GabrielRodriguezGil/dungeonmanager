@@ -36,6 +36,7 @@ Este archivo se carga automáticamente en cada sesión. Contiene las reglas **pe
 - Código e identificadores en inglés. Textos para el jugador: en el código en inglés y con traducción en `assets/dungeonmanager/lang/es_es.json` (y `en_us.json` cuando se creen).
 - Commits: `feat:…`, `fix:…`, `refactor:…`, `docs:…`, con descripción en español. Haz commit solo cuando te lo pida.
 - Si cambia el comportamiento visible del mod, actualiza el `README.md` en el mismo cambio.
+- **Versión del jar:** cada implementación sube `version` en `gradle.properties` (de ahí sale el nombre del jar y la versión de `fabric.mod.json`). Usa versionado semántico: `feat` sube el minor (`1.1.0` → `1.2.0`); `fix` y `refactor` suben el patch (`1.1.0` → `1.1.1`); `docs` no cambia la versión. Súbela una sola vez por cambio o commit, no en cada iteración dentro del mismo cambio.
 
 ## Cómo trabajar
 

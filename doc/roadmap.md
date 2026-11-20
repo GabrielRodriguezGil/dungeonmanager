@@ -15,7 +15,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 6 | Goblin minero (pico) | ✅ |
 | 7 | Goblin minero grande (taladro) | ✅ |
 | 8 | Minas regenerables | ✅ |
-| 9+ | Campamentos (cofre), resto de goblins, boss del piso 5 | 💬 |
+| 9 | Goblin chamán (círculos mágicos: erupción y raíces) | ✅ |
+| 10+ | Primera prueba en el servidor, campamentos (cofre), boss del piso 5 | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -378,9 +379,44 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
+## Fase 9: Goblin chamán ✅
+
+### Goblin chamán (`dungeonmanager:goblin_shaman`, "Goblin Shaman" en inglés)
+- **Concepto:** mago de tierra, sacado del dibujo que pasó el usuario. Es el último goblin "normal" por ahora, antes de la primera prueba en el servidor.
+  - Capucha verde oliva, braga oscura sobre la boca, aros de oro, vendas, hombrera de cuero, calavera y bolsa en la cadera.
+  - **Bastón** de madera vendado con una cabeza de piedra con pinchos y una **gema verde menta**, que es el color de toda su magia.
+- **Decisiones del usuario:** magia verde menta, dos hechizos (erupción y raíces), las raíces **inmovilizan** y es solo ofensivo (no cura ni protege).
+- **Comportamiento / IA:**
+  - `GoblinShamanKiteGoal`: guarda la distancia como el arquero (~12 bloques). Si lo arrinconas (≤ 2,2 bloques), da un **bastonazo** de `attack_damage × 0,5` que te aparta (cada 1,5 s).
+  - `GoblinShamanSpellGoal`: con el objetivo visible a ≤ 16 bloques y el chamán en el suelo, se para y dibuja un **círculo mágico** (`dungeonmanager:shaman_circle`) en los pies del objetivo. Si sales a tiempo, no te da.
+  - **Erupción:** círculo de 2,5 bloques, 1,2 s de carga (animación `cast_circle`, el bastón se clava al estallar). Hace `attack_damage × 1,0` y lanza hacia arriba. Cada 6 s; la primera a los 1,5 s.
+  - **Raíces:** círculo de 1,2 bloques, 0,8 s de carga (animación `cast_roots`). Salen unas raíces (`dungeonmanager:shaman_root`, GeckoLib, animación `emerge`) que hacen `attack_damage × 0,3` y aplican **Enraizado** 1,5 s. Cada 12 s; la primera a los 4 s. Van antes que la erupción si las dos están listas.
+  - **Enraizado** (`dungeonmanager:rooted`): efecto propio con un modificador de velocidad de −100 %. Caduca solo, también tras reiniciar. Después de soltarte, 3 s de inmunidad (mapa en memoria en el servidor) para que no te encadenen.
+  - Tipos de daño `dungeonmanager:goblin_shaman_eruption` ("fue sepultado por") y `dungeonmanager:goblin_shaman_roots` ("fue estrangulado por las raíces de"). **No** ignoran la armadura. Ningún ataque afecta a los mobs del mod.
+- **Stats base:** vida 220, daño 3, velocidad 0,27, armadura 2, detección 24.
+  - Caster frágil: cae en 1–2 golpes de ~170. Una erupción hace ~100 antes de la armadura a nivel 50 en difícil (revisado en el juego).
+- **Drops (provisionales):** 0–2 huesos (+0–1 por nivel de botín), un fragmento de amatista (25 %) y 10 de XP.
+- **Modelo / animaciones:**
+  - `goblin_shaman.geo.json` (base del arquero, textura de 64×64) con los huesos `scarf`, `skull`, `pouches`, `shoulder_pad`, `staff`, `staff_head` y `gem`, y aros en las orejas.
+  - Animaciones: `idle`, `walk`, `attack` (bastonazo), `cast_circle` y `cast_roots`.
+  - La gema y los ojos brillan (`goblin_shaman_glowmask.png` con `AutoGlowingGeoLayer`).
+  - Texturas: `generate_goblin_shaman_texture.ps1`, `generate_shaman_circle_textures.ps1` (dos capas del círculo, 256×256) y `generate_shaman_root_textures.ps1` (raíces, su glowmask y el icono del efecto).
+- **Notas:** sonidos provisionales (evocador al lanzar, explosión grave en la erupción, tierra enraizada y colmillos del evocador en las raíces). Riesgo por probar: el rodar de *Combat Roll* podría sacarte de las raíces.
+
+**Terminado cuando:**
+- [x] El círculo aparece bajo los pies del jugador, gira y brilla también en una cueva oscura, y queda pegado al suelo en pendientes y losas.
+- [x] Si sales del círculo a tiempo no te da. Si no, la erupción hace ~100 antes de la armadura (nivel ~50, difícil) y te lanza hacia arriba.
+- [x] Las raíces te dejan quieto 1,5 s con el icono de Enraizado, y no te vuelven a enraizar durante 3 s.
+- [x] Los hechizos y el bastonazo no hieren a los goblins de alrededor.
+- [x] El modelo se parece al dibujo, la gema brilla y el bastón se clava justo cuando estalla la erupción.
+- [x] Salen los mensajes de muerte y sus drops.
+- [x] Probado con Combat Roll. Al reiniciar con alguien enraizado, nadie se queda bloqueado.
+
+---
+
 ## Fases siguientes 💬
 
-Por definir, en este orden aproximado: campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 y el boss del piso 5.
+Por definir, en este orden aproximado: la primera prueba en el servidor dedicado, campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 (si surgen ideas al construir la dungeon) y el boss del piso 5.
 
 **Ideas nuevas (pendientes de definir):**
 - Los **goblins mineros** de esas minas están en las fases 6 y 7. Queda pendiente un **Brute Goblin**: más tocho, relacionado con la mina o con el Great Goblin, por concretar.

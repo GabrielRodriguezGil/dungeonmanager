@@ -19,9 +19,17 @@
   "item.dungeonmanager.great_goblin_miner_spawn_egg": "Huevo generador de gran goblin minero",
   "death.attack.dungeonmanager.great_goblin_miner_drill": "%1$s fue taladrado por %2$s",
   "death.attack.dungeonmanager.great_goblin_miner_drill.item": "%1$s fue taladrado por %2$s con %3$s",
+  "entity.dungeonmanager.goblin_shaman": "Goblin chamán",
+  "item.dungeonmanager.goblin_shaman_spawn_egg": "Huevo generador de goblin chamán",
+  "entity.dungeonmanager.shaman_circle": "Círculo mágico",
+  "death.attack.dungeonmanager.goblin_shaman_eruption": "%1$s fue sepultado por %2$s",
+  "death.attack.dungeonmanager.goblin_shaman_eruption.item": "%1$s fue sepultado por %2$s con %3$s",
+  "entity.dungeonmanager.shaman_root": "Raíces de chamán",
+  "effect.dungeonmanager.rooted": "Enraizado",
+  "death.attack.dungeonmanager.goblin_shaman_roots": "%1$s fue estrangulado por las raíces de %2$s",
+  "death.attack.dungeonmanager.goblin_shaman_roots.item": "%1$s fue estrangulado por las raíces de %2$s con %3$s",
   "key.dungeonmanager.open_gui": "Abrir Dungeon Manager",
   "category.dungeonmanager": "Dungeon Manager",
-
   "gui.dungeonmanager.title": "Dungeon Manager",
   "gui.dungeonmanager.dungeons": "DUNGEONS (%s)",
   "gui.dungeonmanager.new_dungeon": "+ Nueva dungeon",
@@ -31,7 +39,6 @@
   "gui.dungeonmanager.highlight.on": "Resaltar: SÍ",
   "gui.dungeonmanager.highlight.off": "Resaltar: NO",
   "gui.dungeonmanager.here": "Aquí",
-
   "gui.dungeonmanager.new.title": "Nueva dungeon",
   "gui.dungeonmanager.new.hint": "Marca las dos esquinas, ponle nombre y créala.",
   "gui.dungeonmanager.corner1": "Esquina 1",
@@ -47,7 +54,6 @@
   "gui.dungeonmanager.name": "Nombre",
   "gui.dungeonmanager.name_hint": "1-32 letras, números, _ o -",
   "gui.dungeonmanager.create": "Crear dungeon",
-
   "gui.dungeonmanager.spawns": "SPAWNS (%s)",
   "gui.dungeonmanager.no_spawns": "Sin spawns",
   "gui.dungeonmanager.spawn.id": "ID",
@@ -63,7 +69,6 @@
   "gui.dungeonmanager.spawn.pause": "Pausar",
   "gui.dungeonmanager.spawn.resume": "Reanudar",
   "gui.dungeonmanager.spawn.remove": "Eliminar",
-
   "gui.dungeonmanager.status.connecting": "Conectando con el servidor...",
   "gui.dungeonmanager.confirm.delete_dungeon": "Pulsa Borrar otra vez para confirmar. Se eliminarán todos sus spawns.",
   "gui.dungeonmanager.confirm.remove_spawn": "Pulsa Eliminar otra vez para confirmar.",
@@ -72,7 +77,6 @@
   "gui.dungeonmanager.error.coords": "Introduce primero unas coordenadas X, Y y Z válidas.",
   "gui.dungeonmanager.error.entity": "ID de entidad desconocido",
   "gui.dungeonmanager.error.stats_numbers": "Las stats deben ser números (deja el campo vacío para usar el valor base).",
-
   "gui.dungeonmanager.tab.general": "General",
   "gui.dungeonmanager.tab.stats": "Stats",
   "gui.dungeonmanager.tab.stats_count": "Stats (%s)",
@@ -97,7 +101,6 @@
   "gui.dungeonmanager.stat.knockback_resistance.full": "Resistencia al empuje (1 = inmune)",
   "gui.dungeonmanager.stat.regeneration": "Regen.",
   "gui.dungeonmanager.stat.regeneration.full": "Regeneración (vida por segundo)",
-
   "gui.dungeonmanager.section.spawns": "Spawns",
   "gui.dungeonmanager.section.spawns_count": "Spawns (%s)",
   "gui.dungeonmanager.section.mines": "Minas",

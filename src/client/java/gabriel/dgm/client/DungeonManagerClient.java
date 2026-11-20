@@ -8,6 +8,9 @@ import gabriel.dgm.client.mobs.GoblinRenderer;
 import gabriel.dgm.client.mobs.GreatGoblinRenderer;
 import gabriel.dgm.client.mobs.GoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GreatGoblinMinerRenderer;
+import gabriel.dgm.client.mobs.GoblinShamanRenderer;
+import gabriel.dgm.client.mobs.ShamanCircleRenderer;
+import gabriel.dgm.client.mobs.ShamanRootRenderer;
 import gabriel.dgm.mobs.ModMobs;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
@@ -31,6 +34,9 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.GREAT_GOBLIN, GreatGoblinRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_MINER, GoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GREAT_GOBLIN_MINER, GreatGoblinMinerRenderer::new);
+		EntityRendererRegistry.register(ModMobs.GOBLIN_SHAMAN, GoblinShamanRenderer::new);
+		EntityRendererRegistry.register(ModMobs.SHAMAN_CIRCLE, ShamanCircleRenderer::new);
+		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,

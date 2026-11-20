@@ -358,9 +358,11 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 800 | 5 (escala vanilla) | 0,25 | 8 | Mini boss de los campamentos: grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta 4–9 pepitas de oro (más con botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de experiencia. |
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (más con botín). |
 | Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta 2–5 de hierro en bruto y 2–5 de oro en bruto (más con botín), 1–3 de cobre en bruto, un diamante (10 %) y 40 de experiencia. |
+| Goblin chamán | `dungeonmanager:goblin_shaman` | 220 | 3 (escala vanilla) | 0,27 | 2 | Mago de tierra con capucha, braga y un bastón con una gema menta que brilla. Se queda a unos 12 bloques y lanza **hechizos con un círculo mágico en el suelo**: una **erupción** y unas **raíces** que inmovilizan. Si lo arrinconas, te aparta con un bastonazo. Suelta 0–2 huesos (más con botín), un fragmento de amatista (25 %) y 10 de experiencia. |
 | *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
+| *(Círculo mágico, raíces de chamán)* | `dungeonmanager:shaman_circle`, `dungeonmanager:shaman_root` | – | – | – | – | Efectos de los hechizos del chamán. No se pueden invocar ni usar en un spawn. |
 
-Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin, el goblin minero y el gran goblin minero ya están pensadas para jugadores de nivel 50–65.
+Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin, el goblin minero, el gran goblin minero y el goblin chamán ya están pensadas para jugadores de nivel 50–65.
 
 **Goblin arquero:**
 - Su **daño** (`attack_damage`, el campo *Daño* de la pestaña Stats) es el daño de cada flecha, antes de la armadura.
@@ -398,6 +400,18 @@ Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin, el g
 - Mensaje de muerte propio: "fue taladrado por Gran goblin minero".
 - Mide 2,1 bloques: no cabe por pasillos de 2 bloques de alto.
 
+**Goblin chamán:**
+- Se mueve como el arquero (de lado, retrocediendo si te acercas) y lanza un hechizo cuando te ve a 16 bloques o menos. Cada hechizo empieza con un **círculo mágico verde menta en el suelo, donde estás en ese momento**: si sales del círculo a tiempo, no te pasa nada.
+- **Erupción** (cada 6 s; la primera, 1,5 s después de detectarte): círculo de 2,5 bloques que carga **1,2 s** girando cada vez más rápido. El chamán levanta el bastón y lo clava en el suelo, y el círculo estalla: hace `attack_damage × 1,0` a los jugadores que sigan dentro y los lanza hacia arriba. Tipo de daño `dungeonmanager:goblin_shaman_eruption`, mensaje "fue sepultado por Goblin chamán".
+- **Raíces** (cada 12 s; la primera, a los 4 s): círculo pequeño (1,2 bloques) que carga **0,8 s**. Luego salen unas raíces que hacen `attack_damage × 0,3` y dejan **Enraizado** (`dungeonmanager:rooted`) **1,5 s**: no te puedes mover, aunque sí saltar en el sitio.
+  - Después de soltarte, durante **3 s** no te pueden volver a enraizar (tampoco otro chamán), para que no te encadenen.
+  - Si tiene las dos listas, empieza por las raíces, así que la erupción que viene detrás puede pillarte atrapado.
+  - Enraizado es un efecto normal: caduca solo (también tras reiniciar) y la leche lo quita.
+  - Tipo de daño `dungeonmanager:goblin_shaman_roots`, mensaje "fue estrangulado por las raíces de Goblin chamán".
+- **Bastonazo:** si estás a ~2 bloques, te da un golpe flojo (`attack_damage × 0,5`) y te empuja. Se repite cada 1,5 s.
+- El campo *Daño* de la pestaña Stats ajusta todos sus ataques. Ninguno afecta a los mobs del mod.
+- Ninguno de sus ataques ignora la armadura.
+
 **Ojo con el daño en Prominence:** el modpack escala el daño de **todos** los mobs, también los nuestros:
 - *SimplySkills* (DAS) les suma daño y vida según el nivel de los jugadores cercanos.
 - *Prominent Talents* multiplica todo el daño que reciben los jugadores según su nivel: ×8 a nivel 50.
@@ -405,10 +419,11 @@ Las stats del goblin son de prueba. Las del goblin arquero, el gran goblin, el g
 
 Por eso el campo **Daño** tiene que ir en escala vanilla (unos 2–6). Detalles en la sección "Balance objetivo" de `doc/roadmap.md`.
 
-Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1`, `generate_great_goblin_texture.ps1`, `generate_goblin_miner_texture.ps1` y `generate_great_goblin_miner_texture.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
+Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1`, `generate_great_goblin_texture.ps1`, `generate_goblin_miner_texture.ps1`, `generate_great_goblin_miner_texture.ps1`, `generate_goblin_shaman_texture.ps1`, `generate_shaman_circle_textures.ps1` y `generate_shaman_root_textures.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
 - Goblins: los del zombi con un tono más agudo, y el del esqueleto al disparar.
 - Gran goblin: los del zombi con un tono más grave, y el golpe del gólem de hierro con una pequeña explosión en el golpe en área.
 - Gran goblin minero: los del zombi con un tono más grave, el pistón como motor del taladro y un golpe metálico en cada golpe del taladro.
+- Goblin chamán: los del goblin, el hechizo del evocador al lanzar, una explosión grave en la erupción y raíces rompiéndose con los colmillos del evocador en las raíces.
 
 ### Stats por spawn
 
@@ -445,8 +460,9 @@ src/main/java/gabriel/dgm/
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod
-└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero y gran minero),
-                                    sus IA propias, la flecha de goblin y ModMobs (registro)
+└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán),
+                                    sus IA propias, la flecha de goblin, el círculo y las raíces del chamán,
+                                    el efecto Enraizado, ModMobs y ModEffects (registro)
 
 src/client/java/gabriel/dgm/client/
 ├── DungeonManagerClient.java       Punto de entrada del cliente y atajo de teclado (sin asignar)
@@ -454,7 +470,7 @@ src/client/java/gabriel/dgm/client/
 ├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
 ├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns y sus minas en el mundo
-└── mobs/                           Renderers GeckoLib de los mobs
+└── mobs/                           Renderers GeckoLib de los mobs y de las raíces, y el del círculo mágico
 ```
 
 El mod no usa mixins para su lógica (los que hay son los de ejemplo de la plantilla). Todo funciona con eventos de Fabric API, para reducir conflictos con otros mods del modpack.
