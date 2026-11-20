@@ -11,8 +11,10 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 2 | Base de mobs propios + primer mob de prueba | ✅ |
 | 3 | Estadísticas personalizadas por spawn desde la GUI | ✅ |
 | 4 | Goblin arquero | ✅ |
-| 5 | Great Goblin (mini boss) | 🔄 |
-| 6+ | Campamentos (cofre), resto de goblins, boss del piso 5, minas | 💬 |
+| 5 | Great Goblin (mini boss) | ✅ |
+| 6 | Goblin minero (pico) | 🔄 |
+| 7 | Goblin minero grande (taladro) | 💬 |
+| 8+ | Campamentos (cofre), resto de goblins, boss del piso 5, minas | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -46,6 +48,17 @@ daño final ≈ (daño base del mob + DAS) × nivel × dificultad, y después ar
 - Ejemplos a nivel 50 en difícil (factor total ×15,6): un zombi vanilla (3 + 3,6 de DAS) pega **103** antes de la armadura, y un esqueleto unos 94 por flecha.
 - **Consecuencia:** el **daño** base de nuestros mobs tiene que ser de **escala vanilla** (unos 2–6), porque Prominence ya lo escala con el nivel del jugador. Un daño de 25 se convierte en unos 450 en difícil, que es un one-shot.
 - La **vida** sí hay que subirla: el escalado por nivel solo afecta al daño que reciben los jugadores, no al que hacen.
+
+**Más datos medidos** (fase 6, con el diagnóstico `[DGM-DIAG]`, en difícil, con 20 de armadura y 8 de dureza):
+- **El DAS suma +3,6 fijos**, así que el daño base tiene un suelo:
+  - Base 0: unos 47 netos por golpe.
+  - Base 1: unos 59.
+  - Base 4: unos 100.
+  - En difícil no se puede llegar a "aguantar 8–12 golpes" con 220 PV. Para un mob normal, el daño base útil es **1–2**.
+- **La armadura apenas reduce:** con golpes de 70–120, 20 de armadura solo quita un **~16–17 %** (la fórmula vanilla pierde fuerza con golpes grandes). Por eso, ignorar la armadura por sí solo no es una habilidad que se note.
+- **Nuestros tipos de daño propios reciben el mismo escalado** que el `mob_attack` vanilla (nivel y dificultad).
+- **Críticos externos:** algún golpe cuerpo a cuerpo entra ×1,5 más fuerte (107,6 en lugar de 71,8) sin que lo haga nuestro mod. Parece un crítico de otro mod del modpack; no se sabe cuál.
+- El nivel que cuenta es el de Prominence, no el nivel de experiencia vanilla (en el log salía `xpLevel=1` con el multiplicador ×8).
 
 **Método propuesto:** antes de fijar las stats de un mob definitivo, medir en el juego a un jugador típico del grupo (vida, armadura, dureza y daño por golpe; con `/attribute @s minecraft:generic.armor get`, etc.). Con eso se decide cuánto tiene que durar el combate, por ejemplo:
 - Un mob normal aguanta 3–5 golpes del arma principal.
@@ -217,7 +230,7 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
 
 ---
 
-## Fase 5: Great Goblin 🔄
+## Fase 5: Great Goblin ✅
 
 ### Great Goblin (`dungeonmanager:great_goblin`, "Gran goblin" en español)
 - **Concepto:** mini boss de los campamentos. Goblin grande (1,0 × 2,1 bloques) y robusto, con hombreras, cinturón con calavera, colmillos y un garrote de madera tachonado.
@@ -239,15 +252,52 @@ stats al generar el mob y el panel de la GUI. Mantén la compatibilidad con los 
   - Textura generada con `doc/tools/generate_great_goblin_texture.ps1`, para retocar en Blockbench.
 - **Notas:** sonidos provisionales (zombi grave, golpe de gólem y explosión suave).
   - **Medido en Prominence** (nivel 58, difícil, después de la armadura): el golpe normal hace **~110** y el golpe en área **~80**. Se da por bueno: tiene que ser un reto.
-  - El golpe en área pega ~×1,3 menos con el mismo `attack_damage`. Probablemente parte del escalado de Prominence (¿el ×1,3 de difícil de `Prominent`?) solo se aplica al daño cuerpo a cuerpo vanilla (`mob_attack`) y no a nuestro tipo `great_goblin_slam`. No está comprobado. Se deja así a propósito: el golpe en área da a todo el grupo y además empuja.
+  - La diferencia entre los dos **no** viene del tipo de daño propio. En la fase 6 se midió que Prominence escala nuestros tipos de daño igual que el `mob_attack` vanilla. Lo más probable es que el golpe de ~110 fuera un crítico ×1,5 de algún mod del modpack (ver "Balance objetivo"). Se deja así.
 
 **Terminado cuando:**
 - [x] Aparece con su modelo desde el huevo y desde un spawn, con la cabeza siguiendo al jugador.
 - [x] Golpea cuerpo a cuerpo, y cada ~8 s hace el golpe en área con su animación; daña y empuja a los jugadores cercanos.
-- [ ] El golpe en área no hiere a los goblins de alrededor.
+- [x] El golpe en área no hiere a los goblins de alrededor.
 - [x] El daño es un reto para el nivel del grupo: ~110 el golpe normal y ~80 el golpe en área a nivel 58 en difícil, después de la armadura.
-- [ ] Aguanta unos 5 golpes de ~170.
-- [ ] Suelta su loot y el mensaje de muerte del golpe en área sale bien.
+- [x] Aguanta unos 5 golpes de ~170.
+- [x] Suelta su loot y el mensaje de muerte del golpe en área sale bien.
+
+---
+
+## Fase 6: Goblin minero 🔄
+
+### Goblin minero (`dungeonmanager:goblin_miner`)
+- **Concepto:** "minero pobre" de las zonas de mina. Goblin calvo de orejas grandes, con pantalón remendado, tirantes de cuero, botas grandes y un pico que agarra con las dos manos. La referencia es una miniatura que pasó el usuario.
+- **Comportamiento / IA:**
+  - Cuerpo a cuerpo con el pico (la IA del goblin).
+  - **Cada 3.er golpe que acierta es un golpe perforante:** hace `attack_damage × 1,5` e ignora la armadura.
+    - Usa el tipo de daño `dungeonmanager:goblin_miner_pierce`, con la etiqueta `minecraft:bypasses_armor`: ignora la armadura y la dureza, pero no la protección.
+    - Avisa con partículas de crítico y un golpe metálico.
+    - El ×1,5 hace falta porque, solo con ignorar la armadura, se medían 71 frente a 59 de un golpe normal (+19 %): a estas cifras la armadura apenas reduce.
+- **Stats base:** vida 400, **daño 1**, velocidad 0,27, armadura 4, empuje 0,2, detección 24.
+  - Aguanta ~3 golpes de ~170.
+  - **Medido** (difícil, 20 de armadura, 8 de dureza): con daño 1 (4,6 con el DAS), **59** por golpe normal. Con el daño 4 inicial eran 100, y un jugador de 220 PV caía antes del tercer golpe.
+  - Golpe perforante con ×1,5: **106,6** medidos (entra con 107,6 y la armadura no lo reduce).
+- **Drops:** 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (+0–1 por nivel de botín en cada uno).
+- **Modelo / animaciones:**
+  - `goblin_miner.geo.json`: base del goblin con botas y un hueso `pickaxe`.
+  - Animaciones: `idle` (encorvado), `walk` y `attack` (picotazo a dos manos).
+  - Textura generada con `doc/tools/generate_goblin_miner_texture.ps1`.
+- **Notas:** el balance se midió con un diagnóstico temporal (líneas `[DGM-DIAG]` en el log), que se retira antes del commit.
+
+**Terminado cuando:**
+- [x] Aparece con su modelo (pico, tirantes y botas) desde el huevo y desde un spawn.
+- [x] Ataca con el pico, con su animación, y cada 3.er golpe es perforante (confirmado en el log).
+- [x] En el golpe perforante salen partículas de crítico y suena el golpe metálico.
+- [x] El golpe perforante hace notablemente más daño neto que el normal a un jugador con armadura: medido **106,6 frente a 59,3** en tres ciclos seguidos.
+- [ ] Aguanta unos 3 golpes de ~170.
+- [ ] Suelta sus minerales y sale el mensaje de muerte "fue perforado por".
+
+---
+
+## Fase 7: Goblin minero grande 💬
+
+El "Great Goblin" de las minas. Aspecto sacado de la 2.ª imagen del usuario (casco con máscara y tubos, taparrabos morado, cubos de mineral) y un **taladro** como arma. Comportamiento, stats y drops por definir.
 
 ---
 
@@ -257,7 +307,7 @@ Por definir, en este orden aproximado: campamentos (cofre o loot extra al morir 
 
 **Ideas nuevas (pendientes de definir):**
 - **Zonas de minería con minerales que se regeneran** con el tiempo, igual que los spawns de mobs. Por ejemplo, una zona de mina en los primeros pisos.
-- **Goblins mineros** para esas minas, y un **Brute Goblin**: más tocho, relacionado con la mina o con el Great Goblin, por concretar.
+- Los **goblins mineros** de esas minas están en las fases 6 y 7. Queda pendiente un **Brute Goblin**: más tocho, relacionado con la mina o con el Great Goblin, por concretar.
 - El usuario pasará los **modelos** de los próximos goblins.
 
 Para cada mob, decidir:
