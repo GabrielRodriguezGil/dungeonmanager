@@ -19,7 +19,11 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 8 | Minas regenerables | ✅ |
 | 9 | Goblin chamán (círculos mágicos: erupción y raíces) | ✅ |
 | 10 | Mena de maná (cristales de maná y mana shards) | ✅ |
-| 11+ | Primera prueba en el servidor, campamentos (cofre), boss del piso 5 | 💬 |
+| 11 | Primera prueba en el servidor dedicado | ✅ |
+| 12 | Goblin guerrero definitivo y Great Goblin como tanque | ⏳ |
+| 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ⏳ |
+| 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ⏳ |
+| 15+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -447,12 +451,99 @@ Cambio menor de apoyo para probar: una pestaña propia del creativo, *Dungeon Ma
 
 ---
 
+## Fase 11: Primera prueba en el servidor dedicado ✅
+
+Prueba de los goblins de los pisos 1–5 en el servidor del grupo, con las stats base de cada mob (sin tocar nada en la pestaña Stats de los spawns).
+
+**Resultados:**
+- Las animaciones (GeckoLib) se ven bien en los clientes y los mobs pegan bien.
+- El balance se hizo en el mundo de pruebas del usuario: **220 PV y ~12 de armadura**. Para la mayoría del grupo el reto encaja.
+- **Caso extremo:** el jugador mejor equipado del servidor tiene **300 PV, 36 de armadura, Protección V en todas las piezas** (Prominence permite nivel 5) y un efecto de **Resistencia II al recibir golpes** (de su armadura, *Titan Shroud*, o del encantamiento *Berserker II*; por confirmar). A él los goblins del piso 1 apenas le hacen daño.
+
+**Decisión:** **no** se cambia el balance base. El resto del grupo no va tan equipado, y ese jugador puede pasarse en solitario los 5 pisos de la v1. El equilibrio para su nivel queda para la **v2.0** (pisos 6–10), y si hace falta se afina por spawn desde la pestaña Stats.
+
+**Terminado cuando:**
+- [x] El mod carga en el servidor dedicado y en los clientes.
+- [x] Las animaciones se ven y los ataques hacen daño.
+- [x] Hay datos de un jugador real bien equipado para el balance de la v2.0.
+
+---
+
+## Diseño de la dungeon en el servidor (contexto de las fases 12–14)
+
+El mod sirve para montar cualquier dungeon. Esto es cómo la monta el usuario en su servidor, que es lo que guía las fases siguientes:
+
+- **Se juega en parejas** con roles de Prominence: tanque + mago, tanque + ranger, tanque + asesino, doble warrior (semitanques con bastante DPS)…
+- **Lo que importa es la vida de los mobs**, no su daño: peleas más largas e intensas en grupo. El daño se irá subiendo piso a piso.
+- Pisos 1–5: cuevas con **salas que son campamentos goblin** (tiendas y chabolas), montados a mano por el usuario:
+  - Unos cuantos arqueros, unos cuantos chamanes, unos cuantos guerreros (melee), **2–3 Great Goblins** como tanques y un **jefe**.
+  - Al limpiar el campamento entero se **desbloquea un cofre**.
+  - Los mineros van en campamentos aparte (las minas).
+- **Por los pasillos no hay mobs**, o solo fauna que "vive" allí (por ejemplo, una manada de murciélagos).
+- Los **spawns sueltos** de ahora se quedan para los **bosses de final de piso** (un solo mob) y esa fauna de pasillo.
+- **El jefe del campamento no es un mob nuevo:** es un Great Goblin con más vida (orientativo: 2000–2500) y nombre visible (por ejemplo, "Jefe goblin"), puesto desde la pestaña Stats de su spawn. Si más adelante se quiere un jefe con modelo y habilidades propias, será una fase aparte.
+
+---
+
+## Fase 12: Goblin guerrero definitivo y Great Goblin como tanque ⏳
+
+Cambio de stats, sin modelos nuevos:
+
+- **Goblin guerrero:** el goblin de prueba (`dungeonmanager:goblin`, el del cuchillo) pasa a ser el melee definitivo. Mismo modelo, animaciones e **ID**, así los spawns que ya existen siguen funcionando.
+  - Stats base propuestas: **vida 300, daño 2** (el melee que hace de pared, sin pegar más que un arquero). El resto (velocidad, armadura, detección), en línea con los demás goblins.
+  - Nombre visible: "Goblin guerrero" / "Goblin Warrior" (por confirmar al planificar).
+- **Great Goblin:** pasa de mini boss a **tanque del campamento** (2–3 por campamento).
+  - Propuesta: bajar el daño base de **5 a 3** y mantener (o subir) los 800 de vida. Se revisa el golpe en área para que varios a la vez no sean un one-shot.
+- Actualizar README, traducciones y "Balance objetivo" si cambia algo.
+
+**Terminado cuando:**
+- [ ] El goblin guerrero aparece con las stats nuevas y los spawns antiguos de `dungeonmanager:goblin` lo usan sin tocar nada.
+- [ ] Un jugador "normal" (unos 220 PV y 12 de armadura) aguanta varios golpes del guerrero y de un Great Goblin.
+- [ ] Un Great Goblin con más vida y nombre desde la pestaña Stats sirve como jefe.
+
+---
+
+## Fase 13: Campamentos ⏳
+
+Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se podría "limpiar". Un **campamento** agrupa spawns que salen y se reinician juntos.
+
+- **Es un área dentro de la dungeon**, que se selecciona igual que una mina. Nueva sección en la GUI junto a Spawns y Minas.
+- **Los spawns del campamento se colocan a mano**, como ahora (por ejemplo, el jefe en el centro y los arqueros a los lados), y se asignan al campamento. Varios mobs en el mismo punto = un spawn con varios por oleada. Se descarta que salgan en posiciones aleatorias del área: se perdería el control de la composición.
+- **Los spawns de un campamento no reaparecen por separado.** Su intervalo propio deja de contar.
+- **Ciclo:**
+  1. **Activo:** salen todos los mobs del campamento.
+  2. **Limpio:** cuando han muerto todos.
+  3. **Espera:** un tiempo configurable por campamento, en **tiempo real** como las minas.
+  4. **Reinicio:** vuelven a salir todos. Solo si **no hay jugadores dentro del área**, para que no aparezcan encima de nadie.
+- Al resaltar la dungeon se ve el área del campamento (color propio) y su estado en la lista.
+- Los JSON antiguos se siguen cargando (campamentos vacíos por defecto; los spawns sin campamento funcionan como ahora).
+
+**Por decidir al planificar:** tiempo de espera por defecto, color del resaltado, si un spawn se asigna al campamento desde el spawn o desde el campamento, y qué pasa si un mob del campamento sale del área.
+
+**Terminado cuando:** *(se concreta al planificar la fase)*
+
+---
+
+## Fase 14: Cofre de campamento ⏳
+
+- **Bloque propio del mod** asociado a un campamento.
+- **Bloqueado** mientras el campamento esté activo: no se puede abrir ni romper (en supervivencia).
+- Al **limpiar** el campamento se desbloquea. El loot sale de una ***loot table*** elegida en la GUI.
+- **Loot por jugador:** cada jugador que lo abre ve su propio loot, para que en pareja no haya peleas por el botín. Lootr está en el modpack, pero se hace en nuestro propio cofre, sin depender de él.
+- Al **reiniciar** el campamento, el cofre se vuelve a bloquear y a llenar.
+
+**Por decidir al planificar:** modelo y textura del cofre (bloqueado y desbloqueado), qué *loot tables* hay de inicio y qué ve un jugador que llega después de que otro lo haya limpiado.
+
+**Terminado cuando:** *(se concreta al planificar la fase)*
+
+---
+
 ## Fases siguientes 💬
 
-Por definir, en este orden aproximado: la primera prueba en el servidor dedicado, campamentos (cofre o loot extra al morir el Great Goblin), el resto de goblins de los pisos 1–5 (si surgen ideas al construir la dungeon) y el boss del piso 5.
+Por definir, en este orden aproximado: el resto de goblins de los pisos 1–5 (si surgen ideas al construir la dungeon), la fauna de pasillo (por ejemplo, murciélagos) y el boss del piso 5.
 
 **Ideas nuevas (pendientes de definir):**
-- Los **goblins mineros** de esas minas están en las fases 6 y 7. Queda pendiente un **Brute Goblin**: más tocho, relacionado con la mina o con el Great Goblin, por concretar.
+- El **Brute Goblin** que estaba pendiente es, en realidad, el **Great Goblin** en su papel de tanque (fase 12).
 - El usuario pasará los **modelos** de los próximos goblins.
 
 Para cada mob, decidir:
