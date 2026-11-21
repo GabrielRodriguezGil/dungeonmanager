@@ -24,7 +24,10 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ✅ |
 | 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ✅ |
 | 15 | Goblin Berserker (miniboss del piso 1) | ✅ |
-| 16+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 16 | Campamentos cerrados (los mobs no salen del área) y reinicio de combate | ⏳ |
+| 17 | Zonas de boss (tipo de campamento, barra de vida sin número) | ⏳ |
+| 18 | Reloj holográfico (tiempo para que reaparezca un campamento o boss) | ⏳ |
+| 19+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -524,7 +527,7 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 - **Espera por defecto: 30 min**, configurable por campamento (1 s – 24 h).
 - **Resaltado según el estado:** rojo = activo, verde = limpio o listo, gris = pausado.
 - **Asignación desde el spawn:** campo "Camp." en la pestaña General (vacío = spawn suelto). El servidor comprueba que el campamento existe y que el spawn está dentro de su área.
-- **Mob que sale del área:** no pasa nada, sigue contando hasta que muere (permite sacar mobs de uno en uno).
+- ~~**Mob que sale del área:** no pasa nada, sigue contando hasta que muere (permite sacar mobs de uno en uno).~~ Sustituido en la fase 16: los mobs ya no salen del área.
 - Extras: botón **Reiniciar** (elimina los mobs vivos sin loot y deja el campamento listo), **Pausar**, y al **eliminar** un campamento sus spawns pasan a sueltos. Máximo 32 campamentos por dungeon.
 - El reinicio también exige que la zona de todos sus spawns esté cargada, para no sacar medio campamento.
 
@@ -624,6 +627,67 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 - [x] El salto marca el círculo rojo ~1,2 s antes de caer.
 - [x] Por debajo del 50 % ruge, se le encienden los ojos, se vuelve más agresivo y llama a 2 guerreros una vez.
 - [x] La pelea en pareja (nivel 50–65) es un reto, pero se puede ganar.
+
+---
+
+## Fase 16: Campamentos cerrados ✅ (1.10.0, pendiente de prueba en el juego)
+
+El usuario quiere que los campamentos sean la "zona segura" de los mobs: **ningún mob sale del área**. Sobre todo para que un jugador nunca se quede sin encontrar el último mob. Sustituye la decisión de la fase 13 ("si un mob sale, sigue contando").
+
+- **No persiguen fuera del área.** Si el objetivo sale, el mob se queda en el borde sin cruzarlo.
+- **Pueden atacar desde dentro** a un jugador que esté fuera: los arqueros y chamanes disparan, y el melee se queda en el borde.
+- **Si los sacan a la fuerza** (empujón, golpe en área, agua…), vuelven andando. Si a los ~3 s siguen fuera, o están a más de ~4 bloques del área, **se teletransportan a su punto de spawn**, con partículas.
+- **Reinicio de combate (decisión del usuario, opción B):** si **no hay ningún jugador dentro del área** durante ~10 s, los mobs vuelven a su punto de spawn y **se curan del todo**. Así no se puede debilitar un campamento desde fuera ni dejarlo a medias.
+- Mobs vanilla o de otros mods dentro de un campamento: solo el teletransporte de vuelta y el reinicio de combate, sin tocar su IA (reglas de compatibilidad).
+- Habilidades con desplazamiento (el salto del Berserker): solo a puntos dentro del área.
+- Los spawns sueltos no cambian.
+
+**Decidido al planificar:**
+- **Cifras** (constantes en `CampManager`, sin GUI): fuera del área, vuelve andando; teletransporte al punto de spawn si sigue fuera a los **3 s** o si está a más de **4 bloques**. Reinicio de combate tras **10 s** sin jugadores vivos (no espectadores) dentro.
+- **El reinicio de combate** cura del todo, quita los efectos **dañinos** y el fuego (los buffs se quedan), olvida el objetivo y teletransporta al spawn a los que estén a más de 2 bloques. Mientras siga vacío, cada segundo vuelve a curar a los que reciban daño.
+- **Aviso:** partículas de portal y sonido de enderman al teletransportarse; corazones y un tintineo al curarse.
+- **Sin mixins:** los mobs del mod usan su propia navegación (`CampAreaNavigation` + `CampAreaNodeMaker`). Para un mob dentro del área, los bloques de fuera son intransitables, así que el pathfinding se queda en el borde (el *strafe* también lo respeta). `ReturnToCampGoal` (prioridad 0) lo devuelve andando. `CampManager` comprueba la contención cada 5 ticks; el área no se guarda en NBT.
+- **Berserker:** el punto del salto se ajusta dentro del área (si queda a < 3 bloques, no salta). El reinicio de combate le quita la furia (puede volver a rugir), hace desaparecer los refuerzos, para el Sangrado y recupera el hacha. Sus refuerzos heredan el área (solo el pathfinding).
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [ ] Al salir del área, los melee se paran en el borde y los arqueros y chamanes siguen disparando desde dentro.
+- [ ] Un mob sacado a la fuerza vuelve andando, o se teletransporta a los 3 s o al pasar de 4 bloques.
+- [ ] Tras 10 s sin nadie dentro, los mobs vuelven a su sitio curados y sin efectos negativos; disparar desde fuera no los debilita.
+- [ ] Un mob vanilla de un campamento se teletransporta de vuelta y se reinicia igual.
+- [ ] El salto del Berserker nunca cae fuera del área.
+- [ ] Los spawns sueltos se comportan como antes; el campamento se limpia y el cofre se desbloquea igual.
+
+---
+
+## Fase 17: Zonas de boss ⏳
+
+Una zona de boss es un **campamento con otro tipo**, no un sistema nuevo: área, spawn del boss dentro, cofre que se abre al matarlo, tiempo de reaparición y mobs encerrados (fase 16).
+
+- Nuevo campo **Tipo** en el campamento: *Campamento* (por defecto, para los JSON antiguos) o *Zona de boss*. Cambia el color del resaltado y la etiqueta en la GUI.
+- El boss suelta su propio drop al morir (como las escamas del dragón) **y además** se desbloquea el cofre de la zona, que usa una loot table de boss.
+- **Barra de vida de boss** arriba de la pantalla, como la del Wither, con el nombre del boss y **sin número** (solo la barra). La ven los jugadores que están dentro de la zona.
+
+**Por decidir al planificar:** qué mobs de la zona tienen barra (todos o solo uno marcado como boss), su color y la loot table de boss de inicio.
+
+**Terminado cuando:** *(se concreta al planificar la fase)*
+
+---
+
+## Fase 18: Reloj holográfico ⏳
+
+Para que el jugador que llega después sepa cuánto falta para que reaparezca un campamento o un boss.
+
+- **Bloque del mod** que se coloca en un campamento o una zona de boss y se asocia al área donde está, como el cofre. Es un proyector pequeño que brilla con el cian del maná. No se rompe en supervivencia.
+- Encima, un **texto flotante** visible a unos 16 bloques, según el estado:
+  - ⚔ Activo
+  - ✔ Reaparece en 14:32 (cuenta atrás en tiempo real)
+  - ⏸ Esperando a que no haya nadie dentro
+  - ⏸ Pausado
+- El servidor manda el estado y la hora de reaparición; el cliente hace la cuenta atrás.
+
+**Por decidir al planificar:** modelo y textura del proyector, si muestra el nombre del campamento y la distancia a la que se ve.
+
+**Terminado cuando:** *(se concreta al planificar la fase)*
 
 ---
 

@@ -399,6 +399,10 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 			goblin.initialize(world, world.getLocalDifficulty(goblin.getBlockPos()), SpawnReason.MOB_SUMMONED, null,
 				null);
 			goblin.setTarget(getTarget());
+			if (getCampArea() != null) {
+				// In a camp, the warriors do not path out of it either (they are not camp members: no teleport).
+				goblin.setCampLeash(getCampArea(), getCampHome());
+			}
 			world.spawnEntity(goblin);
 			reinforcements.add(goblin.getUuid());
 			world.spawnParticles(ParticleTypes.POOF, goblin.getX(), goblin.getY() + 0.5D, goblin.getZ(), 15,
@@ -523,20 +527,44 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 	public void remove(RemovalReason reason) {
 		if ((reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)
 				&& getWorld() instanceof ServerWorld world) {
-			for (UUID uuid : reinforcements) {
-				Entity goblin = world.getEntity(uuid);
-				if (goblin != null && goblin.isAlive()) {
-					world.spawnParticles(ParticleTypes.POOF, goblin.getX(), goblin.getY() + 0.5D, goblin.getZ(), 15,
-						0.3D, 0.4D, 0.3D, 0.02D);
-					goblin.discard();
-				}
-			}
-			reinforcements.clear();
+			dismissReinforcements(world);
 			if (thrownAxe != null) {
 				thrownAxe.discard();
 			}
 		}
 		super.remove(reason);
+	}
+
+	/** The summoned warriors vanish without loot. */
+	private void dismissReinforcements(ServerWorld world) {
+		for (UUID uuid : reinforcements) {
+			Entity goblin = world.getEntity(uuid);
+			if (goblin != null && goblin.isAlive()) {
+				world.spawnParticles(ParticleTypes.POOF, goblin.getX(), goblin.getY() + 0.5D, goblin.getZ(), 15,
+					0.3D, 0.4D, 0.3D, 0.02D);
+				goblin.discard();
+			}
+		}
+		reinforcements.clear();
+	}
+
+	/**
+	 * Camp combat reset (nobody left in its camp): the fight starts over. No rage (it can roar again), the
+	 * reinforcements vanish, the bleeding stops and the flying axe comes back to its hand.
+	 */
+	@Override
+	public void onCampCombatReset() {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		dismissReinforcements(world);
+		bleeding.clear();
+		if (thrownAxe != null) {
+			thrownAxe.discard();
+		}
+		onAxeReturned();
+		dataTracker.set(ENRAGED, false);
+		roared = false;
 	}
 
 	@Override

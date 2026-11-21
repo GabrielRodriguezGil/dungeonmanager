@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -111,6 +112,11 @@ public class CampDefinition {
 
 	public int getMaxZ() {
 		return maxZ;
+	}
+
+	/** The area as a block box (both corners included). */
+	public BlockBox toBox() {
+		return new BlockBox(minX, minY, minZ, maxX, maxY, maxZ);
 	}
 
 	public boolean contains(BlockPos pos) {

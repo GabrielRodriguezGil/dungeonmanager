@@ -156,7 +156,19 @@ Reglas:
 - **Los spawns de un campamento no reaparecen por separado.** Su Intervalo no cuenta (la GUI lo muestra en gris). Cantidad, entidad, posición y stats se usan igual.
 - Un spawn **pausado** no sale en el siguiente reinicio. Si todos están pausados, el campamento no reaparece.
 - Un campamento nuevo empieza **listo**: sale en cuanto no haya nadie dentro, así que sal de la sala después de crearlo.
-- **Un mob que sale del área** (persiguiendo a un jugador, por ejemplo) sigue contando: el campamento no queda limpio hasta que muere. Si se queda vivo en un chunk descargado, el campamento sigue activo hasta que alguien pase por allí.
+- Si un mob se queda vivo en un chunk descargado, el campamento sigue activo hasta que alguien pase por allí.
+
+### Campamentos cerrados
+
+Mientras la oleada está fuera, **ningún mob sale del área del campamento**, así que el último mob siempre está en la sala:
+
+- **No persiguen fuera.** Si su objetivo sale del área, los mobs del mod se paran en el borde. Desde dentro siguen atacando a quien esté fuera: los arqueros y chamanes disparan, y el melee pega si alcanza.
+- **Si los sacan a la fuerza** (empujón, golpe en área, agua…), los mobs del mod **vuelven andando**. Si a los **3 s** siguen fuera, o están a más de **4 bloques** del área, se **teletransportan** a su punto de spawn (partículas de portal y sonido de enderman).
+- **Reinicio de combate:** si **no hay ningún jugador vivo dentro del área** durante **10 s**, todos los mobs vuelven a su punto de spawn (los que estén a más de 2 bloques, con teletransporte), se **curan del todo**, pierden los efectos negativos y el fuego, y olvidan a su objetivo. Los que se curan echan corazones. Mientras siga sin haber nadie dentro, cada segundo se vuelve a curar a los que hayan recibido daño: **un campamento no se puede debilitar desde fuera**. Los buffs no se quitan.
+- El Goblin Berserker, además, pierde la furia en el reinicio (puede volver a rugir), sus refuerzos desaparecen y el hacha vuelve a su mano. Su **salto aplastante solo cae dentro del área**: si el jugador está fuera, el círculo rojo se coloca en el punto del área más cercano (si queda a menos de 3 bloques, no salta). Los guerreros que invoca tampoco salen del área andando.
+- **Mobs vanilla o de otros mods** en un campamento: no se toca su IA, así que pueden perseguir fuera, pero se teletransportan igual (3 s / 4 bloques) y también tienen el reinicio de combate.
+- Los **spawns sueltos** no cambian: sus mobs persiguen sin límite.
+- Las cifras son constantes en el código (`CampManager`), sin campo en la GUI.
 - Los spawns que añadas a un campamento activo no salen hasta el siguiente reinicio. Para aplicar cambios al momento, usa **Reiniciar**.
 - **Reiniciar** (botón): elimina los mobs vivos del campamento (sin loot) y lo deja listo. Vuelve a salir en cuanto no haya nadie dentro.
 - **Pausar**: el campamento no se reinicia mientras esté pausado. Los mobs que ya hay siguen ahí.

@@ -17,7 +17,8 @@ import net.minecraft.util.math.Vec3d;
  * {@link GoblinBerserkerEntity#LEAP_RADIUS}. Stepping out of the circle in time dodges it.
  * <p>
  * The flight is driven with {@code move(SELF)} on a fixed parabola, so walls and ceilings still stop it and it never
- * ends up inside blocks. It cannot be interrupted once started.
+ * ends up inside blocks. It cannot be interrupted once started. In a camp, the landing point is moved into the camp
+ * area (phase 16), so the circle always marks where it really lands.
  */
 public class GoblinBerserkerLeapGoal extends Goal {
 	private static final int CROUCH_TICKS = 8;
@@ -28,6 +29,8 @@ public class GoblinBerserkerLeapGoal extends Goal {
 	private static final double JUMP_HEIGHT = 3.0D;
 	private static final int COOLDOWN_TICKS = 320;
 	private static final int FIRST_DELAY_TICKS = 200;
+	/** Inside a camp, a landing point moved into the area closer than this (in blocks) cancels the leap. */
+	private static final double MIN_LEAP_DISTANCE = 3.0D;
 
 	private final GoblinBerserkerEntity actor;
 	private PlayerEntity target;
@@ -55,7 +58,17 @@ public class GoblinBerserkerLeapGoal extends Goal {
 			return false;
 		}
 		target = actor.findFarthestPlayer();
-		return target != null;
+		if (target == null) {
+			return false;
+		}
+		// In a camp it only lands inside the area: aim at the target's position moved into the area, and skip
+		// the leap when that point is too close to be worth it.
+		landing = actor.clampIntoCampArea(target.getPos());
+		if (actor.getPos().squaredDistanceTo(landing.x, actor.getY(), landing.z) < MIN_LEAP_DISTANCE * MIN_LEAP_DISTANCE) {
+			target = null;
+			return false;
+		}
+		return true;
 	}
 
 	@Override
@@ -74,7 +87,7 @@ public class GoblinBerserkerLeapGoal extends Goal {
 		landed = false;
 		actor.getNavigation().stop();
 		start = actor.getPos();
-		landing = target.getPos();
+		// landing was set (and moved into the camp area) by canStart.
 		actor.setState(GoblinBerserkerEntity.State.LEAP);
 		actor.playSound(SoundEvents.ENTITY_RAVAGER_STEP, 1.5F, 0.6F);
 		if (actor.getWorld() instanceof ServerWorld world) {

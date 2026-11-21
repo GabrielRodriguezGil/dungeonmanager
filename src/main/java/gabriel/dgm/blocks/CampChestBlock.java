@@ -29,6 +29,8 @@ import net.minecraft.world.World;
  * Camp chest: belongs to the camp whose area holds it. Locked while the camp's wave is out; once it is cleared,
  * every player who took part opens their own loot (see {@link CampChestBlockEntity}). Unbreakable in survival.
  */
+// AbstractBlock marks these overrides as deprecated ("call through BlockState"); overriding them is the intended use.
+@SuppressWarnings("deprecation")
 public class CampChestBlock extends BlockWithEntity {
 	public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
 	/** Only visual: whether it can be opened is checked against the camp when a player uses it. */

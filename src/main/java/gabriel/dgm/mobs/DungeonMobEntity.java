@@ -2,12 +2,16 @@ package gabriel.dgm.mobs;
 
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ai.pathing.EntityNavigation;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockBox;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -26,6 +30,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *       in {@code assets/dungeonmanager/animations/entity/<name>.animation.json}.</li>
  *   <li>Accepts per-spawn stat overrides ({@link #applySpawnStats}), including a regeneration rate that is
  *       not a vanilla attribute and is stored in the entity NBT.</li>
+ *   <li>Camp leash: while it belongs to a camp ({@code CampManager} sets the area every few ticks, it is not
+ *       saved), it never paths out of the area ({@link CampAreaNavigation}) and walks back in when pushed out
+ *       ({@link ReturnToCampGoal}).</li>
  * </ul>
  */
 public abstract class DungeonMobEntity extends HostileEntity implements GeoEntity {
@@ -37,10 +44,93 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	/** Health regained per second (0 = none). */
 	private float regenPerSecond;
+	/** Area of the camp this mob belongs to; null = standalone (no leash). Set by the camp manager, not saved. */
+	private BlockBox campArea;
+	/** Spawn point of the mob inside its camp. */
+	private Vec3d campHome;
+	/** True while the mob is outside its camp area and has to walk back. */
+	private boolean returningToCamp;
 
 	protected DungeonMobEntity(EntityType<? extends HostileEntity> type, World world) {
 		super(type, world);
 		setPersistent();
+		// Added here (after initGoals) so no subclass has to register it.
+		goalSelector.add(0, new ReturnToCampGoal(this));
+	}
+
+	@Override
+	protected EntityNavigation createNavigation(World world) {
+		return new CampAreaNavigation(this, world);
+	}
+
+	// ------------------------------------------------------------------ camp leash
+
+	public void setCampLeash(BlockBox area, Vec3d home) {
+		this.campArea = area;
+		this.campHome = home;
+	}
+
+	public void clearCampLeash() {
+		campArea = null;
+		campHome = null;
+		returningToCamp = false;
+	}
+
+	public BlockBox getCampArea() {
+		return campArea;
+	}
+
+	public Vec3d getCampHome() {
+		return campHome;
+	}
+
+	public boolean isReturningToCamp() {
+		return returningToCamp && campArea != null;
+	}
+
+	public void setReturningToCamp(boolean returningToCamp) {
+		this.returningToCamp = returningToCamp;
+	}
+
+	/** True when the mob has no camp or stands inside its camp area. */
+	public boolean isInsideCampArea() {
+		return campArea == null || campArea.contains(getBlockPos());
+	}
+
+	/**
+	 * Pathfinding filter: while the mob is inside its camp area, blocks outside it are not walkable (one block of
+	 * vertical slack, so a tight area still allows jumping). Outside the area everything is allowed, to walk back.
+	 */
+	public boolean isCampNodeAllowed(int x, int y, int z) {
+		if (campArea == null || !isInsideCampArea()) {
+			return true;
+		}
+		return x >= campArea.getMinX() && x <= campArea.getMaxX() && z >= campArea.getMinZ() && z <= campArea.getMaxZ()
+			&& y >= campArea.getMinY() - 1 && y <= campArea.getMaxY() + 1;
+	}
+
+	/** The point moved horizontally into the camp area, leaving room for the mob's width. Unchanged without a camp. */
+	public Vec3d clampIntoCampArea(Vec3d point) {
+		if (campArea == null) {
+			return point;
+		}
+		double half = getWidth() / 2.0D;
+		return new Vec3d(clampAxis(point.x, campArea.getMinX(), campArea.getMaxX() + 1, half), point.y,
+			clampAxis(point.z, campArea.getMinZ(), campArea.getMaxZ() + 1, half));
+	}
+
+	private static double clampAxis(double value, double min, double max, double half) {
+		if (max - min <= half * 2.0D) {
+			return (min + max) / 2.0D;
+		}
+		return MathHelper.clamp(value, min + half, max - half);
+	}
+
+	/**
+	 * Called by the camp manager when the camp resets the fight (nobody inside for a while), after healing the mob.
+	 * Subclasses drop their fight state here (rage, summons...).
+	 */
+	public void onCampCombatReset() {
 	}
 
 	/** Vanilla attribute behind a stat, or {@code null} for stats that are not attributes (regeneration). */
