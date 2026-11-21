@@ -149,6 +149,11 @@ public final class SpawnHighlightRenderer {
 			}
 			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
 				campBox.expand(0.02D), red, green, blue, 0.9F);
+			if (camp.isBossZone()) {
+				// Boss zone: a purple outline around the status box.
+				WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
+					campBox.expand(0.12D), 0.78F, 0.49F, 1.0F, 0.9F);
+			}
 		}
 
 		for (SpawnDefinition spawn : selectedDungeon.getSpawns()) {

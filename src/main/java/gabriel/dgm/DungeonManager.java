@@ -165,6 +165,7 @@ public class DungeonManager implements ModInitializer {
 
 	private void onServerStopping(MinecraftServer server) {
 		refreshTrackedEntityLocations(server);
+		campManager.clearBossBars();
 		save();
 	}
 
@@ -533,7 +534,8 @@ public class DungeonManager implements ModInitializer {
 
 	/** Camp actions from the GUI (separate packet: a camp needs two corners). */
 	public void handleCampAction(net.minecraft.server.network.ServerPlayerEntity player, String action, String dungeonName,
-			String campId, String previousCampId, BlockPos first, BlockPos second, int cooldown, String lootTable) {
+			String campId, String previousCampId, BlockPos first, BlockPos second, int cooldown, String lootTable,
+			CampDefinition.Type type) {
 		if (!player.getCommandSource().hasPermissionLevel(2)) {
 			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
 			return;
@@ -549,7 +551,7 @@ public class DungeonManager implements ModInitializer {
 			} else {
 				response = switch (action) {
 					case "add_camp", "update_camp" -> updateGuiCamp(dungeon.get(), action, campId, previousCampId,
-						first, second, cooldown, lootTable);
+						first, second, cooldown, lootTable, type);
 					case "toggle_camp" -> withCamp(dungeon.get(), campId, camp -> {
 						camp.setEnabled(!camp.isEnabled());
 						return GuiResult.ok("Camp '" + camp.getId() + "' is now " + (camp.isEnabled() ? "enabled." : "paused."));
@@ -586,7 +588,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private GuiResult updateGuiCamp(DungeonDefinition dungeon, String action, String campId, String previousCampId,
-			BlockPos first, BlockPos second, int cooldown, String lootTableText) {
+			BlockPos first, BlockPos second, int cooldown, String lootTableText, CampDefinition.Type type) {
 		if (!SAFE_NAME.matcher(campId).matches()) {
 			return GuiResult.error("Camp ID must use 1-32 letters, numbers, underscores, or hyphens.");
 		}
@@ -638,6 +640,7 @@ public class DungeonManager implements ModInitializer {
 		camp.setId(campId);
 		camp.setCooldownTicks(cooldown);
 		camp.setLootTable(lootTable);
+		camp.setType(type);
 		if (adding) {
 			// Locked until its first wave is cleared.
 			camp.setClearedCycle(-1);
@@ -648,8 +651,9 @@ public class DungeonManager implements ModInitializer {
 		if (adding) {
 			dungeon.addCamp(camp);
 		}
-		return GuiResult.ok(adding ? "Camp '" + campId + "' added. Assign spawns to it from the spawn form."
-			: "Camp '" + campId + "' updated.");
+		String kind = camp.isBossZone() ? "Boss zone" : "Camp";
+		return GuiResult.ok(adding ? kind + " '" + campId + "' added. Assign spawns to it from the spawn form."
+			: kind + " '" + campId + "' updated.");
 	}
 
 	/** A dungeon and one of its camps. */
@@ -798,6 +802,7 @@ public class DungeonManager implements ModInitializer {
 				storageDirty = true;
 			}
 		}
+		campManager.finishTick(tick);
 	}
 
 	/** Entity type of the spawn, or null when it cannot spawn (unknown entity or position outside the dungeon). */

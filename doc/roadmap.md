@@ -630,7 +630,7 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 
 ---
 
-## Fase 16: Campamentos cerrados ✅ (1.10.0, pendiente de prueba en el juego)
+## Fase 16: Campamentos cerrados ✅ (1.10.0)
 
 El usuario quiere que los campamentos sean la "zona segura" de los mobs: **ningún mob sale del área**. Sobre todo para que un jugador nunca se quede sin encontrar el último mob. Sustituye la decisión de la fase 13 ("si un mob sale, sigue contando").
 
@@ -650,16 +650,16 @@ El usuario quiere que los campamentos sean la "zona segura" de los mobs: **ning�
 - **Berserker:** el punto del salto se ajusta dentro del área (si queda a < 3 bloques, no salta). El reinicio de combate le quita la furia (puede volver a rugir), hace desaparecer los refuerzos, para el Sangrado y recupera el hacha. Sus refuerzos heredan el área (solo el pathfinding).
 
 **Terminado cuando:** probado en el juego por el usuario.
-- [ ] Al salir del área, los melee se paran en el borde y los arqueros y chamanes siguen disparando desde dentro.
-- [ ] Un mob sacado a la fuerza vuelve andando, o se teletransporta a los 3 s o al pasar de 4 bloques.
-- [ ] Tras 10 s sin nadie dentro, los mobs vuelven a su sitio curados y sin efectos negativos; disparar desde fuera no los debilita.
-- [ ] Un mob vanilla de un campamento se teletransporta de vuelta y se reinicia igual.
-- [ ] El salto del Berserker nunca cae fuera del área.
-- [ ] Los spawns sueltos se comportan como antes; el campamento se limpia y el cofre se desbloquea igual.
+- [x] Al salir del área, los melee se paran en el borde y los arqueros y chamanes siguen disparando desde dentro.
+- [x] Un mob sacado a la fuerza vuelve andando, o se teletransporta a los 3 s o al pasar de 4 bloques.
+- [x] Tras 10 s sin nadie dentro, los mobs vuelven a su sitio curados y sin efectos negativos; disparar desde fuera no los debilita.
+- [x] Un mob vanilla de un campamento se teletransporta de vuelta y se reinicia igual.
+- [x] El salto del Berserker nunca cae fuera del área.
+- [x] Los spawns sueltos se comportan como antes; el campamento se limpia y el cofre se desbloquea igual.
 
 ---
 
-## Fase 17: Zonas de boss ⏳
+## Fase 17: Zonas de boss ✅ (1.11.0)
 
 Una zona de boss es un **campamento con otro tipo**, no un sistema nuevo: área, spawn del boss dentro, cofre que se abre al matarlo, tiempo de reaparición y mobs encerrados (fase 16).
 
@@ -667,9 +667,20 @@ Una zona de boss es un **campamento con otro tipo**, no un sistema nuevo: área,
 - El boss suelta su propio drop al morir (como las escamas del dragón) **y además** se desbloquea el cofre de la zona, que usa una loot table de boss.
 - **Barra de vida de boss** arriba de la pantalla, como la del Wither, con el nombre del boss y **sin número** (solo la barra). La ven los jugadores que están dentro de la zona.
 
-**Por decidir al planificar:** qué mobs de la zona tienen barra (todos o solo uno marcado como boss), su color y la loot table de boss de inicio.
+**Decidido al planificar:**
+- **Barra para todos** los mobs que siguen los spawns de la zona (normalmente solo el boss), sin casilla "boss" en el spawn. Los refuerzos del Berserker no la llevan.
+- **Color rojo fijo**, estilo continuo (sin muescas). `ServerBossBar` de vanilla: sin mixins ni código de cliente. Se actualiza cada tick y solo la ven los jugadores dentro del área (no espectadores).
+- **Loot tables de boss: una por piso**, `dungeonmanager:chests/goblin_boss_floor1` … `floor5` (orientativas). Al cambiar el tipo en la GUI, el campo Loot cambia a la del piso 1 del nuevo tipo si aún tenía la del otro por defecto.
+- **GUI:** botón **Tipo** en la fila de Espera; etiqueta morada "Boss" en la lista y "Zona de boss · …" en la línea de información.
+- **Resaltado:** la caja sigue con el color del estado y las zonas de boss añaden un contorno morado alrededor.
+- JSON: campo `type` (`CAMP` / `BOSS`); sin él, campamento.
 
-**Terminado cuando:** *(se concreta al planificar la fase)*
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] Un mundo con el JSON de la 1.10.0 carga y sus campamentos siguen siendo campamentos.
+- [x] Al pulsar Tipo, la zona pasa a Zona de boss, el Loot cambia a `goblin_boss_floor1` y la lista y el resaltado (contorno morado) la distinguen.
+- [x] Dentro de la zona se ve la barra roja con el nombre del boss y sin número; al salir desaparece y baja al pegarle. Ningún mod del modpack le añade números.
+- [x] Al matar al boss: suelta su drop, la barra desaparece y el cofre se desbloquea con el loot de boss por jugador.
+- [x] El reinicio de combate y la reaparición funcionan como en un campamento, y la barra vuelve con el boss.
 
 ---
 

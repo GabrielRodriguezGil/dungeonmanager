@@ -16,6 +16,23 @@ public class CampDefinition {
 	/** 30 minutes. */
 	public static final int DEFAULT_COOLDOWN_TICKS = 36_000;
 	public static final String DEFAULT_LOOT_TABLE = "dungeonmanager:chests/goblin_camp_floor1";
+	public static final String DEFAULT_BOSS_LOOT_TABLE = "dungeonmanager:chests/goblin_boss_floor1";
+
+	/** What the area is: a camp of several mobs or the zone of a boss (same cycle; a boss zone adds a boss bar). */
+	public enum Type {
+		CAMP,
+		BOSS;
+
+		public static Type byOrdinal(int ordinal) {
+			Type[] values = values();
+			return ordinal >= 0 && ordinal < values.length ? values[ordinal] : CAMP;
+		}
+
+		/** Default loot table of the chests of this type. */
+		public String defaultLootTable() {
+			return this == BOSS ? DEFAULT_BOSS_LOOT_TABLE : DEFAULT_LOOT_TABLE;
+		}
+	}
 
 	/** Summary shown by the client (computed by the server, never saved). */
 	public enum Status {
@@ -34,6 +51,8 @@ public class CampDefinition {
 	}
 
 	private String id = "";
+	/** Camp or boss zone; older JSON files (no field) are camps. */
+	private Type type = Type.CAMP;
 	private int minX;
 	private int minY;
 	private int minZ;
@@ -71,6 +90,18 @@ public class CampDefinition {
 
 	public void setId(String id) {
 		this.id = id;
+	}
+
+	public Type getType() {
+		return type == null ? Type.CAMP : type;
+	}
+
+	public void setType(Type type) {
+		this.type = type == null ? Type.CAMP : type;
+	}
+
+	public boolean isBossZone() {
+		return getType() == Type.BOSS;
 	}
 
 	public void setBounds(BlockPos first, BlockPos second) {

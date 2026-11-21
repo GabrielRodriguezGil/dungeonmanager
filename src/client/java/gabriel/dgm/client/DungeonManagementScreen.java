@@ -68,6 +68,8 @@ public class DungeonManagementScreen extends Screen {
 	private static String selectedMineId = "";
 	private static String pendingMineSelection = "";
 	private static String selectedCampId = "";
+	/** Purple of the boss zones (list tag; the highlight uses the same hue). */
+	private static final int BOSS_TAG_COLOR = 0xFFC77DFF;
 	private static String pendingCampSelection = "";
 
 	// Server state and UI selection are static so they survive closing and reopening the screen.
@@ -136,6 +138,9 @@ public class DungeonManagementScreen extends Screen {
 	private TextFieldWidget campCooldownField;
 	/** Loot table of the camp chests (empty = they open empty). */
 	private TextFieldWidget campLootField;
+	/** Type chosen in the camp form (camp or boss zone). */
+	private CampDefinition.Type campFormType = CampDefinition.Type.CAMP;
+	private FlatButton campTypeButton;
 	private FlatButton saveCampButton;
 	private FlatButton resetCampButton;
 	private FlatButton toggleCampButton;
@@ -638,9 +643,17 @@ public class DungeonManagementScreen extends Screen {
 				String count = Integer.toString(findSelectedDungeon()
 					.map(dungeon -> dungeon.getCampSpawns(camp.getId()).size()).orElse(0));
 				int countWidth = textRenderer.getWidth(count);
+				int tagWidth = 0;
+				if (camp.isBossZone()) {
+					// Boss zone: purple tag before the spawn count
+					Text tag = Text.translatable(KEY + "camp.boss_tag");
+					tagWidth = textRenderer.getWidth(tag) + 6;
+					context.drawText(textRenderer, tag, rowX + rowWidth - countWidth - 4 - tagWidth, rowY + 3,
+						BOSS_TAG_COLOR, false);
+				}
 				boolean enabled = camp.isEnabled();
 				UiTheme.drawTrimmed(context, textRenderer, Text.literal(camp.getId()), rowX + 16, rowY + 3,
-					rowWidth - 24 - countWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+					rowWidth - 24 - countWidth - tagWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
 				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
 			},
 			camp -> camp.getId().equalsIgnoreCase(selectedCampId),
@@ -672,6 +685,10 @@ public class DungeonManagementScreen extends Screen {
 		}
 		row += ROW_STEP;
 		campCooldownField = campField(fieldX, row, 56, 8);
+		int typeWidth = Math.min(84, Math.max(40, fieldWidth - 56 - 40));
+		campTypeButton = addDrawableChild(new FlatButton(fieldX + fieldWidth - typeWidth, row, typeWidth, FIELD_HEIGHT,
+			campTypeText(campFormType), button -> toggleCampFormType(), FlatButton.Style.NORMAL));
+		campViewButtons.add(campTypeButton);
 		row += ROW_STEP;
 		campLootField = campField(fieldX, row, fieldWidth, 256);
 		row += ROW_STEP + 2;
@@ -878,7 +895,8 @@ public class DungeonManagementScreen extends Screen {
 			boolean updating = findSelectedCamp().isPresent();
 			String campId = campIdField.getText().trim();
 			DungeonClientNetworking.sendCampAction(updating ? "update_camp" : "add_camp", selectedDungeonName, campId,
-				updating ? selectedCampId : "", corners[0], corners[1], cooldown, campLootField.getText().trim());
+				updating ? selectedCampId : "", corners[0], corners[1], cooldown, campLootField.getText().trim(),
+				campFormType);
 			pendingCampSelection = campId;
 			resetConfirmations();
 		} catch (NumberFormatException exception) {
@@ -892,10 +910,29 @@ public class DungeonManagementScreen extends Screen {
 			return;
 		}
 		DungeonClientNetworking.sendCampAction(action, selectedDungeonName, selectedCampId, "", BlockPos.ORIGIN,
-			BlockPos.ORIGIN, 0, "");
+			BlockPos.ORIGIN, 0, "", CampDefinition.Type.CAMP);
+	}
+
+	/** Camp ↔ boss zone. The loot field follows the type while it still holds the other type's default table. */
+	private void toggleCampFormType() {
+		CampDefinition.Type previous = campFormType;
+		setCampFormType(previous == CampDefinition.Type.BOSS ? CampDefinition.Type.CAMP : CampDefinition.Type.BOSS);
+		if (campLootField.getText().trim().equals(previous.defaultLootTable())) {
+			campLootField.setText(campFormType.defaultLootTable());
+		}
+	}
+
+	private void setCampFormType(CampDefinition.Type type) {
+		campFormType = type == null ? CampDefinition.Type.CAMP : type;
+		campTypeButton.setMessage(campTypeText(campFormType));
+	}
+
+	private static Text campTypeText(CampDefinition.Type type) {
+		return Text.translatable(KEY + (type == CampDefinition.Type.BOSS ? "camp.type.boss" : "camp.type.camp"));
 	}
 
 	private void populateCampFields(CampDefinition camp) {
+		setCampFormType(camp.getType());
 		campIdField.setText(camp.getId());
 		int[] values = { camp.getMinX(), camp.getMinY(), camp.getMinZ(), camp.getMaxX(), camp.getMaxY(), camp.getMaxZ() };
 		for (int i = 0; i < 6; i++) {
@@ -911,6 +948,7 @@ public class DungeonManagementScreen extends Screen {
 			field.setText("");
 		}
 		campCooldownField.setText(format(CampDefinition.DEFAULT_COOLDOWN_TICKS / 20.0D));
+		setCampFormType(CampDefinition.Type.CAMP);
 		campLootField.setText(CampDefinition.DEFAULT_LOOT_TABLE);
 	}
 
@@ -1701,7 +1739,7 @@ public class DungeonManagementScreen extends Screen {
 		}
 		int hintX = campCooldownField.getX() + campCooldownField.getWidth() + 8;
 		UiTheme.drawTrimmed(context, textRenderer, cooldownHint, hintX, row + 3 * ROW_STEP,
-			formX + formWidth - hintX, UiTheme.TEXT_DIM);
+			campTypeButton.getX() - 4 - hintX, UiTheme.TEXT_DIM);
 
 		int infoY = campButtonsBottom + 6;
 		if (infoY + 9 > bodyBottom - 2) {
@@ -1714,7 +1752,8 @@ public class DungeonManagementScreen extends Screen {
 			return;
 		}
 		int members = findSelectedDungeon().map(d -> d.getCampSpawns(camp.get().getId()).size()).orElse(0);
-		Text info = Text.translatable(KEY + "camp.info", members, campStatusText(camp.get()));
+		Text info = Text.translatable(KEY + (camp.get().isBossZone() ? "camp.info_boss" : "camp.info"), members,
+			campStatusText(camp.get()));
 		UiTheme.drawTrimmed(context, textRenderer, info, formX, infoY, formWidth,
 			campStatusColor(camp.get().getSummaryStatus()));
 		if (members == 0 && infoY + 21 <= bodyBottom - 2) {

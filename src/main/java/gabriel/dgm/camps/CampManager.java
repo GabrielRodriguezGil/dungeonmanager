@@ -1,6 +1,8 @@
 package gabriel.dgm.camps;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,6 +13,10 @@ import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.boss.BossBar;
+import net.minecraft.entity.boss.ServerBossBar;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
@@ -72,6 +78,9 @@ public final class CampManager {
 		boolean changed = false;
 		for (CampDefinition camp : dungeon.getCamps()) {
 			changed |= tickCamp(world, dungeon, camp, now, spawner);
+			if (camp.isBossZone() && camp.isActive()) {
+				tickBossBars(world, dungeon, camp, tick);
+			}
 			if (camp.isActive() && tick % 20L == 0L) {
 				changed |= recordParticipants(world, camp);
 			}
@@ -83,6 +92,80 @@ public final class CampManager {
 			releaseStandaloneMobs(world, dungeon);
 		}
 		return changed;
+	}
+
+	// ------------------------------------------------------------------ boss zones
+
+	/** Boss bar of one mob of a boss zone and the server tick it was last updated. */
+	private static final class BossBarEntry {
+		final ServerBossBar bar;
+		long lastTick;
+
+		BossBarEntry(ServerBossBar bar) {
+			this.bar = bar;
+		}
+	}
+
+	/** Boss bars by mob UUID (only mobs of active boss zones). */
+	private final Map<UUID, BossBarEntry> bossBars = new HashMap<>();
+
+	/**
+	 * Every mob followed by the spawns of a boss zone gets a red boss bar (name, no number), shown to the players
+	 * inside the zone. Bars not updated in a tick are dropped by {@link #finishTick}.
+	 */
+	private void tickBossBars(ServerWorld world, DungeonDefinition dungeon, CampDefinition camp, long tick) {
+		List<ServerPlayerEntity> inside = new ArrayList<>();
+		for (ServerPlayerEntity player : world.getPlayers()) {
+			if (!player.isSpectator() && camp.contains(player.getBlockPos())) {
+				inside.add(player);
+			}
+		}
+		for (SpawnDefinition spawn : dungeon.getCampSpawns(camp.getId())) {
+			for (UUID uuid : spawn.getTrackedEntities().keySet()) {
+				if (!(world.getEntity(uuid) instanceof LivingEntity mob) || !mob.isAlive()) {
+					continue;
+				}
+				BossBarEntry entry = bossBars.computeIfAbsent(uuid, key -> new BossBarEntry(new ServerBossBar(
+					mob.getDisplayName(), BossBar.Color.RED, BossBar.Style.PROGRESS)));
+				entry.lastTick = tick;
+				Text name = mob.getDisplayName();
+				if (!name.equals(entry.bar.getName())) {
+					entry.bar.setName(name);
+				}
+				float percent = MathHelper.clamp(mob.getHealth() / Math.max(1.0F, mob.getMaxHealth()), 0.0F, 1.0F);
+				if (percent != entry.bar.getPercent()) {
+					entry.bar.setPercent(percent);
+				}
+				for (ServerPlayerEntity player : new ArrayList<>(entry.bar.getPlayers())) {
+					if (!inside.contains(player)) {
+						entry.bar.removePlayer(player);
+					}
+				}
+				for (ServerPlayerEntity player : inside) {
+					entry.bar.addPlayer(player);
+				}
+			}
+		}
+	}
+
+	/** End of a server tick: removes the bars of mobs that are gone (dead, unloaded, zone paused or changed). */
+	public void finishTick(long tick) {
+		Iterator<BossBarEntry> iterator = bossBars.values().iterator();
+		while (iterator.hasNext()) {
+			BossBarEntry entry = iterator.next();
+			if (entry.lastTick != tick) {
+				entry.bar.clearPlayers();
+				iterator.remove();
+			}
+		}
+	}
+
+	/** Server stopping: hides every boss bar. */
+	public void clearBossBars() {
+		for (BossBarEntry entry : bossBars.values()) {
+			entry.bar.clearPlayers();
+		}
+		bossBars.clear();
 	}
 
 	// ------------------------------------------------------------------ closed camps

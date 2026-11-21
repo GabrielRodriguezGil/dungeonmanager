@@ -16,7 +16,7 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 2. [Requisitos e instalación](#requisitos-e-instalación)
 3. [Flujo de trabajo rápido](#flujo-de-trabajo-rápido)
 4. [Reglas de los spawns](#reglas-de-los-spawns)
-5. [Campamentos](#campamentos)
+5. [Campamentos](#campamentos) (y [zonas de boss](#zonas-de-boss))
 6. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
 7. [Abrir la interfaz](#abrir-la-interfaz)
 8. [Interfaz gráfica](#interfaz-gráfica)
@@ -188,6 +188,23 @@ El **Cofre de campamento** (`dungeonmanager:camp_chest`, en la pestaña *Dungeon
 - **No se puede romper en supervivencia** (como la roca madre), ni con explosiones, ni con el Wither. Las tolvas no sacan nada. En **creativo** se rompe, y se abre aunque esté bloqueado o no hayas participado (para montar y probar).
 - La *loot table* se elige en el campo **Loot** del campamento. El mod trae cinco, orientativas, para los pisos 1–5: `dungeonmanager:chests/goblin_camp_floor1` … `floor5` (oro, hierro, esmeraldas, flechas, comida y *mana shards*; desde el piso 3, diamantes y libros encantados; desde el 4, manzanas de oro). Se pueden cambiar con un datapack o usar cualquier otra que exista (por ejemplo `minecraft:chests/simple_dungeon`). Vacío = el cofre se abre vacío.
 
+### Zonas de boss
+
+Una **zona de boss** es un campamento de otro **Tipo**: tiene todo lo de un campamento (área cerrada, reinicio de combate, espera, reaparición cuando no hay nadie dentro y cofre por jugador), pero pensada para un boss, como el Goblin Berserker al final del piso 1.
+
+```text
+1. Crea el área como un campamento (Camp. → +), y antes de Añadir pulsa el botón Tipo hasta que diga "Zona de boss".
+   El campo Loot pasa solo a dungeonmanager:chests/goblin_boss_floor1 (si no lo habías cambiado).
+2. Pon el spawn del boss dentro del área y escribe el ID de la zona en su campo Camp.
+3. Coloca un Cofre de campamento dentro de la zona.
+```
+
+- **Barra de vida de boss:** cada mob de los spawns de la zona tiene una **barra roja** arriba de la pantalla, como la del Wither, con su **nombre** (el de la pestaña Stats si tiene uno) y **sin número**. Solo la ven los jugadores que están **dentro del área** (los espectadores no); al salir, desaparece. Lo normal es que en la zona solo esté el boss, así que sale una barra. Los refuerzos que invoca el Berserker no llevan barra.
+- **Recompensa doble:** el boss suelta **su propio drop** al morir y, además, se **desbloquea el cofre** de la zona, con loot por jugador y solo para los participantes, igual que en un campamento.
+- **Loot tables de boss**, orientativas: `dungeonmanager:chests/goblin_boss_floor1` … `floor5`. Son mejores que las de campamento del mismo piso: siempre una esmeralda, una recompensa extra (oro, diamante o manzana de oro) y *mana shards*; desde el piso 2, diamantes, y desde el 3, manzanas de oro. Se pueden cambiar por datapack o elegir otra en el campo **Loot**.
+- Al **resaltar**, la zona de boss se ve con el color de su estado (rojo, verde o gris) y, además, un **contorno morado** alrededor. En la lista lleva la etiqueta morada **Boss**.
+- Se puede cambiar el tipo de un campamento existente en cualquier momento (botón Tipo → Guardar).
+
 ---
 
 ## Minas regenerables
@@ -304,7 +321,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 **Vista de dungeon** (cuando hay una seleccionada)
 - Cabecera con el nombre, la dimensión, el tamaño y los límites.
 - **Spawns / Minas / Camp.**: el selector de encima de la lista cambia entre los spawns, las minas y los campamentos de la dungeon. El botón **+** crea un spawn, una mina o un campamento, según lo que se esté viendo.
-- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn, el área de cada **mina** en dorado (más tenue si está pausada) y el área de cada **campamento** según su estado: **rojo** activo, **verde** limpio o listo, **gris** pausado. Solo se ve si estás en la misma dimensión que la dungeon.
+- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn, el área de cada **mina** en dorado (más tenue si está pausada) y el área de cada **campamento** según su estado: **rojo** activo, **verde** limpio o listo, **gris** pausado. Las zonas de boss llevan además un contorno **morado** alrededor. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
 - **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas, ⌂ pertenece a un campamento. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
 - El formulario tiene dos pestañas, **General** y **Stats**. Los botones de abajo son comunes a las dos, y **Guardar** guarda las dos a la vez.
@@ -325,8 +342,8 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - Botones: **Añadir / Guardar**, **Capturar**, **Regenerar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Minas regenerables](#minas-regenerables).
 
 **Vista de campamentos** (selector en *Camp.*)
-- **Lista**: punto rojo si está activo, verde si está limpio o listo y ○ gris si está pausado. A la derecha, el número de spawns del campamento.
-- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás), Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min") y **Loot**: la *loot table* de sus cofres (por defecto `dungeonmanager:chests/goblin_camp_floor1`; vacío = cofres vacíos). El servidor comprueba que exista.
+- **Lista**: punto rojo si está activo, verde si está limpio o listo y ○ gris si está pausado. A la derecha, el número de spawns del campamento, con la etiqueta morada **Boss** si es una zona de boss.
+- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás), Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min"), el botón **Tipo** a su derecha (*Campamento* / *Zona de boss*; ver [Zonas de boss](#zonas-de-boss)) y **Loot**: la *loot table* de sus cofres (por defecto `dungeonmanager:chests/goblin_camp_floor1`; vacío = cofres vacíos). El servidor comprueba que exista.
 - Debajo se ven los spawns del campamento y su estado: "activo · 12 vivos", "limpio · reinicio en 23 min", "listo: sale cuando no haya nadie dentro" o "pausado". El estado se actualiza con cada acción y con **↻**; la cuenta atrás avanza sola.
 - Mientras escribes las esquinas, el área se ve en el mundo en amarillo, aunque el resaltado esté apagado.
 - Botones: **Añadir / Guardar**, **Reiniciar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Campamentos](#campamentos).
@@ -405,6 +422,7 @@ Y sus campamentos en `camps` (los spawns indican el suyo en `camp`):
 "camps": [
   {
     "id": "campamento1",
+    "type": "CAMP",
     "minX": 105, "minY": 60, "minZ": 205,
     "maxX": 130, "maxY": 70, "maxZ": 230,
     "cooldownTicks": 36000,
@@ -419,7 +437,7 @@ Y sus campamentos en `camps` (los spawns indican el suyo en `camp`):
 ]
 ```
 
-`active` indica que la oleada del campamento está fuera y `resetAt` es la hora real (en milisegundos) a la que puede reiniciarse; `0` = listo. `cycle` sube cada vez que sale la oleada (o con Reiniciar) y `clearedCycle` es el último ciclo limpiado: los cofres están abiertos cuando son iguales y no hay oleada fuera. `participants` son los jugadores que pueden lootear los cofres de este ciclo. El loot de cada jugador se guarda en el propio cofre (en el mundo), no en este archivo. Un JSON sin estos campos usa la loot table del piso 1 y deja los cofres abiertos si el campamento ya estaba limpio (pero sin participantes: nadie lo lootea hasta la siguiente limpieza, salvo en creativo).
+`type` es `CAMP` (campamento) o `BOSS` (zona de boss); sin el campo, es un campamento. `active` indica que la oleada del campamento está fuera y `resetAt` es la hora real (en milisegundos) a la que puede reiniciarse; `0` = listo. `cycle` sube cada vez que sale la oleada (o con Reiniciar) y `clearedCycle` es el último ciclo limpiado: los cofres están abiertos cuando son iguales y no hay oleada fuera. `participants` son los jugadores que pueden lootear los cofres de este ciclo. El loot de cada jugador se guarda en el propio cofre (en el mundo), no en este archivo. Un JSON sin estos campos usa la loot table del piso 1 y deja los cofres abiertos si el campamento ya estaba limpio (pero sin participantes: nadie lo lootea hasta la siguiente limpieza, salvo en creativo).
 
 `depletedUntil` es la hora real (en milisegundos) a la que vuelve una mena agotada; `0` significa que la mena está puesta.
 
@@ -460,6 +478,7 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Área de un campamento | Las dos esquinas dentro de la dungeon; sus spawns, dentro del área |
 | Espera de un campamento | 1 s – 24 horas (por defecto, 30 min) |
 | Loot de un campamento | Vacío o el ID de una *loot table* que exista en el servidor |
+| Tipo de un campamento | Campamento o Zona de boss (un valor desconocido se trata como campamento) |
 
 ---
 
@@ -476,7 +495,7 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin guerrero (*Goblin Warrior*) | `dungeonmanager:goblin` | 300 | 2 (escala vanilla) | 0,30 (zombi: 0,23) | 2 | El melee normal de los campamentos: pequeño (1,2 bloques) y rápido, hace de pared delante de arqueros y chamanes. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
 | Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta 0–3 flechas (más con botín) y 0–1 pepita de oro. |
 | Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 1000 | 3 (escala vanilla) | 0,25 | 8 | Tanque de los campamentos (2–3 por campamento; el jefe es uno con más vida y nombre visible, puesto desde la pestaña Stats): grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta 4–9 pepitas de oro (más con botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de experiencia. |
-| Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (spawn suelto, sin campamento). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta 8–14 pepitas de oro (más con botín), 2–4 lingotes de oro, 1–3 de hierro, 1–2 esmeraldas y 100 de experiencia. |
+| Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (en una [zona de boss](#zonas-de-boss), o como spawn suelto). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta 8–14 pepitas de oro (más con botín), 2–4 lingotes de oro, 1–3 de hierro, 1–2 esmeraldas y 100 de experiencia. |
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (más con botín). |
 | Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta 2–5 de hierro en bruto y 2–5 de oro en bruto (más con botín), 1–3 de cobre en bruto, un diamante (10 %) y 40 de experiencia. |
 | Goblin chamán | `dungeonmanager:goblin_shaman` | 220 | 3 (escala vanilla) | 0,27 | 2 | Mago de tierra con capucha, braga y un bastón con una gema menta que brilla. Se queda a unos 12 bloques y lanza **hechizos con un círculo mágico en el suelo**: una **erupción** y unas **raíces** que inmovilizan. Si lo arrinconas, te aparta con un bastonazo. Suelta 0–2 huesos (más con botín), un fragmento de amatista (25 %) y 10 de experiencia. |
@@ -603,12 +622,12 @@ src/main/java/gabriel/dgm/
 │   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns, minas y campamentos)
 │   ├── DungeonSelection.java  Selección temporal pos1/pos2 de un jugador
 │   ├── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
-│   ├── CampDefinition.java    Datos y estado de un campamento (área, espera, activo, hora de reinicio)
+│   ├── CampDefinition.java    Datos y estado de un campamento o zona de boss (tipo, área, espera, activo, hora de reinicio)
 │   ├── MineDefinition.java    Datos de una mina (área, intervalo, relleno, bloques extra, menas)
 │   ├── MineOre.java           Una mena capturada: posición, estado del bloque y cuándo vuelve
 │   └── SpawnStats.java        Stats personalizadas opcionales de un spawn y sus rangos
 ├── mines/MineManager.java           Minas: captura de menas, agotado al picarlas y regeneración
-├── camps/CampManager.java           Campamentos: limpieza, espera y reinicio conjunto de sus spawns
+├── camps/CampManager.java           Campamentos: limpieza, espera, reinicio conjunto, contención y barras de boss
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod (mana shard)
