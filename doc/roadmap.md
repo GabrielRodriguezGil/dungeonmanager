@@ -24,9 +24,9 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ✅ |
 | 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ✅ |
 | 15 | Goblin Berserker (miniboss del piso 1) | ✅ |
-| 16 | Campamentos cerrados (los mobs no salen del área) y reinicio de combate | ⏳ |
-| 17 | Zonas de boss (tipo de campamento, barra de vida sin número) | ⏳ |
-| 18 | Reloj holográfico (tiempo para que reaparezca un campamento o boss) | ⏳ |
+| 16 | Campamentos cerrados (los mobs no salen del área) y reinicio de combate | ✅ |
+| 17 | Zonas de boss (tipo de campamento, barra de vida sin número) | ✅ |
+| 18 | Reloj holográfico (tiempo para que reaparezca un campamento o boss) | ✅ |
 | 19+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -684,7 +684,7 @@ Una zona de boss es un **campamento con otro tipo**, no un sistema nuevo: área,
 
 ---
 
-## Fase 18: Reloj holográfico ⏳
+## Fase 18: Reloj holográfico ✅ (1.12.0)
 
 Para que el jugador que llega después sepa cuánto falta para que reaparezca un campamento o un boss.
 
@@ -696,9 +696,26 @@ Para que el jugador que llega después sepa cuánto falta para que reaparezca un
   - ⏸ Pausado
 - El servidor manda el estado y la hora de reaparición; el cliente hace la cuenta atrás.
 
-**Por decidir al planificar:** modelo y textura del proyector, si muestra el nombre del campamento y la distancia a la que se ve.
+**Decidido al planificar:**
+- **Modelo:** pedestal bajo (`dungeonmanager:hologram_clock`): base de piedra oscura de 12×3×12 px, un anillo emisor y una lente cian de maná. Luz 7, y de vez en cuando una chispa cian. Texturas de `doc/tools/generate_hologram_clock_textures.ps1`, que se pueden retocar en Blockbench.
+- **Solo el estado**, sin el nombre del campamento. Colores: rojo (activo), verde (cuenta atrás), amarillo (esperando a que no haya nadie) y gris (pausado o fuera de un campamento: "✖ Fuera de un campamento").
+- **Se ve a 16 bloques**, mira a la cámara como un nametag, tiene brillo completo y no se ve a través de las paredes.
+- **Sin paquetes nuevos:** usa la sincronización vanilla de block entities.
+  - El servidor recalcula el estado cada segundo (`findCampAt` + `computeStatus`) y solo lo envía cuando cambia el estado o `resetAt`.
+  - Manda los **milisegundos que faltan**, no la hora absoluta, para no depender del reloj del cliente. El cliente cuenta hacia atrás desde que lo recibe.
+  - Nada se guarda en el disco.
+- No se rompe en supervivencia (tags `dragon_immune` / `wither_immune`, como el cofre).
 
-**Terminado cuando:** *(se concreta al planificar la fase)*
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] El reloj sale en la pestaña del creativo y se ve como un pedestal con la lente cian que brilla.
+- [x] Con la oleada fuera, muestra "⚔ Activo". Al matar el último mob, pasa a "✔ Reaparece en m:ss" y baja cada segundo.
+- [x] Al acabar la espera con alguien dentro, muestra "⏸ Esperando a que no haya nadie dentro". Al salir todos, el campamento reaparece y vuelve "⚔ Activo".
+- [x] Pausado muestra "⏸ Pausado". Fuera de un área, "✖ Fuera de un campamento".
+- [x] En una zona de boss funciona igual.
+- [x] El texto no se ve a más de 16 bloques ni a través de las paredes.
+- [x] En supervivencia no se rompe (ni con explosiones).
+- [x] En el servidor dedicado, un segundo jugador que llega después ve la misma cuenta atrás.
+- [x] Los símbolos ⚔ ✔ ⏸ ✖ se ven bien con las fuentes del modpack (si salen cuadrados, se cambian).
 
 ---
 

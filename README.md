@@ -1,6 +1,6 @@
 # Dungeon Manager
 
-Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos (con un **cofre de recompensa** que se abre al limpiarlos), y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
+Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos (con un **cofre de recompensa** que se abre al limpiarlos y un **reloj holográfico** que dice cuánto falta para que reaparezcan), y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
 
 Está pensado para un servidor dedicado multijugador (modpack objetivo: *Prominence II RPG: Hasturian Era 3.9.12*). El servidor es quien manda: guarda los datos, decide cuándo aparece cada mob y valida todo lo que llega desde el cliente.
 
@@ -188,6 +188,25 @@ El **Cofre de campamento** (`dungeonmanager:camp_chest`, en la pestaña *Dungeon
 - **No se puede romper en supervivencia** (como la roca madre), ni con explosiones, ni con el Wither. Las tolvas no sacan nada. En **creativo** se rompe, y se abre aunque esté bloqueado o no hayas participado (para montar y probar).
 - La *loot table* se elige en el campo **Loot** del campamento. El mod trae cinco, orientativas, para los pisos 1–5: `dungeonmanager:chests/goblin_camp_floor1` … `floor5` (oro, hierro, esmeraldas, flechas, comida y *mana shards*; desde el piso 3, diamantes y libros encantados; desde el 4, manzanas de oro). Se pueden cambiar con un datapack o usar cualquier otra que exista (por ejemplo `minecraft:chests/simple_dungeon`). Vacío = el cofre se abre vacío.
 
+### Reloj holográfico
+
+El **Reloj holográfico** (`dungeonmanager:hologram_clock`, en la pestaña *Dungeon Manager* del creativo) es un proyector pequeño (un pedestal de piedra oscura con una lente cian de maná que brilla y suelta alguna chispa) para que quien llega más tarde sepa en qué estado está el campamento.
+
+- **Se asocia solo**, como el cofre: muestra el campamento o la zona de boss en cuya área está colocado. Puede haber varios.
+- Encima proyecta un **texto flotante** con el estado:
+
+| Texto | Cuándo |
+|---|---|
+| ⚔ Activo (rojo) | La oleada (o el boss) está fuera. |
+| ✔ Reaparece en 14:32 (verde) | Limpio: cuenta atrás en tiempo real hasta el final de la espera (`h:mm:ss` a partir de una hora). |
+| ⏸ Esperando a que no haya nadie dentro (amarillo) | La espera ha terminado, pero hay jugadores dentro del área (o la zona no está cargada del todo). |
+| ⏸ Pausado (gris) | El campamento está pausado desde la GUI. |
+| ✖ Fuera de un campamento (gris) | El reloj no está dentro de ningún campamento. |
+
+- El texto mira siempre al jugador, se lee a oscuras, **se ve hasta a 16 bloques** y **no atraviesa paredes**.
+- El servidor manda el estado y los segundos que faltan solo cuando cambian; la cuenta atrás la lleva el cliente, así que no gasta red.
+- **No se puede romper en supervivencia**, ni con explosiones ni con el Wither (como el cofre). En creativo, sí.
+
 ### Zonas de boss
 
 Una **zona de boss** es un campamento de otro **Tipo**: tiene todo lo de un campamento (área cerrada, reinicio de combate, espera, reaparición cuando no hay nadie dentro y cofre por jugador), pero pensada para un boss, como el Goblin Berserker al final del piso 1.
@@ -196,7 +215,7 @@ Una **zona de boss** es un campamento de otro **Tipo**: tiene todo lo de un camp
 1. Crea el área como un campamento (Camp. → +), y antes de Añadir pulsa el botón Tipo hasta que diga "Zona de boss".
    El campo Loot pasa solo a dungeonmanager:chests/goblin_boss_floor1 (si no lo habías cambiado).
 2. Pon el spawn del boss dentro del área y escribe el ID de la zona en su campo Camp.
-3. Coloca un Cofre de campamento dentro de la zona.
+3. Coloca un Cofre de campamento dentro de la zona (y, si quieres, un Reloj holográfico).
 ```
 
 - **Barra de vida de boss:** cada mob de los spawns de la zona tiene una **barra roja** arriba de la pantalla, como la del Wither, con su **nombre** (el de la pestaña Stats si tiene uno) y **sin número**. Solo la ven los jugadores que están **dentro del área** (los espectadores no); al salir, desaparece. Lo normal es que en la zona solo esté el boss, así que sale una barra. Los refuerzos que invoca el Berserker no llevan barra.
@@ -633,7 +652,7 @@ src/main/java/gabriel/dgm/
 ├── items/ModItems.java             Objetos del mod (mana shard)
 ├── items/ModItemGroup.java         Pestaña del creativo con todo el mod
 ├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre, cofre de campamento
-│                                   (aspecto agotado en las minas) y ModBlocks (registro)
+│                                   (aspecto agotado en las minas), reloj holográfico y ModBlocks (registro)
 └── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, berserker, minero, gran minero y chamán), el acólito de la Luz,
                                     sus IA propias (KiteGoal compartido por los mobs a distancia), la flecha de goblin, el hacha del berserker, el proyectil de luz, el círculo y las raíces del chamán,
                                     los efectos Enraizado y Sangrado, ModMobs y ModEffects (registro)
@@ -644,6 +663,7 @@ src/client/java/gabriel/dgm/client/
 ├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
 ├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns, sus minas y sus campamentos en el mundo
+├── HologramClockRenderer.java      Texto flotante del reloj holográfico (estado y cuenta atrás local)
 └── mobs/                           Renderers GeckoLib de los mobs y de las raíces, y el del círculo mágico
 ```
 

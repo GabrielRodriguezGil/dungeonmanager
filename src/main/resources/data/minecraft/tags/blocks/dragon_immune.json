@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "dungeonmanager:camp_chest"
+    "dungeonmanager:camp_chest",
+    "dungeonmanager:hologram_clock"
   ]
 }

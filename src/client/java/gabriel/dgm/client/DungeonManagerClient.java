@@ -19,6 +19,7 @@ import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.mobs.ModMobs;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -48,6 +49,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
+		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
 		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
 			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);

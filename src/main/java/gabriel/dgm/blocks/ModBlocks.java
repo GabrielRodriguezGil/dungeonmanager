@@ -18,7 +18,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions and the camp chest. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest and the hologram clock. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -46,6 +46,19 @@ public final class ModBlocks {
 	public static final BlockEntityType<CampChestBlockEntity> CAMP_CHEST_ENTITY = Registry.register(
 		Registries.BLOCK_ENTITY_TYPE, new Identifier(DungeonManager.MOD_ID, "camp_chest"),
 		FabricBlockEntityTypeBuilder.create(CampChestBlockEntity::new, CAMP_CHEST).build());
+
+	/** Projector that shows the state of its camp and the countdown to the respawn. Unbreakable in survival. */
+	public static final Block HOLOGRAM_CLOCK = register("hologram_clock", new HologramClockBlock(AbstractBlock.Settings.create()
+		.mapColor(MapColor.CYAN)
+		.nonOpaque()
+		.strength(-1.0F, 3_600_000.0F)
+		.dropsNothing()
+		.luminance(state -> 7)
+		.sounds(BlockSoundGroup.STONE)
+		.pistonBehavior(PistonBehavior.BLOCK)));
+	public static final BlockEntityType<HologramClockBlockEntity> HOLOGRAM_CLOCK_ENTITY = Registry.register(
+		Registries.BLOCK_ENTITY_TYPE, new Identifier(DungeonManager.MOD_ID, "hologram_clock"),
+		FabricBlockEntityTypeBuilder.create(HologramClockBlockEntity::new, HOLOGRAM_CLOCK).build());
 
 	private ModBlocks() {
 	}

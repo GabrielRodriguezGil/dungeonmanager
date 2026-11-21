@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "dungeonmanager:block/hologram_clock"
+    }
+  }
+}
