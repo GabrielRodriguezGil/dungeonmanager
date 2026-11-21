@@ -1,5 +1,9 @@
 package gabriel.dgm.model;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -10,6 +14,7 @@ import net.minecraft.util.math.BlockPos;
 public class CampDefinition {
 	/** 30 minutes. */
 	public static final int DEFAULT_COOLDOWN_TICKS = 36_000;
+	public static final String DEFAULT_LOOT_TABLE = "dungeonmanager:chests/goblin_camp_floor1";
 
 	/** Summary shown by the client (computed by the server, never saved). */
 	public enum Status {
@@ -40,6 +45,14 @@ public class CampDefinition {
 	private boolean active;
 	/** Real-world time (epoch milliseconds) when the camp may reset; 0 = ready. */
 	private long resetAt;
+	/** Loot table of the camp chests; empty = the chests open empty. */
+	private String lootTable = DEFAULT_LOOT_TABLE;
+	/** Goes up every time the wave comes out (and with the Reset button): the chests refill once per cycle. */
+	private int cycle;
+	/** Cycle that was cleared last; the chests are unlocked while it equals {@link #cycle} and no wave is out. */
+	private int clearedCycle;
+	/** UUIDs of the players that were in (or next to) the area while the current wave was out. */
+	private List<String> participants = new ArrayList<>();
 
 	/** Client side: summary received from the server. Not saved. */
 	private transient Status summaryStatus;
@@ -143,6 +156,64 @@ public class CampDefinition {
 
 	public void setResetAt(long resetAt) {
 		this.resetAt = resetAt;
+	}
+
+	public String getLootTable() {
+		return lootTable == null ? "" : lootTable;
+	}
+
+	public void setLootTable(String lootTable) {
+		this.lootTable = lootTable == null ? "" : lootTable;
+	}
+
+	public int getCycle() {
+		return cycle;
+	}
+
+	public int getClearedCycle() {
+		return clearedCycle;
+	}
+
+	public void setClearedCycle(int clearedCycle) {
+		this.clearedCycle = clearedCycle;
+	}
+
+	/** A new wave (or a manual reset): the chests lock and the participants start over. */
+	public void startNewCycle() {
+		cycle++;
+		getParticipants().clear();
+	}
+
+	/** True while the chests of the camp can be opened (the last wave was cleared). */
+	public boolean isChestUnlocked() {
+		return !active && clearedCycle == cycle;
+	}
+
+	public List<String> getParticipants() {
+		if (participants == null) {
+			participants = new ArrayList<>();
+		}
+		return participants;
+	}
+
+	/** Returns true when the player was not a participant yet. */
+	public boolean addParticipant(UUID player) {
+		String id = player.toString();
+		if (getParticipants().contains(id)) {
+			return false;
+		}
+		getParticipants().add(id);
+		return true;
+	}
+
+	public boolean isParticipant(UUID player) {
+		return getParticipants().contains(player.toString());
+	}
+
+	/** True when the position is inside the area grown by {@code margin} blocks on every side. */
+	public boolean containsWithMargin(BlockPos pos, int margin) {
+		return pos.getX() >= minX - margin && pos.getX() <= maxX + margin && pos.getY() >= minY - margin
+			&& pos.getY() <= maxY + margin && pos.getZ() >= minZ - margin && pos.getZ() <= maxZ + margin;
 	}
 
 	/** Server side: the status the GUI shows. */

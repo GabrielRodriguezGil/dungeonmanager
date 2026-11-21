@@ -134,6 +134,8 @@ public class DungeonManagementScreen extends Screen {
 	private TextFieldWidget campIdField;
 	private final TextFieldWidget[] campCornerFields = new TextFieldWidget[6];
 	private TextFieldWidget campCooldownField;
+	/** Loot table of the camp chests (empty = they open empty). */
+	private TextFieldWidget campLootField;
 	private FlatButton saveCampButton;
 	private FlatButton resetCampButton;
 	private FlatButton toggleCampButton;
@@ -670,6 +672,8 @@ public class DungeonManagementScreen extends Screen {
 		}
 		row += ROW_STEP;
 		campCooldownField = campField(fieldX, row, 56, 8);
+		row += ROW_STEP;
+		campLootField = campField(fieldX, row, fieldWidth, 256);
 		row += ROW_STEP + 2;
 
 		int buttonWidth = (formWidth - 8) / 3;
@@ -874,7 +878,7 @@ public class DungeonManagementScreen extends Screen {
 			boolean updating = findSelectedCamp().isPresent();
 			String campId = campIdField.getText().trim();
 			DungeonClientNetworking.sendCampAction(updating ? "update_camp" : "add_camp", selectedDungeonName, campId,
-				updating ? selectedCampId : "", corners[0], corners[1], cooldown);
+				updating ? selectedCampId : "", corners[0], corners[1], cooldown, campLootField.getText().trim());
 			pendingCampSelection = campId;
 			resetConfirmations();
 		} catch (NumberFormatException exception) {
@@ -888,7 +892,7 @@ public class DungeonManagementScreen extends Screen {
 			return;
 		}
 		DungeonClientNetworking.sendCampAction(action, selectedDungeonName, selectedCampId, "", BlockPos.ORIGIN,
-			BlockPos.ORIGIN, 0);
+			BlockPos.ORIGIN, 0, "");
 	}
 
 	private void populateCampFields(CampDefinition camp) {
@@ -898,6 +902,7 @@ public class DungeonManagementScreen extends Screen {
 			campCornerFields[i].setText(Integer.toString(values[i]));
 		}
 		campCooldownField.setText(format(camp.getCooldownTicks() / 20.0D));
+		campLootField.setText(camp.getLootTable());
 	}
 
 	private void clearCampFields() {
@@ -906,6 +911,7 @@ public class DungeonManagementScreen extends Screen {
 			field.setText("");
 		}
 		campCooldownField.setText(format(CampDefinition.DEFAULT_COOLDOWN_TICKS / 20.0D));
+		campLootField.setText(CampDefinition.DEFAULT_LOOT_TABLE);
 	}
 
 	/** True when a camp field holds a value the server would reject for sure. */
@@ -913,6 +919,9 @@ public class DungeonManagementScreen extends Screen {
 		String text = field.getText().trim();
 		if (text.isEmpty()) {
 			return false;
+		}
+		if (field == campLootField) {
+			return Identifier.tryParse(text) == null;
 		}
 		try {
 			if (field == campCooldownField) {
@@ -1680,6 +1689,7 @@ public class DungeonManagementScreen extends Screen {
 		label(context, "camp.corner1", formX, row + ROW_STEP);
 		label(context, "camp.corner2", formX, row + 2 * ROW_STEP);
 		label(context, "camp.cooldown", formX, row + 3 * ROW_STEP);
+		label(context, "camp.loot", formX, row + 4 * ROW_STEP);
 		Text cooldownHint = Text.literal("s");
 		try {
 			long seconds = Math.round(parseSeconds(campCooldownField.getText()));

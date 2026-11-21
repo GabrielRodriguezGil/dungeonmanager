@@ -80,6 +80,7 @@ public final class DungeonClientNetworking {
 					CampDefinition.Status status = CampDefinition.Status.byOrdinal(buf.readVarInt());
 					int alive = buf.readVarInt();
 					camp.setSummary(status, alive, buf.readVarLong(), receivedAt);
+					camp.setLootTable(buf.readString(256));
 					dungeon.addCamp(camp);
 				}
 				dungeons.add(dungeon);
@@ -131,7 +132,7 @@ public final class DungeonClientNetworking {
 	}
 
 	public static void sendCampAction(String action, String dungeonName, String campId, String previousCampId,
-			BlockPos first, BlockPos second, int cooldown) {
+			BlockPos first, BlockPos second, int cooldown, String lootTable) {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeString(action, 32);
 		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
@@ -140,6 +141,7 @@ public final class DungeonClientNetworking {
 		DungeonNetworking.writePos(buf, first == null ? BlockPos.ORIGIN : first);
 		DungeonNetworking.writePos(buf, second == null ? BlockPos.ORIGIN : second);
 		buf.writeVarInt(cooldown);
+		buf.writeString(lootTable == null ? "" : lootTable, 256);
 		ClientPlayNetworking.send(DungeonNetworking.CAMP_ACTION, buf);
 	}
 

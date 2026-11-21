@@ -1,0 +1,224 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "dungeonmanager:block/camp_chest_side",
+    "front": "dungeonmanager:block/camp_chest_front",
+    "side": "dungeonmanager:block/camp_chest_side",
+    "top": "dungeonmanager:block/camp_chest_top",
+    "iron": "dungeonmanager:block/camp_chest_iron",
+    "chain": "dungeonmanager:block/camp_chest_chain",
+    "lock": "dungeonmanager:block/camp_chest_lock"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        10,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#top",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        10,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#top"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        7,
+        0
+      ],
+      "to": [
+        9,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        0,
+        0.5
+      ],
+      "to": [
+        5.5,
+        14.5,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chain"
+        },
+        "south": {
+          "texture": "#chain"
+        },
+        "east": {
+          "texture": "#chain"
+        },
+        "west": {
+          "texture": "#chain"
+        },
+        "up": {
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        0,
+        0.5
+      ],
+      "to": [
+        12.5,
+        14.5,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chain"
+        },
+        "south": {
+          "texture": "#chain"
+        },
+        "east": {
+          "texture": "#chain"
+        },
+        "west": {
+          "texture": "#chain"
+        },
+        "up": {
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        0.25,
+        4,
+        0.25
+      ],
+      "to": [
+        15.75,
+        5.5,
+        15.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chain"
+        },
+        "south": {
+          "texture": "#chain"
+        },
+        "east": {
+          "texture": "#chain"
+        },
+        "west": {
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        4.5,
+        -0.5
+      ],
+      "to": [
+        9.5,
+        8.5,
+        0.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lock"
+        },
+        "south": {
+          "texture": "#lock"
+        },
+        "east": {
+          "texture": "#lock"
+        },
+        "west": {
+          "texture": "#lock"
+        },
+        "up": {
+          "texture": "#lock"
+        },
+        "down": {
+          "texture": "#lock"
+        }
+      }
+    }
+  ]
+}

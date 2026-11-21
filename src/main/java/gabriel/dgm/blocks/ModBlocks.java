@@ -2,11 +2,13 @@ package gabriel.dgm.blocks;
 
 import gabriel.dgm.DungeonManager;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.AmethystClusterBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -16,7 +18,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines) and their depleted versions. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions and the camp chest. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -32,6 +34,18 @@ public final class ModBlocks {
 		new ManaCrystalBlock(13, 3, DEPLETED_MANA_CRYSTAL_MEDIUM, crystalSettings(6)));
 	public static final Block MANA_CRYSTAL_LARGE = register("mana_crystal_large",
 		new LargeManaCrystalBlock(DEPLETED_MANA_CRYSTAL_LARGE, crystalSettings(9)));
+
+	/** Reward chest of a camp: unbreakable in survival, locked until the camp is cleared, loot per player. */
+	public static final Block CAMP_CHEST = register("camp_chest", new CampChestBlock(AbstractBlock.Settings.create()
+		.mapColor(MapColor.OAK_TAN)
+		.nonOpaque()
+		.strength(-1.0F, 3_600_000.0F)
+		.dropsNothing()
+		.sounds(BlockSoundGroup.WOOD)
+		.pistonBehavior(PistonBehavior.BLOCK)));
+	public static final BlockEntityType<CampChestBlockEntity> CAMP_CHEST_ENTITY = Registry.register(
+		Registries.BLOCK_ENTITY_TYPE, new Identifier(DungeonManager.MOD_ID, "camp_chest"),
+		FabricBlockEntityTypeBuilder.create(CampChestBlockEntity::new, CAMP_CHEST).build());
 
 	private ModBlocks() {
 	}

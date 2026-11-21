@@ -72,9 +72,10 @@ public final class DungeonNetworking {
 			BlockPos first = readPos(buf);
 			BlockPos second = readPos(buf);
 			int cooldown = buf.readVarInt();
+			String lootTable = buf.readString(256);
 
 			server.execute(() -> DungeonManager.getInstance().handleCampAction(
-				player, action, dungeonName, campId, previousCampId, first, second, cooldown));
+				player, action, dungeonName, campId, previousCampId, first, second, cooldown, lootTable));
 		});
 	}
 
@@ -174,6 +175,7 @@ public final class DungeonNetworking {
 				buf.writeVarInt(camp.computeStatus(now).ordinal());
 				buf.writeVarInt(CampManager.countAlive(dungeon.getCampSpawns(camp.getId())));
 				buf.writeVarLong(Math.max(0L, camp.getResetAt() - now));
+				buf.writeString(camp.getLootTable(), 256);
 			}
 		}
 

@@ -20,6 +20,8 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class CampManager {
 	public static final int MAX_CAMPS_PER_DUNGEON = 32;
+	/** Players this close to the area (in blocks) while the wave is out take part in the clear (chest loot). */
+	public static final int PARTICIPANT_MARGIN = 8;
 
 	/** Creates the wave of one spawn (shared with standalone spawns). */
 	public interface WaveSpawner {
@@ -30,10 +32,24 @@ public final class CampManager {
 	}
 
 	/** Advances every camp of the dungeon. Returns true when something that is saved changed. */
-	public boolean tick(ServerWorld world, DungeonDefinition dungeon, long now, WaveSpawner spawner) {
+	public boolean tick(ServerWorld world, DungeonDefinition dungeon, long now, long tick, WaveSpawner spawner) {
 		boolean changed = false;
 		for (CampDefinition camp : dungeon.getCamps()) {
 			changed |= tickCamp(world, dungeon, camp, now, spawner);
+			if (camp.isActive() && tick % 20L == 0L) {
+				changed |= recordParticipants(world, camp);
+			}
+		}
+		return changed;
+	}
+
+	/** Players in (or next to) the area while the wave is out may loot the camp chests once it is cleared. */
+	private static boolean recordParticipants(ServerWorld world, CampDefinition camp) {
+		boolean changed = false;
+		for (ServerPlayerEntity player : world.getPlayers()) {
+			if (!player.isSpectator() && camp.containsWithMargin(player.getBlockPos(), PARTICIPANT_MARGIN)) {
+				changed |= camp.addParticipant(player.getUuid());
+			}
 		}
 		return changed;
 	}
@@ -53,6 +69,8 @@ public final class CampManager {
 			// Last mob of the camp dead: the cooldown starts now (real time).
 			camp.setActive(false);
 			camp.setResetAt(now + camp.getCooldownMillis());
+			// The chests unlock for this cycle.
+			camp.setClearedCycle(camp.getCycle());
 			return true;
 		}
 		if (!camp.isEnabled() || camp.getResetAt() > now) {
@@ -73,6 +91,7 @@ public final class CampManager {
 		if (ready.isEmpty() || hasPlayerInside(world, camp)) {
 			return false;
 		}
+		camp.startNewCycle();
 		for (SpawnDefinition spawn : ready) {
 			spawner.spawnWave(world, spawn);
 		}
@@ -118,6 +137,8 @@ public final class CampManager {
 		}
 		camp.setActive(false);
 		camp.setResetAt(0L);
+		// The chests lock until the next wave is cleared.
+		camp.startNewCycle();
 		return removed;
 	}
 }

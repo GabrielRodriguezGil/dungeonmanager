@@ -22,7 +22,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 11 | Primera prueba en el servidor dedicado | ✅ |
 | 12 | Goblin guerrero definitivo y Great Goblin como tanque | ✅ |
 | 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ✅ |
-| 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ⏳ |
+| 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ✅ |
 | 15+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -535,7 +535,7 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 
 ---
 
-## Fase 14: Cofre de campamento ⏳
+## Fase 14: Cofre de campamento ✅
 
 - **Bloque propio del mod** asociado a un campamento.
 - **Bloqueado** mientras el campamento esté activo: no se puede abrir ni romper (en supervivencia).
@@ -543,9 +543,20 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 - **Loot por jugador:** cada jugador que lo abre ve su propio loot, para que en pareja no haya peleas por el botín. Lootr está en el modpack, pero se hace en nuestro propio cofre, sin depender de él.
 - Al **reiniciar** el campamento, el cofre se vuelve a bloquear y a llenar.
 
-**Por decidir al planificar:** modelo y textura del cofre (bloqueado y desbloqueado), qué *loot tables* hay de inicio y qué ve un jugador que llega después de que otro lo haya limpiado.
+**Decidido al planificar:**
+- **Modelo:** bloque JSON con forma de cofre (sin animación de tapa) y texturas pixel art propias (`textures/block/camp_chest_*.png`, se pueden sustituir). Bloqueado: con cadenas y candado; desbloqueado: sin ellas.
+- **Asociación:** el cofre pertenece al campamento en cuya área está. Puede haber varios.
+- **Loot tables de inicio:** una por piso, `dungeonmanager:chests/goblin_camp_floor1` … `floor5` (orientativas, para afinar por datapack). Campo **Loot** en el formulario del campamento; el servidor comprueba que exista.
+- **Jugador que llega tarde:** solo lootean los **participantes**, los que estuvieron en el área o a menos de 8 bloques mientras la oleada estaba fuera. Los demás reciben un aviso.
+- **Nunca se rompe en supervivencia** (ni explosiones ni Wither). En creativo se rompe y se abre siempre.
+- El loot de cada jugador se guarda en el cofre (NBT), por ciclo del campamento; al salir la oleada o con Reiniciar se renueva.
 
-**Terminado cuando:** *(se concreta al planificar la fase)*
+**Terminado cuando:**
+- [ ] Un mundo con un JSON de la 1.6.0 carga y sus campamentos usan la loot table del piso 1.
+- [ ] Con el campamento activo, el cofre sale con cadenas y en supervivencia no se abre ni se rompe.
+- [ ] Al limpiarlo, el cofre se desbloquea y cada jugador de la pareja abre su propio loot.
+- [ ] Un jugador que no estuvo en el combate recibe el aviso de no participante.
+- [ ] Al reiniciarse el campamento, el cofre se bloquea y el loot se renueva.
 
 ---
 

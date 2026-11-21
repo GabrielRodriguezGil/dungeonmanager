@@ -1,6 +1,6 @@
 # Dungeon Manager
 
-Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos, y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
+Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos (con un **cofre de recompensa** que se abre al limpiarlos), y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
 
 Está pensado para un servidor dedicado multijugador (modpack objetivo: *Prominence II RPG: Hasturian Era 3.9.12*). El servidor es quien manda: guarda los datos, decide cuándo aparece cada mob y valida todo lo que llega desde el cliente.
 
@@ -163,6 +163,19 @@ Reglas:
 - **Eliminar** un campamento: sus spawns pasan a ser **sueltos** (con su propio intervalo) y sus mobs vivos siguen en el mundo.
 - El servidor comprueba que el campamento del spawn existe y que el spawn está **dentro** de su área. Al mover las esquinas de un campamento, se rechaza el cambio si alguno de sus spawns quedaría fuera. Al renombrarlo, sus spawns se actualizan solos.
 
+### Cofre de campamento
+
+El **Cofre de campamento** (`dungeonmanager:camp_chest`, en la pestaña *Dungeon Manager* del creativo) es la recompensa por limpiar un campamento.
+
+- **Se asocia solo:** pertenece al campamento en cuya área está colocado. No hay que configurar nada más. Puede haber varios en un campamento (cada uno da su propio loot). Fuera de un campamento no se abre.
+- **Bloqueado** (con cadenas y candado) mientras la oleada está fuera, y también después de **Reiniciar** o de crear el campamento, hasta que se limpia. Al intentar abrirlo, la barra de acción dice cuántos enemigos quedan.
+- Se **desbloquea al limpiar** el campamento (pierde las cadenas) y sigue abierto durante la espera, hasta que el campamento vuelve a salir.
+- **Loot por jugador:** cada jugador ve su propio cofre de 27 casillas, que se llena con la *loot table* del campamento la primera vez que lo abre en ese ciclo. Lo que no se lleve se queda ahí hasta el reinicio. En pareja, cada uno tiene su botín.
+- **Solo lootean los que participaron:** los jugadores que estuvieron dentro del área del campamento **o a menos de 8 bloques** en algún momento mientras la oleada estaba fuera. Los demás ven "No participaste en la limpieza de este campamento".
+- **Al reiniciarse** el campamento (al salir la oleada otra vez o con el botón Reiniciar), el cofre se vuelve a bloquear y el loot de todos se renueva.
+- **No se puede romper en supervivencia** (como la roca madre), ni con explosiones, ni con el Wither. Las tolvas no sacan nada. En **creativo** se rompe, y se abre aunque esté bloqueado o no hayas participado (para montar y probar).
+- La *loot table* se elige en el campo **Loot** del campamento. El mod trae cinco, orientativas, para los pisos 1–5: `dungeonmanager:chests/goblin_camp_floor1` … `floor5` (oro, hierro, esmeraldas, flechas, comida y *mana shards*; desde el piso 3, diamantes y libros encantados; desde el 4, manzanas de oro). Se pueden cambiar con un datapack o usar cualquier otra que exista (por ejemplo `minecraft:chests/simple_dungeon`). Vacío = el cofre se abre vacío.
+
 ---
 
 ## Minas regenerables
@@ -301,7 +314,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 
 **Vista de campamentos** (selector en *Camp.*)
 - **Lista**: punto rojo si está activo, verde si está limpio o listo y ○ gris si está pausado. A la derecha, el número de spawns del campamento.
-- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás) y Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min").
+- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás), Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min") y **Loot**: la *loot table* de sus cofres (por defecto `dungeonmanager:chests/goblin_camp_floor1`; vacío = cofres vacíos). El servidor comprueba que exista.
 - Debajo se ven los spawns del campamento y su estado: "activo · 12 vivos", "limpio · reinicio en 23 min", "listo: sale cuando no haya nadie dentro" o "pausado". El estado se actualiza con cada acción y con **↻**; la cuenta atrás avanza sola.
 - Mientras escribes las esquinas, el área se ve en el mundo en amarillo, aunque el resaltado esté apagado.
 - Botones: **Añadir / Guardar**, **Reiniciar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Campamentos](#campamentos).
@@ -385,12 +398,16 @@ Y sus campamentos en `camps` (los spawns indican el suyo en `camp`):
     "cooldownTicks": 36000,
     "enabled": true,
     "active": false,
-    "resetAt": 1763650000000
+    "resetAt": 1763650000000,
+    "lootTable": "dungeonmanager:chests/goblin_camp_floor1",
+    "cycle": 4,
+    "clearedCycle": 4,
+    "participants": ["0f8c…-uuid-de-un-jugador"]
   }
 ]
 ```
 
-`active` indica que la oleada del campamento está fuera y `resetAt` es la hora real (en milisegundos) a la que puede reiniciarse; `0` = listo.
+`active` indica que la oleada del campamento está fuera y `resetAt` es la hora real (en milisegundos) a la que puede reiniciarse; `0` = listo. `cycle` sube cada vez que sale la oleada (o con Reiniciar) y `clearedCycle` es el último ciclo limpiado: los cofres están abiertos cuando son iguales y no hay oleada fuera. `participants` son los jugadores que pueden lootear los cofres de este ciclo. El loot de cada jugador se guarda en el propio cofre (en el mundo), no en este archivo. Un JSON sin estos campos usa la loot table del piso 1 y deja los cofres abiertos si el campamento ya estaba limpio (pero sin participantes: nadie lo lootea hasta la siguiente limpieza, salvo en creativo).
 
 `depletedUntil` es la hora real (en milisegundos) a la que vuelve una mena agotada; `0` significa que la mena está puesta.
 
@@ -430,6 +447,7 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Campamentos por dungeon | Hasta 32 |
 | Área de un campamento | Las dos esquinas dentro de la dungeon; sus spawns, dentro del área |
 | Espera de un campamento | 1 s – 24 horas (por defecto, 30 min) |
+| Loot de un campamento | Vacío o el ID de una *loot table* que exista en el servidor |
 
 ---
 
@@ -562,7 +580,7 @@ src/main/java/gabriel/dgm/
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod (mana shard)
 ├── items/ModItemGroup.java         Pestaña del creativo con todo el mod
-├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre
+├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre, cofre de campamento
 │                                   (aspecto agotado en las minas) y ModBlocks (registro)
 └── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán), el acólito de la Luz,
                                     sus IA propias (KiteGoal compartido por los mobs a distancia), la flecha de goblin, el proyectil de luz, el círculo y las raíces del chamán,

@@ -45,6 +45,7 @@ import net.minecraft.command.CommandRegistryAccess;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.loot.LootDataType;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
@@ -532,7 +533,7 @@ public class DungeonManager implements ModInitializer {
 
 	/** Camp actions from the GUI (separate packet: a camp needs two corners). */
 	public void handleCampAction(net.minecraft.server.network.ServerPlayerEntity player, String action, String dungeonName,
-			String campId, String previousCampId, BlockPos first, BlockPos second, int cooldown) {
+			String campId, String previousCampId, BlockPos first, BlockPos second, int cooldown, String lootTable) {
 		if (!player.getCommandSource().hasPermissionLevel(2)) {
 			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
 			return;
@@ -548,7 +549,7 @@ public class DungeonManager implements ModInitializer {
 			} else {
 				response = switch (action) {
 					case "add_camp", "update_camp" -> updateGuiCamp(dungeon.get(), action, campId, previousCampId,
-						first, second, cooldown);
+						first, second, cooldown, lootTable);
 					case "toggle_camp" -> withCamp(dungeon.get(), campId, camp -> {
 						camp.setEnabled(!camp.isEnabled());
 						return GuiResult.ok("Camp '" + camp.getId() + "' is now " + (camp.isEnabled() ? "enabled." : "paused."));
@@ -585,7 +586,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private GuiResult updateGuiCamp(DungeonDefinition dungeon, String action, String campId, String previousCampId,
-			BlockPos first, BlockPos second, int cooldown) {
+			BlockPos first, BlockPos second, int cooldown, String lootTableText) {
 		if (!SAFE_NAME.matcher(campId).matches()) {
 			return GuiResult.error("Camp ID must use 1-32 letters, numbers, underscores, or hyphens.");
 		}
@@ -594,6 +595,15 @@ public class DungeonManager implements ModInitializer {
 		}
 		if (cooldown < 20 || cooldown > 1_728_000) {
 			return GuiResult.error("Camp respawn time must be between 1 second and 24 hours.");
+		}
+		String lootTable = lootTableText == null ? "" : lootTableText.trim();
+		if (!lootTable.isEmpty()) {
+			Identifier lootId = Identifier.tryParse(lootTable);
+			if (lootId == null || server == null
+					|| !server.getLootManager().getIds(LootDataType.LOOT_TABLES).contains(lootId)) {
+				return GuiResult.error("Loot table '" + lootTable + "' does not exist.");
+			}
+			lootTable = lootId.toString();
 		}
 		boolean adding = action.equals("add_camp");
 		Optional<CampDefinition> existing = adding ? Optional.empty() : dungeon.getCamp(previousCampId);
@@ -627,6 +637,11 @@ public class DungeonManager implements ModInitializer {
 		camp.setBounds(first, second);
 		camp.setId(campId);
 		camp.setCooldownTicks(cooldown);
+		camp.setLootTable(lootTable);
+		if (adding) {
+			// Locked until its first wave is cleared.
+			camp.setClearedCycle(-1);
+		}
 		for (SpawnDefinition spawn : members) {
 			spawn.setCamp(campId);
 		}
@@ -635,6 +650,26 @@ public class DungeonManager implements ModInitializer {
 		}
 		return GuiResult.ok(adding ? "Camp '" + campId + "' added. Assign spawns to it from the spawn form."
 			: "Camp '" + campId + "' updated.");
+	}
+
+	/** A dungeon and one of its camps. */
+	public record CampAt(DungeonDefinition dungeon, CampDefinition camp) {
+	}
+
+	/** The camp whose area holds that position in that world, if any (used by the camp chests). */
+	public Optional<CampAt> findCampAt(World world, BlockPos pos) {
+		String dimension = world.getRegistryKey().getValue().toString();
+		for (DungeonDefinition dungeon : dungeons.values()) {
+			if (!dimension.equals(dungeon.getDimension()) || !dungeon.contains(pos)) {
+				continue;
+			}
+			for (CampDefinition camp : dungeon.getCamps()) {
+				if (camp.contains(pos)) {
+					return Optional.of(new CampAt(dungeon, camp));
+				}
+			}
+		}
+		return Optional.empty();
 	}
 
 	public List<DungeonDefinition> getDungeons() {
@@ -759,7 +794,7 @@ public class DungeonManager implements ModInitializer {
 				// The timer starts when this wave is cleared (see above), not now.
 				spawnWave(world, spawn);
 			}
-			if (campManager.tick(world, dungeon, now, waveSpawner)) {
+			if (campManager.tick(world, dungeon, now, tick, waveSpawner)) {
 				storageDirty = true;
 			}
 		}
