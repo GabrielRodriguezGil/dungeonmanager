@@ -19,6 +19,7 @@ public class DungeonDefinition {
 	private int maxZ;
 	private final List<SpawnDefinition> spawns = new ArrayList<>();
 	private List<MineDefinition> mines = new ArrayList<>();
+	private List<CampDefinition> camps = new ArrayList<>();
 
 	public DungeonDefinition() {
 	}
@@ -138,6 +139,43 @@ public class DungeonDefinition {
 		return getMines().stream()
 				.filter(mine -> mine.getId().equalsIgnoreCase(mineId))
 				.findFirst();
+	}
+
+	public List<CampDefinition> getCamps() {
+		if (camps == null) {
+			// Files saved before camps existed.
+			camps = new ArrayList<>();
+		}
+		return camps;
+	}
+
+	public void addCamp(CampDefinition camp) {
+		Objects.requireNonNull(camp, "camp");
+		getCamps().add(camp);
+	}
+
+	public void removeCamp(String campId) {
+		getCamps().removeIf(camp -> camp.getId().equalsIgnoreCase(campId));
+	}
+
+	public Optional<CampDefinition> getCamp(String campId) {
+		if (campId == null || campId.isEmpty()) {
+			return Optional.empty();
+		}
+		return getCamps().stream()
+				.filter(camp -> camp.getId().equalsIgnoreCase(campId))
+				.findFirst();
+	}
+
+	/** The spawns assigned to that camp. */
+	public List<SpawnDefinition> getCampSpawns(String campId) {
+		List<SpawnDefinition> result = new ArrayList<>();
+		for (SpawnDefinition spawn : spawns) {
+			if (spawn.getCamp().equalsIgnoreCase(campId)) {
+				result.add(spawn);
+			}
+		}
+		return result;
 	}
 
 	public boolean contains(BlockPos pos) {

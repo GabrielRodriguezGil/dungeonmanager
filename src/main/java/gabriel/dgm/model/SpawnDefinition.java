@@ -31,6 +31,21 @@ public class SpawnDefinition {
 	private String trackingTag = "dungeonmanager.spawn." + UUID.randomUUID();
 	/** Optional stat overrides (only for dungeonmanager mobs); null in saves from before phase 3. */
 	private SpawnStats stats;
+	/** ID of the camp this spawn belongs to; empty = standalone spawn. Missing in saves from before phase 13. */
+	private String camp = "";
+
+	/** Never null: empty when the spawn is standalone. */
+	public String getCamp() {
+		return camp == null ? "" : camp;
+	}
+
+	public void setCamp(String camp) {
+		this.camp = camp == null ? "" : camp.trim();
+	}
+
+	public boolean hasCamp() {
+		return !getCamp().isEmpty();
+	}
 
 	/** Never null: an empty object when the spawn uses the mob's base stats. */
 	public SpawnStats getStats() {

@@ -12,9 +12,11 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import gabriel.dgm.blocks.ModBlocks;
+import gabriel.dgm.camps.CampManager;
 import gabriel.dgm.items.ModItemGroup;
 import gabriel.dgm.items.ModItems;
 import gabriel.dgm.mines.MineManager;
+import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.mobs.ModEffects;
@@ -68,6 +70,18 @@ public class DungeonManager implements ModInitializer {
 	private Path savePath;
 	private boolean storageDirty;
 	private final MineManager mineManager = new MineManager();
+	private final CampManager campManager = new CampManager();
+	private final CampManager.WaveSpawner waveSpawner = new CampManager.WaveSpawner() {
+		@Override
+		public boolean canSpawn(DungeonDefinition dungeon, SpawnDefinition spawn) {
+			return resolveSpawnType(dungeon, spawn) != null;
+		}
+
+		@Override
+		public void spawnWave(ServerWorld world, SpawnDefinition spawn) {
+			DungeonManager.this.spawnWave(world, spawn);
+		}
+	};
 
 	public DungeonManager() {
 		INSTANCE = this;
@@ -170,7 +184,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	public void handleGuiAction(net.minecraft.server.network.ServerPlayerEntity player, String action,
-			String dungeonName, String value1, String value2, String value3, double x, double y, double z,
+			String dungeonName, String value1, String value2, String value3, String camp, double x, double y, double z,
 			int interval, int batchSize, SpawnStats stats) {
 		if (!player.getCommandSource().hasPermissionLevel(2)) {
 			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
@@ -237,7 +251,7 @@ public class DungeonManager implements ModInitializer {
 					break;
 				case "add_spawn":
 				case "update_spawn":
-					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize, stats);
+					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, camp, x, y, z, interval, batchSize, stats);
 					break;
 				case "toggle_spawn":
 					response = toggleGuiSpawn(dungeonName, value1);
@@ -257,7 +271,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private GuiResult updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
-			double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
+			String campId, double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
 		if (!SAFE_NAME.matcher(spawnId).matches()) {
 			return GuiResult.error("Spawn ID must use 1-32 letters, numbers, underscores, or hyphens.");
 		}
@@ -288,6 +302,17 @@ public class DungeonManager implements ModInitializer {
 		if (!dungeon.contains(spawnPos)) {
 			return GuiResult.error("Spawn position must be inside the dungeon bounds.");
 		}
+		String camp = campId == null ? "" : campId.trim();
+		if (!camp.isEmpty()) {
+			Optional<CampDefinition> targetCamp = dungeon.getCamp(camp);
+			if (targetCamp.isEmpty()) {
+				return GuiResult.error("Camp '" + camp + "' does not exist in this dungeon.");
+			}
+			if (!targetCamp.get().contains(spawnPos)) {
+				return GuiResult.error("Spawn position must be inside the area of camp '" + targetCamp.get().getId() + "'.");
+			}
+			camp = targetCamp.get().getId();
+		}
 
 		Optional<SpawnDefinition> existing = action.equals("update_spawn")
 			? dungeon.getSpawn(previousSpawnId)
@@ -314,6 +339,7 @@ public class DungeonManager implements ModInitializer {
 		spawn.setIntervalTicks(interval);
 		spawn.setBatchSize(batchSize);
 		spawn.setStats(stats);
+		spawn.setCamp(camp);
 		if (existing.isEmpty()) {
 			dungeon.addSpawn(spawn);
 		}
@@ -504,6 +530,113 @@ public class DungeonManager implements ModInitializer {
 			+ mine.getOreCount() + " ores" + (recapture ? " captured." : "."));
 	}
 
+	/** Camp actions from the GUI (separate packet: a camp needs two corners). */
+	public void handleCampAction(net.minecraft.server.network.ServerPlayerEntity player, String action, String dungeonName,
+			String campId, String previousCampId, BlockPos first, BlockPos second, int cooldown) {
+		if (!player.getCommandSource().hasPermissionLevel(2)) {
+			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
+			return;
+		}
+		GuiResult response;
+		try {
+			Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
+			ServerWorld world = dungeon.map(this::getWorld).orElse(null);
+			if (dungeon.isEmpty()) {
+				response = GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
+			} else if (world == null) {
+				response = GuiResult.error("The dungeon's dimension is not loaded.");
+			} else {
+				response = switch (action) {
+					case "add_camp", "update_camp" -> updateGuiCamp(dungeon.get(), action, campId, previousCampId,
+						first, second, cooldown);
+					case "toggle_camp" -> withCamp(dungeon.get(), campId, camp -> {
+						camp.setEnabled(!camp.isEnabled());
+						return GuiResult.ok("Camp '" + camp.getId() + "' is now " + (camp.isEnabled() ? "enabled." : "paused."));
+					});
+					case "reset_camp" -> withCamp(dungeon.get(), campId, camp -> {
+						int removed = campManager.reset(world, dungeon.get(), camp);
+						return GuiResult.ok("Camp '" + camp.getId() + "' reset: " + removed
+							+ " mobs removed. It comes out again when nobody is inside.");
+					});
+					case "remove_camp" -> withCamp(dungeon.get(), campId, camp -> {
+						for (SpawnDefinition spawn : dungeon.get().getCampSpawns(camp.getId())) {
+							spawn.setCamp("");
+						}
+						dungeon.get().removeCamp(camp.getId());
+						return GuiResult.ok("Camp '" + camp.getId() + "' removed; its spawns are standalone now.");
+					});
+					default -> GuiResult.error("Unknown GUI action.");
+				};
+				if (response.success()) {
+					save();
+				}
+			}
+		} catch (RuntimeException exception) {
+			LOGGER.warn("Rejected invalid camp GUI request '{}'.", action, exception);
+			response = GuiResult.error("The request could not be processed. Check the entered values.");
+		}
+		DungeonNetworking.sendState(player, response.success(), response.message());
+	}
+
+	private static GuiResult withCamp(DungeonDefinition dungeon, String campId,
+			java.util.function.Function<CampDefinition, GuiResult> action) {
+		Optional<CampDefinition> camp = dungeon.getCamp(campId);
+		return camp.isEmpty() ? GuiResult.error("Camp '" + campId + "' does not exist.") : action.apply(camp.get());
+	}
+
+	private GuiResult updateGuiCamp(DungeonDefinition dungeon, String action, String campId, String previousCampId,
+			BlockPos first, BlockPos second, int cooldown) {
+		if (!SAFE_NAME.matcher(campId).matches()) {
+			return GuiResult.error("Camp ID must use 1-32 letters, numbers, underscores, or hyphens.");
+		}
+		if (!dungeon.contains(first) || !dungeon.contains(second)) {
+			return GuiResult.error("Both camp corners must be inside the dungeon bounds.");
+		}
+		if (cooldown < 20 || cooldown > 1_728_000) {
+			return GuiResult.error("Camp respawn time must be between 1 second and 24 hours.");
+		}
+		boolean adding = action.equals("add_camp");
+		Optional<CampDefinition> existing = adding ? Optional.empty() : dungeon.getCamp(previousCampId);
+		Optional<CampDefinition> conflicting = dungeon.getCamp(campId);
+		if (adding && conflicting.isPresent()) {
+			return GuiResult.error("That camp ID already exists.");
+		}
+		if (!adding && existing.isEmpty()) {
+			return GuiResult.error("The selected camp no longer exists.");
+		}
+		if (!adding && conflicting.isPresent() && conflicting.get() != existing.get()) {
+			return GuiResult.error("Another camp already uses that ID.");
+		}
+		if (adding && dungeon.getCamps().size() >= CampManager.MAX_CAMPS_PER_DUNGEON) {
+			return GuiResult.error("A dungeon can have at most " + CampManager.MAX_CAMPS_PER_DUNGEON + " camps.");
+		}
+
+		CampDefinition camp = existing.orElseGet(CampDefinition::new);
+		List<SpawnDefinition> members = adding ? List.of() : dungeon.getCampSpawns(camp.getId());
+		CampDefinition bounds = new CampDefinition();
+		bounds.setBounds(first, second);
+		int outside = 0;
+		for (SpawnDefinition spawn : members) {
+			if (!bounds.contains(spawn.getX(), spawn.getY(), spawn.getZ())) {
+				outside++;
+			}
+		}
+		if (outside > 0) {
+			return GuiResult.error(outside + " spawns of this camp would be outside the new area. Move them first.");
+		}
+		camp.setBounds(first, second);
+		camp.setId(campId);
+		camp.setCooldownTicks(cooldown);
+		for (SpawnDefinition spawn : members) {
+			spawn.setCamp(campId);
+		}
+		if (adding) {
+			dungeon.addCamp(camp);
+		}
+		return GuiResult.ok(adding ? "Camp '" + campId + "' added. Assign spawns to it from the spawn form."
+			: "Camp '" + campId + "' updated.");
+	}
+
 	public List<DungeonDefinition> getDungeons() {
 		return Collections.unmodifiableList(new ArrayList<>(dungeons.values()));
 	}
@@ -601,6 +734,10 @@ public class DungeonManager implements ModInitializer {
 			}
 			for (SpawnDefinition spawn : dungeon.getSpawns()) {
 				reconcileTrackedEntities(world, spawn);
+				if (spawn.hasCamp() && dungeon.getCamp(spawn.getCamp()).isPresent()) {
+					// Camp spawns never respawn on their own: the camp brings them back together.
+					continue;
+				}
 				if (spawn.hasLivingEntities()) {
 					continue;
 				}
@@ -611,47 +748,60 @@ public class DungeonManager implements ModInitializer {
 					storageDirty = true;
 					continue;
 				}
-				if (!spawn.isEnabled() || spawn.getNextRunAt() > now) {
+				if (!spawn.isEnabled() || spawn.getNextRunAt() > now || resolveSpawnType(dungeon, spawn) == null) {
 					continue;
 				}
-				Identifier entityId = Identifier.tryParse(spawn.getEntityId());
-				if (entityId == null || !Registries.ENTITY_TYPE.containsId(entityId)) {
-					continue;
-				}
-				EntityType<?> entityType = Registries.ENTITY_TYPE.get(entityId);
-				if (entityType == null || !entityType.isSummonable()) {
-					continue;
-				}
-				BlockPos pos = new BlockPos((int) Math.floor(spawn.getX()), (int) Math.floor(spawn.getY()), (int) Math.floor(spawn.getZ()));
-				if (!dungeon.contains(pos)) {
-					continue;
-				}
-				if (!world.shouldTickEntity(pos)) {
+				if (!world.shouldTickEntity(BlockPos.ofFloored(spawn.getX(), spawn.getY(), spawn.getZ()))) {
 					// Area not loaded (nobody nearby): never spawn into unloaded chunks. The wave is
 					// "ready" and appears as soon as a player loads the area again.
 					continue;
 				}
-				for (int i = 0; i < spawn.getBatchSize(); i++) {
-					Entity entity = entityType.create(world);
-					if (!(entity instanceof LivingEntity livingEntity)) {
-						continue;
-					}
-					entity.refreshPositionAndAngles(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);
-					entity.addCommandTag(spawn.getTrackingTag());
-					if (ModMobs.isModEntity(entityId) && entity instanceof DungeonMobEntity dungeonMob) {
-						dungeonMob.applySpawnStats(spawn.getStats());
-					}
-					if (world.spawnEntity(entity)) {
-						spawn.trackLivingEntity(livingEntity.getUuid(), livingEntity.getBlockPos().getX() >> 4,
-							livingEntity.getBlockPos().getZ() >> 4);
-						storageDirty = true;
-					}
-				}
 				// The timer starts when this wave is cleared (see above), not now.
-				spawn.setWaveActive(true);
+				spawnWave(world, spawn);
+			}
+			if (campManager.tick(world, dungeon, now, waveSpawner)) {
 				storageDirty = true;
 			}
 		}
+	}
+
+	/** Entity type of the spawn, or null when it cannot spawn (unknown entity or position outside the dungeon). */
+	private static EntityType<?> resolveSpawnType(DungeonDefinition dungeon, SpawnDefinition spawn) {
+		Identifier entityId = Identifier.tryParse(spawn.getEntityId());
+		if (entityId == null || !Registries.ENTITY_TYPE.containsId(entityId)) {
+			return null;
+		}
+		EntityType<?> entityType = Registries.ENTITY_TYPE.get(entityId);
+		if (entityType == null || !entityType.isSummonable()) {
+			return null;
+		}
+		return dungeon.contains(BlockPos.ofFloored(spawn.getX(), spawn.getY(), spawn.getZ())) ? entityType : null;
+	}
+
+	/** Creates one wave of the spawn and marks it active (the caller checks that the area is loaded). */
+	private void spawnWave(ServerWorld world, SpawnDefinition spawn) {
+		Identifier entityId = Identifier.tryParse(spawn.getEntityId());
+		if (entityId == null || !Registries.ENTITY_TYPE.containsId(entityId)) {
+			return;
+		}
+		EntityType<?> entityType = Registries.ENTITY_TYPE.get(entityId);
+		for (int i = 0; i < spawn.getBatchSize(); i++) {
+			Entity entity = entityType.create(world);
+			if (!(entity instanceof LivingEntity livingEntity)) {
+				continue;
+			}
+			entity.refreshPositionAndAngles(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);
+			entity.addCommandTag(spawn.getTrackingTag());
+			if (ModMobs.isModEntity(entityId) && entity instanceof DungeonMobEntity dungeonMob) {
+				dungeonMob.applySpawnStats(spawn.getStats());
+			}
+			if (world.spawnEntity(entity)) {
+				spawn.trackLivingEntity(livingEntity.getUuid(), livingEntity.getBlockPos().getX() >> 4,
+					livingEntity.getBlockPos().getZ() >> 4);
+			}
+		}
+		spawn.setWaveActive(true);
+		storageDirty = true;
 	}
 
 	private void reconcileLoadedChunk(ServerWorld world, int chunkX, int chunkZ) {

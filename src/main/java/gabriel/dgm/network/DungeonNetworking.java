@@ -1,6 +1,8 @@
 package gabriel.dgm.network;
 
 import gabriel.dgm.DungeonManager;
+import gabriel.dgm.camps.CampManager;
+import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
 import gabriel.dgm.model.MineDefinition;
@@ -18,6 +20,7 @@ public final class DungeonNetworking {
 	public static final Identifier GUI_STATE = new Identifier(DungeonManager.MOD_ID, "gui_state");
 	public static final Identifier OPEN_GUI = new Identifier(DungeonManager.MOD_ID, "open_gui");
 	public static final Identifier MINE_ACTION = new Identifier(DungeonManager.MOD_ID, "mine_action");
+	public static final Identifier CAMP_ACTION = new Identifier(DungeonManager.MOD_ID, "camp_action");
 	public static final int EXTRA_BLOCKS_PACKET_LIMIT = 1024;
 	/** Wire limit for custom names; the server validates the real limit ({@link SpawnStats#MAX_NAME_LENGTH}). */
 	private static final int NAME_PACKET_LIMIT = 64;
@@ -36,6 +39,7 @@ public final class DungeonNetworking {
 			String value1 = buf.readString(256);
 			String value2 = buf.readString(256);
 			String value3 = buf.readString(256);
+			String camp = buf.readString(64);
 			double x = buf.readDouble();
 			double y = buf.readDouble();
 			double z = buf.readDouble();
@@ -44,7 +48,7 @@ public final class DungeonNetworking {
 			SpawnStats stats = readStats(buf);
 
 			server.execute(() -> DungeonManager.getInstance().handleGuiAction(
-				player, action, dungeonName, value1, value2, value3, x, y, z, interval, batchSize, stats));
+				player, action, dungeonName, value1, value2, value3, camp, x, y, z, interval, batchSize, stats));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(MINE_ACTION, (server, player, handler, buf, responseSender) -> {
 			String action = buf.readString(32);
@@ -59,6 +63,18 @@ public final class DungeonNetworking {
 
 			server.execute(() -> DungeonManager.getInstance().handleMineAction(
 				player, action, dungeonName, mineId, previousMineId, filler, extraBlocks, first, second, interval));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(CAMP_ACTION, (server, player, handler, buf, responseSender) -> {
+			String action = buf.readString(32);
+			String dungeonName = buf.readString(64);
+			String campId = buf.readString(64);
+			String previousCampId = buf.readString(64);
+			BlockPos first = readPos(buf);
+			BlockPos second = readPos(buf);
+			int cooldown = buf.readVarInt();
+
+			server.execute(() -> DungeonManager.getInstance().handleCampAction(
+				player, action, dungeonName, campId, previousCampId, first, second, cooldown));
 		});
 	}
 
@@ -129,6 +145,7 @@ public final class DungeonNetworking {
 				buf.writeVarInt(spawn.getBatchSize());
 				buf.writeBoolean(spawn.isEnabled());
 				writeStats(buf, spawn.getStats());
+				buf.writeString(spawn.getCamp(), 64);
 			}
 			int mineCount = Math.min(dungeon.getMines().size(), 64);
 			buf.writeVarInt(mineCount);
@@ -143,6 +160,20 @@ public final class DungeonNetworking {
 				buf.writeString(String.join(", ", mine.getExtraBlocks()), EXTRA_BLOCKS_PACKET_LIMIT);
 				buf.writeVarInt(mine.getOreCount());
 				buf.writeVarInt(mine.getDepletedCount());
+			}
+			long now = System.currentTimeMillis();
+			int campCount = Math.min(dungeon.getCamps().size(), 64);
+			buf.writeVarInt(campCount);
+			for (int campIndex = 0; campIndex < campCount; campIndex++) {
+				CampDefinition camp = dungeon.getCamps().get(campIndex);
+				buf.writeString(camp.getId(), 64);
+				writePos(buf, camp.getMin());
+				writePos(buf, camp.getMax());
+				buf.writeVarInt(camp.getCooldownTicks());
+				buf.writeBoolean(camp.isEnabled());
+				buf.writeVarInt(camp.computeStatus(now).ordinal());
+				buf.writeVarInt(CampManager.countAlive(dungeon.getCampSpawns(camp.getId())));
+				buf.writeVarLong(Math.max(0L, camp.getResetAt() - now));
 			}
 		}
 

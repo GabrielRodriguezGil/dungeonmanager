@@ -1,6 +1,6 @@
 # Dungeon Manager
 
-Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
+Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos, y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
 
 Está pensado para un servidor dedicado multijugador (modpack objetivo: *Prominence II RPG: Hasturian Era 3.9.12*). El servidor es quien manda: guarda los datos, decide cuándo aparece cada mob y valida todo lo que llega desde el cliente.
 
@@ -16,15 +16,16 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 2. [Requisitos e instalación](#requisitos-e-instalación)
 3. [Flujo de trabajo rápido](#flujo-de-trabajo-rápido)
 4. [Reglas de los spawns](#reglas-de-los-spawns)
-5. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
-6. [Abrir la interfaz](#abrir-la-interfaz)
-7. [Interfaz gráfica](#interfaz-gráfica)
-8. [Persistencia de datos](#persistencia-de-datos)
-9. [Validaciones y límites](#validaciones-y-límites)
-10. [Mobs del mod](#mobs-del-mod)
-11. [Extras](#extras)
-12. [Estructura del código](#estructura-del-código)
-13. [Compilar](#compilar)
+5. [Campamentos](#campamentos)
+6. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
+7. [Abrir la interfaz](#abrir-la-interfaz)
+8. [Interfaz gráfica](#interfaz-gráfica)
+9. [Persistencia de datos](#persistencia-de-datos)
+10. [Validaciones y límites](#validaciones-y-límites)
+11. [Mobs del mod](#mobs-del-mod)
+12. [Extras](#extras)
+13. [Estructura del código](#estructura-del-código)
+14. [Compilar](#compilar)
 
 ---
 
@@ -35,6 +36,7 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 | **Selección** | Dos esquinas (`pos1` y `pos2`) que marca cada jugador. Es temporal, vive en memoria y es distinta para cada jugador. |
 | **Dungeon** | Una caja (cuboide) con nombre, creada a partir de la selección. Guarda su dimensión (Overworld, Nether, etc.) y sus límites mínimo/máximo, **ambos incluidos**. |
 | **Spawn** | Un punto **dentro** de una dungeon que hace aparecer un tipo de entidad (`minecraft:zombie`, mobs de otros mods…) cada cierto tiempo y en grupos de N. |
+| **Campamento** | Un cuboide **dentro** de una dungeon (una sala) que agrupa spawns. Sus spawns salen todos juntos y no vuelven a salir hasta que se limpia el campamento entero y pasa su tiempo de espera. Ver [Campamentos](#campamentos). |
 | **Mina** | Un cuboide **dentro** de una dungeon cuyas menas se regeneran solas: cuando un jugador pica una, en su sitio queda roca y la mena vuelve al cabo del intervalo. Ver [Minas regenerables](#minas-regenerables). |
 
 Una dungeon puede tener tantos spawns como quieras. Cada spawn tiene:
@@ -47,6 +49,7 @@ Una dungeon puede tener tantos spawns como quieras. Cada spawn tiene:
 | `intervalTicks` | Tiempo que tarda en salir la siguiente oleada desde que muere el último mob (en el JSON se guarda en ticks: 20 ticks = 1 segundo; en la GUI se escribe en segundos) | `200` (10 s) |
 | `batchSize` | Cuántos mobs salen en cada oleada | `1` |
 | `enabled` | Si el spawn está activo o pausado | `true` |
+| `camp` | ID del campamento al que pertenece. Vacío = spawn suelto, con su propio intervalo | `""` |
 
 ---
 
@@ -80,7 +83,7 @@ Para usar el comando y la GUI hace falta **permiso de operador nivel 2** (`/op`)
 
 ## Reglas de los spawns
 
-Son el núcleo del mod. En **cada tick del servidor**, para cada spawn de cada dungeon, se comprueba lo siguiente y, si alguna condición falla, ese tick no se hace nada:
+Son el núcleo del mod. Lo que sigue vale para los **spawns sueltos**; los que pertenecen a un campamento siguen las reglas de su [campamento](#campamentos). En **cada tick del servidor**, para cada spawn suelto de cada dungeon, se comprueba lo siguiente y, si alguna condición falla, ese tick no se hace nada:
 
 1. **La dimensión de la dungeon está cargada** en el servidor.
 2. **El spawn está activado** (`enabled = true`).
@@ -124,6 +127,41 @@ Cada mob generado se marca con una etiqueta interna única del spawn (`dungeonma
 - **Reinicio del servidor / salir y entrar al mundo** → el seguimiento se guarda en disco, así que **no se duplican oleadas** al reiniciar. El temporizador es de tiempo real, así que el tiempo con el servidor apagado también cuenta.
 
 > **Nota:** como un spawn no repone mobs mientras quede uno vivo, si un mob se escapa lejos y su chunk queda descargado, el spawn no volverá a generar nada hasta que alguien pase por esa zona.
+
+---
+
+## Campamentos
+
+Un campamento es una sala de la dungeon (por ejemplo, un campamento goblin con sus tiendas) cuyos mobs salen y se reinician **juntos**, para que se pueda **limpiar**. Los spawns sueltos se quedan para los jefes de final de piso y la fauna de pasillo.
+
+### Flujo
+
+```text
+1. /dungeon → selecciona la dungeon → Camp. → +
+2. Esquina 1 · Aquí y Esquina 2 · Aquí (o escribe las coordenadas). Mientras escribes, el área se ve en el mundo en amarillo.
+3. ID ("campamento1") y Espera en segundos (por defecto 1800 = 30 min) → Añadir
+4. Vista de spawns: coloca los spawns a mano dentro de la sala (el jefe en el centro, los arqueros a los lados…)
+   y escribe "campamento1" en su campo Camp. Varios mobs en el mismo punto = un spawn con Cantidad > 1.
+5. Sal de la sala: aparecen todos los mobs del campamento a la vez.
+```
+
+### Ciclo
+
+1. **Activo**: han salido los mobs de **todos** los spawns del campamento. Mientras quede alguno vivo, no pasa nada.
+2. **Limpio**: ha muerto (o desaparecido) el último. Empieza la **espera**.
+3. **Espera**: el tiempo del campamento, en **tiempo real** como los spawns y las minas. Cuenta aunque la zona esté descargada o el servidor apagado.
+4. **Reinicio**: al acabar la espera, vuelven a salir todos los mobs, pero **solo si no hay ningún jugador dentro del área** (los espectadores no cuentan) y si la zona de todos sus spawns está cargada. Así nunca aparecen encima de nadie ni sale medio campamento. Mientras tanto, el campamento queda **listo**.
+
+Reglas:
+- **Los spawns de un campamento no reaparecen por separado.** Su Intervalo no cuenta (la GUI lo muestra en gris). Cantidad, entidad, posición y stats se usan igual.
+- Un spawn **pausado** no sale en el siguiente reinicio. Si todos están pausados, el campamento no reaparece.
+- Un campamento nuevo empieza **listo**: sale en cuanto no haya nadie dentro, así que sal de la sala después de crearlo.
+- **Un mob que sale del área** (persiguiendo a un jugador, por ejemplo) sigue contando: el campamento no queda limpio hasta que muere. Si se queda vivo en un chunk descargado, el campamento sigue activo hasta que alguien pase por allí.
+- Los spawns que añadas a un campamento activo no salen hasta el siguiente reinicio. Para aplicar cambios al momento, usa **Reiniciar**.
+- **Reiniciar** (botón): elimina los mobs vivos del campamento (sin loot) y lo deja listo. Vuelve a salir en cuanto no haya nadie dentro.
+- **Pausar**: el campamento no se reinicia mientras esté pausado. Los mobs que ya hay siguen ahí.
+- **Eliminar** un campamento: sus spawns pasan a ser **sueltos** (con su propio intervalo) y sus mobs vivos siguen en el mundo.
+- El servidor comprueba que el campamento del spawn existe y que el spawn está **dentro** de su área. Al mover las esquinas de un campamento, se rechaza el cambio si alguno de sus spawns quedaría fuera. Al renombrarlo, sus spawns se actualizan solos.
 
 ---
 
@@ -220,7 +258,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 │               │ ● alfa         ✦ │ Entidad   [minecraft:…  ] │
 │               │ ● pasillo        │ Posición  [x][y][z][Aquí]│
 │               │ ○ jefe           │ Intervalo [10] segundos  │
-│               │                  │ Cantidad  [3]            │
+│               │                  │ Cantidad  [3] Camp. [   ]│
 │ [+ Nueva]     │                  │ [Guardar][Pausar][Elimin.]│
 ├───────────────┴──────────────────┴──────────────────────────┤
 │ ✔ Spawn 'entrada' updated.                                  │
@@ -240,12 +278,12 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 
 **Vista de dungeon** (cuando hay una seleccionada)
 - Cabecera con el nombre, la dimensión, el tamaño y los límites.
-- **Spawns / Minas**: el selector de encima de la lista cambia entre los spawns y las minas de la dungeon. El botón **+** crea un spawn o una mina, según lo que se esté viendo.
-- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn y el área de cada **mina** en dorado (más tenue si está pausada). Solo se ve si estás en la misma dimensión que la dungeon.
+- **Spawns / Minas / Camp.**: el selector de encima de la lista cambia entre los spawns, las minas y los campamentos de la dungeon. El botón **+** crea un spawn, una mina o un campamento, según lo que se esté viendo.
+- **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn, el área de cada **mina** en dorado (más tenue si está pausada) y el área de cada **campamento** según su estado: **rojo** activo, **verde** limpio o listo, **gris** pausado. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
-- **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
+- **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas, ⌂ pertenece a un campamento. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
 - El formulario tiene dos pestañas, **General** y **Stats**. Los botones de abajo son comunes a las dos, y **Guardar** guarda las dos a la vez.
-- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe; ver el autocompletado justo debajo), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") y Cantidad.
+- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe; ver el autocompletado justo debajo), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") Cantidad y **Camp.** (ID del campamento; vacío = spawn suelto). El campo Camp. se pone en rojo si ese campamento no existe en la dungeon, y con un campamento puesto el Intervalo sale en gris porque no cuenta.
 - **Autocompletado de la entidad:** al escribir en el campo Entidad aparece una lista con los **mobs del mod** (`dungeonmanager:*`) que coinciden con el texto, por ID o por nombre traducido (por ejemplo, "minero" encuentra los dos goblins mineros). Si el campo ya tiene un ID completo (por ejemplo, el `minecraft:zombie` por defecto), la lista muestra todos los mobs del mod para poder cambiarlo.
   - **↑/↓** para moverte, **Tab** o **Intro** para elegir, **Esc** para cerrar la lista (no cierra la pantalla). También se puede hacer clic o usar la rueda del ratón.
   - La lista solo **sugiere** mobs del mod (la flecha del arquero no sale porque no es un mob). Se puede seguir escribiendo a mano cualquier entidad vanilla o de otro mod.
@@ -260,6 +298,13 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
   - Debajo se muestran el número de menas, cuántas están agotadas y el tamaño de la mina.
 - Mientras escribes las esquinas, el cuboide de la mina se ve en el mundo en amarillo, aunque el resaltado esté apagado.
 - Botones: **Añadir / Guardar**, **Capturar**, **Regenerar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Minas regenerables](#minas-regenerables).
+
+**Vista de campamentos** (selector en *Camp.*)
+- **Lista**: punto rojo si está activo, verde si está limpio o listo y ○ gris si está pausado. A la derecha, el número de spawns del campamento.
+- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás) y Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min").
+- Debajo se ven los spawns del campamento y su estado: "activo · 12 vivos", "limpio · reinicio en 23 min", "listo: sale cuando no haya nadie dentro" o "pausado". El estado se actualiza con cada acción y con **↻**; la cuenta atrás avanza sola.
+- Mientras escribes las esquinas, el área se ve en el mundo en amarillo, aunque el resaltado esté apagado.
+- Botones: **Añadir / Guardar**, **Reiniciar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Campamentos](#campamentos).
 
 **Barra de estado:** muestra el resultado de cada acción, en verde (✔) si ha ido bien y en rojo (✖) si ha fallado. **↻** recarga los datos del servidor y **✕** cierra la ventana.
 
@@ -329,9 +374,27 @@ Cada dungeon guarda también sus minas en `mines`:
 ]
 ```
 
+Y sus campamentos en `camps` (los spawns indican el suyo en `camp`):
+
+```json
+"camps": [
+  {
+    "id": "campamento1",
+    "minX": 105, "minY": 60, "minZ": 205,
+    "maxX": 130, "maxY": 70, "maxZ": 230,
+    "cooldownTicks": 36000,
+    "enabled": true,
+    "active": false,
+    "resetAt": 1763650000000
+  }
+]
+```
+
+`active` indica que la oleada del campamento está fuera y `resetAt` es la hora real (en milisegundos) a la que puede reiniciarse; `0` = listo.
+
 `depletedUntil` es la hora real (en milisegundos) a la que vuelve una mena agotada; `0` significa que la mena está puesta.
 
-`stats` es opcional y solo contiene los valores cambiados. Lo mismo pasa con `mines`. Los archivos de versiones anteriores, que no lo tienen, se cargan igual (el spawn usa las stats base del mob).
+`stats` es opcional y solo contiene los valores cambiados. Lo mismo pasa con `mines`, `camps` y `camp`. Los archivos de versiones anteriores, que no los tienen, se cargan igual (el spawn usa las stats base del mob).
 
 Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` ni `trackedEntities` salvo que quieras "liberar" un spawn bloqueado (en ese caso, deja `trackedEntities` como `{}`).
 
@@ -363,6 +426,10 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Menas por mina | Hasta 4096 |
 | Intervalo de una mina | 1 s – 24 horas (por defecto, 5 min) |
 | Bloques extra | Hasta 16 IDs de bloques registrados |
+| ID de campamento | 1–32 caracteres: letras, números, `_` o `-` |
+| Campamentos por dungeon | Hasta 32 |
+| Área de un campamento | Las dos esquinas dentro de la dungeon; sus spawns, dentro del área |
+| Espera de un campamento | 1 s – 24 horas (por defecto, 30 min) |
 
 ---
 
@@ -482,13 +549,15 @@ src/main/java/gabriel/dgm/
 ├── DungeonManager.java        Punto de entrada del servidor: eventos, tick de spawns, seguimiento de mobs, acciones de la GUI
 ├── command/DungeonCommand.java  Comando /dungeon (abre la GUI)
 ├── model/
-│   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns)
+│   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns, minas y campamentos)
 │   ├── DungeonSelection.java  Selección temporal pos1/pos2 de un jugador
 │   ├── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
+│   ├── CampDefinition.java    Datos y estado de un campamento (área, espera, activo, hora de reinicio)
 │   ├── MineDefinition.java    Datos de una mina (área, intervalo, relleno, bloques extra, menas)
 │   ├── MineOre.java           Una mena capturada: posición, estado del bloque y cuándo vuelve
 │   └── SpawnStats.java        Stats personalizadas opcionales de un spawn y sus rangos
 ├── mines/MineManager.java           Minas: captura de menas, agotado al picarlas y regeneración
+├── camps/CampManager.java           Campamentos: limpieza, espera y reinicio conjunto de sus spawns
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
 ├── items/ModItems.java             Objetos del mod (mana shard)
@@ -504,7 +573,7 @@ src/client/java/gabriel/dgm/client/
 ├── DungeonManagementScreen.java    La GUI
 ├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
-├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns y sus minas en el mundo
+├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns, sus minas y sus campamentos en el mundo
 └── mobs/                           Renderers GeckoLib de los mobs y de las raíces, y el del círculo mágico
 ```
 

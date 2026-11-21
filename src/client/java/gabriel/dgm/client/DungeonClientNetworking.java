@@ -3,6 +3,7 @@ package gabriel.dgm.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
@@ -51,6 +52,7 @@ public final class DungeonClientNetworking {
 					spawn.setBatchSize(buf.readVarInt());
 					spawn.setEnabled(buf.readBoolean());
 					spawn.setStats(DungeonNetworking.readStats(buf));
+					spawn.setCamp(buf.readString(64));
 					dungeon.addSpawn(spawn);
 				}
 				int mineCount = Math.min(buf.readVarInt(), 64);
@@ -67,6 +69,19 @@ public final class DungeonClientNetworking {
 					mine.setSummary(oreCount, buf.readVarInt());
 					dungeon.addMine(mine);
 				}
+				long receivedAt = System.currentTimeMillis();
+				int campCount = Math.min(buf.readVarInt(), 64);
+				for (int j = 0; j < campCount; j++) {
+					CampDefinition camp = new CampDefinition();
+					camp.setId(buf.readString(64));
+					camp.setBounds(readPos(buf), readPos(buf));
+					camp.setCooldownTicks(buf.readVarInt());
+					camp.setEnabled(buf.readBoolean());
+					CampDefinition.Status status = CampDefinition.Status.byOrdinal(buf.readVarInt());
+					int alive = buf.readVarInt();
+					camp.setSummary(status, alive, buf.readVarLong(), receivedAt);
+					dungeon.addCamp(camp);
+				}
 				dungeons.add(dungeon);
 			}
 
@@ -79,17 +94,18 @@ public final class DungeonClientNetworking {
 
 	public static void sendAction(String action, String dungeonName, String value1, String value2,
 			double x, double y, double z, int interval, int batchSize) {
-		sendAction(action, dungeonName, value1, value2, "", x, y, z, interval, batchSize, new SpawnStats());
+		sendAction(action, dungeonName, value1, value2, "", "", x, y, z, interval, batchSize, new SpawnStats());
 	}
 
 	public static void sendAction(String action, String dungeonName, String value1, String value2, String value3,
-			double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
+			String camp, double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeString(action, 32);
 		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
 		buf.writeString(value1 == null ? "" : value1, 256);
 		buf.writeString(value2 == null ? "" : value2, 256);
 		buf.writeString(value3 == null ? "" : value3, 256);
+		buf.writeString(camp == null ? "" : camp, 64);
 		buf.writeDouble(x);
 		buf.writeDouble(y);
 		buf.writeDouble(z);
@@ -112,6 +128,19 @@ public final class DungeonClientNetworking {
 		DungeonNetworking.writePos(buf, second == null ? BlockPos.ORIGIN : second);
 		buf.writeVarInt(interval);
 		ClientPlayNetworking.send(DungeonNetworking.MINE_ACTION, buf);
+	}
+
+	public static void sendCampAction(String action, String dungeonName, String campId, String previousCampId,
+			BlockPos first, BlockPos second, int cooldown) {
+		PacketByteBuf buf = PacketByteBufs.create();
+		buf.writeString(action, 32);
+		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
+		buf.writeString(campId == null ? "" : campId, 64);
+		buf.writeString(previousCampId == null ? "" : previousCampId, 64);
+		DungeonNetworking.writePos(buf, first == null ? BlockPos.ORIGIN : first);
+		DungeonNetworking.writePos(buf, second == null ? BlockPos.ORIGIN : second);
+		buf.writeVarInt(cooldown);
+		ClientPlayNetworking.send(DungeonNetworking.CAMP_ACTION, buf);
 	}
 
 	private static BlockPos readPos(PacketByteBuf buf) {

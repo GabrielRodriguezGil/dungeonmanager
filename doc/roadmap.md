@@ -21,7 +21,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 10 | Mena de maná (cristales de maná y mana shards) | ✅ |
 | 11 | Primera prueba en el servidor dedicado | ✅ |
 | 12 | Goblin guerrero definitivo y Great Goblin como tanque | ✅ |
-| 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ⏳ |
+| 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ✅ |
 | 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ⏳ |
 | 15+ | Boss del piso 5, bichos de pasillo | 💬 |
 
@@ -504,7 +504,7 @@ Cambio de stats, sin modelos nuevos:
 
 ---
 
-## Fase 13: Campamentos ⏳
+## Fase 13: Campamentos ✅
 
 Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se podría "limpiar". Un **campamento** agrupa spawns que salen y se reinician juntos.
 
@@ -519,9 +519,19 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 - Al resaltar la dungeon se ve el área del campamento (color propio) y su estado en la lista.
 - Los JSON antiguos se siguen cargando (campamentos vacíos por defecto; los spawns sin campamento funcionan como ahora).
 
-**Por decidir al planificar:** tiempo de espera por defecto, color del resaltado, si un spawn se asigna al campamento desde el spawn o desde el campamento, y qué pasa si un mob del campamento sale del área.
+**Decidido al planificar:**
+- **Espera por defecto: 30 min**, configurable por campamento (1 s – 24 h).
+- **Resaltado según el estado:** rojo = activo, verde = limpio o listo, gris = pausado.
+- **Asignación desde el spawn:** campo "Camp." en la pestaña General (vacío = spawn suelto). El servidor comprueba que el campamento existe y que el spawn está dentro de su área.
+- **Mob que sale del área:** no pasa nada, sigue contando hasta que muere (permite sacar mobs de uno en uno).
+- Extras: botón **Reiniciar** (elimina los mobs vivos sin loot y deja el campamento listo), **Pausar**, y al **eliminar** un campamento sus spawns pasan a sueltos. Máximo 32 campamentos por dungeon.
+- El reinicio también exige que la zona de todos sus spawns esté cargada, para no sacar medio campamento.
 
-**Terminado cuando:** *(se concreta al planificar la fase)*
+**Terminado cuando:**
+- [ ] Un mundo con un `dungeon_manager.json` anterior carga sin errores y sus spawns sueltos funcionan igual.
+- [ ] Los spawns de un campamento salen todos juntos y no reaparecen por su cuenta.
+- [ ] Al matarlos a todos, el campamento queda limpio, espera su tiempo y solo se reinicia cuando no hay nadie dentro.
+- [ ] Reiniciar, Pausar, renombrar y eliminar funcionan desde la GUI, y el resaltado muestra el estado.
 
 ---
 

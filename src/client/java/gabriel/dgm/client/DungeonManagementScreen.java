@@ -13,6 +13,7 @@ import gabriel.dgm.client.ui.ScrollList;
 import gabriel.dgm.client.ui.UiTheme;
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
+import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
@@ -60,12 +61,14 @@ public class DungeonManagementScreen extends Screen {
 
 	private static FormTab formTab = FormTab.GENERAL;
 
-	/** What the dungeon view lists: its spawns or its mines. */
-	private enum Section { SPAWNS, MINES }
+	/** What the dungeon view lists: its spawns, its mines or its camps. */
+	private enum Section { SPAWNS, MINES, CAMPS }
 
 	private static Section section = Section.SPAWNS;
 	private static String selectedMineId = "";
 	private static String pendingMineSelection = "";
+	private static String selectedCampId = "";
+	private static String pendingCampSelection = "";
 
 	// Server state and UI selection are static so they survive closing and reopening the screen.
 	private static List<DungeonDefinition> serverDungeons = List.of();
@@ -115,13 +118,29 @@ public class DungeonManagementScreen extends Screen {
 	private ScrollList<DungeonDefinition> dungeonList;
 	private ScrollList<SpawnDefinition> spawnList;
 	private ScrollList<MineDefinition> mineList;
+	private ScrollList<CampDefinition> campList;
 
 	// Spawns / Mines switch and the widgets of each section
 	private FlatButton spawnsSectionButton;
 	private FlatButton minesSectionButton;
+	private FlatButton campsSectionButton;
 	private final List<FlatButton> spawnSectionButtons = new ArrayList<>();
 	private final List<FlatButton> mineViewButtons = new ArrayList<>();
 	private final List<TextFieldWidget> mineViewFields = new ArrayList<>();
+	private final List<FlatButton> campViewButtons = new ArrayList<>();
+	private final List<TextFieldWidget> campViewFields = new ArrayList<>();
+
+	// Camp view
+	private TextFieldWidget campIdField;
+	private final TextFieldWidget[] campCornerFields = new TextFieldWidget[6];
+	private TextFieldWidget campCooldownField;
+	private FlatButton saveCampButton;
+	private FlatButton resetCampButton;
+	private FlatButton toggleCampButton;
+	private FlatButton removeCampButton;
+	private boolean confirmCampDelete;
+	/** Bottom of the camp buttons, for the info line below them. */
+	private int campButtonsBottom;
 
 	// Mine view
 	private TextFieldWidget mineIdField;
@@ -152,6 +171,8 @@ public class DungeonManagementScreen extends Screen {
 	private TextFieldWidget spawnZField;
 	private TextFieldWidget intervalField;
 	private TextFieldWidget amountField;
+	/** Camp of the spawn (empty = standalone spawn). */
+	private TextFieldWidget spawnCampField;
 	private FlatButton highlightButton;
 	private FlatButton deleteDungeonButton;
 	private FlatButton saveSpawnButton;
@@ -199,6 +220,11 @@ public class DungeonManagementScreen extends Screen {
 			selectedMineId = pendingMineSelection;
 		}
 		pendingMineSelection = "";
+		if (!pendingCampSelection.isEmpty()
+				&& findDungeon(selectedDungeonName).flatMap(d -> d.getCamp(pendingCampSelection)).isPresent()) {
+			selectedCampId = pendingCampSelection;
+		}
+		pendingCampSelection = "";
 		if (findDungeon(selectedDungeonName).isEmpty()) {
 			selectDungeonStatic("");
 		} else {
@@ -208,6 +234,9 @@ public class DungeonManagementScreen extends Screen {
 			if (findSelectedMine().isEmpty()) {
 				selectedMineId = "";
 			}
+			if (findSelectedCamp().isEmpty()) {
+				selectedCampId = "";
+			}
 		}
 	}
 
@@ -215,6 +244,7 @@ public class DungeonManagementScreen extends Screen {
 		selectedDungeonName = name;
 		selectedSpawnId = "";
 		selectedMineId = "";
+		selectedCampId = "";
 		SpawnHighlightRenderer.selectDungeon(name);
 	}
 
@@ -234,6 +264,8 @@ public class DungeonManagementScreen extends Screen {
 		spawnSectionButtons.clear();
 		mineViewButtons.clear();
 		mineViewFields.clear();
+		campViewButtons.clear();
+		campViewFields.clear();
 
 		panelWidth = Math.min(this.width - 16, MAX_PANEL_WIDTH);
 		panelHeight = Math.min(this.height - 16, MAX_PANEL_HEIGHT);
@@ -251,11 +283,13 @@ public class DungeonManagementScreen extends Screen {
 		initHeader();
 		initSpawnView();
 		initMineView();
+		initCampView();
 		initCreateView();
 
 		SpawnHighlightRenderer.selectDungeon(selectedDungeonName);
 		findSelectedSpawn().ifPresentOrElse(this::populateSpawnFields, this::clearSpawnFields);
 		findSelectedMine().ifPresentOrElse(this::populateMineFields, this::clearMineFields);
+		findSelectedCamp().ifPresentOrElse(this::populateCampFields, this::clearCampFields);
 		DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0);
 	}
 
@@ -293,9 +327,11 @@ public class DungeonManagementScreen extends Screen {
 				selectDungeonStatic(dungeon.getName());
 				spawnList.resetScroll();
 				mineList.resetScroll();
+				campList.resetScroll();
 				resetConfirmations();
 				clearSpawnFields();
 				clearMineFields();
+				clearCampFields();
 				setFocused(null);
 			},
 			Text.translatable(KEY + "no_dungeons"));
@@ -331,7 +367,7 @@ public class DungeonManagementScreen extends Screen {
 
 	private void initSpawnView() {
 		spawnListX = detailX + PAD;
-		spawnListWidth = Math.max(80, Math.min(130, detailWidth * 30 / 100));
+		spawnListWidth = Math.max(96, Math.min(150, detailWidth * 32 / 100));
 		formX = spawnListX + spawnListWidth + 8;
 		formWidth = detailX + detailWidth - PAD - formX;
 		labelWidth = 50;
@@ -345,6 +381,10 @@ public class DungeonManagementScreen extends Screen {
 					selectedMineId = "";
 					clearMineFields();
 					setFocused(mineIdField);
+				} else if (section == Section.CAMPS) {
+					selectedCampId = "";
+					clearCampFields();
+					setFocused(campIdField);
 				} else {
 					selectedSpawnId = "";
 					clearSpawnFields();
@@ -353,8 +393,8 @@ public class DungeonManagementScreen extends Screen {
 			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(newSpawn);
 
-		// Spawns / Mines switch, where the list caption used to be
-		int switchWidth = (spawnListWidth - 18) / 2;
+		// Spawns / Mines / Camps switch, where the list caption used to be
+		int switchWidth = (spawnListWidth - 20) / 3;
 		spawnsSectionButton = addDrawableChild(new FlatButton(spawnListX, contentY - 2, switchWidth, TAB_HEIGHT,
 			Text.translatable(KEY + "section.spawns"), button -> {
 				section = Section.SPAWNS;
@@ -365,21 +405,34 @@ public class DungeonManagementScreen extends Screen {
 				section = Section.MINES;
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
+		campsSectionButton = addDrawableChild(new FlatButton(spawnListX + 2 * (switchWidth + 2), contentY - 2, switchWidth,
+			TAB_HEIGHT, Text.translatable(KEY + "section.camps"), button -> {
+				section = Section.CAMPS;
+				resetConfirmations();
+			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(spawnsSectionButton);
 		spawnViewButtons.add(minesSectionButton);
+		spawnViewButtons.add(campsSectionButton);
 
 		spawnList = new ScrollList<>(
 			(context, spawn, rowX, rowY, rowWidth, selected, hovered) -> {
 				boolean enabled = spawn.isEnabled();
 				context.drawText(textRenderer, enabled ? "●" : "○", rowX + 6, rowY + 3,
 					enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
-				int markerWidth = spawn.hasCustomStats() ? 10 : 0;
+				int statsMarker = spawn.hasCustomStats() ? 10 : 0;
+				int campMarker = spawn.hasCamp() ? 10 : 0;
 				UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3,
-					rowWidth - 20 - markerWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
-				if (markerWidth > 0) {
+					rowWidth - 20 - statsMarker - campMarker,
+					enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+				if (statsMarker > 0) {
 					// Spawn with custom stats
 					context.drawText(textRenderer, "✦", rowX + rowWidth - 10, rowY + 3,
 						enabled ? UiTheme.ACCENT : UiTheme.TEXT_DISABLED, false);
+				}
+				if (campMarker > 0) {
+					// Spawn that belongs to a camp
+					context.drawText(textRenderer, "⌂", rowX + rowWidth - 10 - statsMarker, rowY + 3,
+						enabled ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
 				}
 			},
 			spawn -> spawn.getId().equalsIgnoreCase(selectedSpawnId),
@@ -423,6 +476,9 @@ public class DungeonManagementScreen extends Screen {
 		intervalField = generalField(fieldX, row, 48, 8);
 		row += ROW_STEP;
 		amountField = generalField(fieldX, row, 48, 2);
+		int campLabelWidth = textRenderer.getWidth(Text.translatable(KEY + "spawn.camp")) + 6;
+		int campX = fieldX + 48 + 12 + campLabelWidth;
+		spawnCampField = generalField(campX, row, Math.max(30, fieldX + fieldWidth - campX), 32);
 
 		// Stats tab: two columns of four numeric stats, then the custom name on its own row.
 		statColumnWidth = (formWidth - 6) / 2;
@@ -570,6 +626,89 @@ public class DungeonManagementScreen extends Screen {
 		return field;
 	}
 
+	/** Camp form: same layout as the mine form. */
+	private void initCampView() {
+		campList = new ScrollList<>(
+			(context, camp, rowX, rowY, rowWidth, selected, hovered) -> {
+				CampDefinition.Status status = camp.getSummaryStatus();
+				context.drawText(textRenderer, status == CampDefinition.Status.PAUSED ? "○" : "●", rowX + 6, rowY + 3,
+					campStatusColor(status), false);
+				String count = Integer.toString(findSelectedDungeon()
+					.map(dungeon -> dungeon.getCampSpawns(camp.getId()).size()).orElse(0));
+				int countWidth = textRenderer.getWidth(count);
+				boolean enabled = camp.isEnabled();
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(camp.getId()), rowX + 16, rowY + 3,
+					rowWidth - 24 - countWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
+			},
+			camp -> camp.getId().equalsIgnoreCase(selectedCampId),
+			camp -> {
+				selectedCampId = camp.getId();
+				resetConfirmations();
+				populateCampFields(camp);
+				setFocused(null);
+			},
+			Text.translatable(KEY + "no_camps"));
+		campList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
+
+		int fieldX = formX + labelWidth;
+		int fieldWidth = formWidth - labelWidth;
+		int row = contentY - 2;
+		campIdField = campField(fieldX, row, fieldWidth, 32);
+		int hereWidth = 40;
+		int coordWidth = (fieldWidth - hereWidth - 12) / 3;
+		for (int corner = 0; corner < 2; corner++) {
+			row += ROW_STEP;
+			int base = corner * 3;
+			for (int axis = 0; axis < 3; axis++) {
+				campCornerFields[base + axis] = campField(fieldX + axis * (coordWidth + 4), row, coordWidth, 16);
+			}
+			FlatButton here = addDrawableChild(new FlatButton(fieldX + fieldWidth - hereWidth, row, hereWidth, FIELD_HEIGHT,
+				Text.translatable(KEY + "here"), button -> fillWithPlayerPosition(campCornerFields[base],
+					campCornerFields[base + 1], campCornerFields[base + 2], false), FlatButton.Style.NORMAL));
+			campViewButtons.add(here);
+		}
+		row += ROW_STEP;
+		campCooldownField = campField(fieldX, row, 56, 8);
+		row += ROW_STEP + 2;
+
+		int buttonWidth = (formWidth - 8) / 3;
+		saveCampButton = campButton(formX, row, buttonWidth, "camp.add", this::sendCampUpdate, FlatButton.Style.PRIMARY);
+		resetCampButton = campButton(formX + buttonWidth + 4, row, buttonWidth, "camp.reset",
+			() -> sendSelectedCampAction("reset_camp"), FlatButton.Style.NORMAL);
+		toggleCampButton = campButton(formX + 2 * (buttonWidth + 4), row, buttonWidth, "camp.pause",
+			() -> sendSelectedCampAction("toggle_camp"), FlatButton.Style.NORMAL);
+		row += ROW_STEP;
+		removeCampButton = campButton(formX, row, buttonWidth, "camp.remove", () -> {
+			if (selectedCampId.isEmpty()) {
+				return;
+			}
+			if (confirmCampDelete) {
+				sendSelectedCampAction("remove_camp");
+				selectedCampId = "";
+				clearCampFields();
+				resetConfirmations();
+			} else {
+				confirmCampDelete = true;
+				setLocalStatus(Text.translatable(KEY + "confirm.remove_camp"), StatusKind.NEUTRAL);
+			}
+		}, FlatButton.Style.NORMAL);
+		campButtonsBottom = row + FIELD_HEIGHT;
+	}
+
+	private FlatButton campButton(int x, int y, int width, String key, Runnable action, FlatButton.Style style) {
+		FlatButton button = addDrawableChild(new FlatButton(x, y, width, FIELD_HEIGHT, Text.translatable(KEY + key),
+			pressed -> action.run(), style));
+		campViewButtons.add(button);
+		return button;
+	}
+
+	private TextFieldWidget campField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = field(x, y, width, maxLength);
+		campViewFields.add(field);
+		return field;
+	}
+
 	private void initCreateView() {
 		int x = detailX + PAD;
 		int width = detailWidth - 2 * PAD;
@@ -679,7 +818,8 @@ public class DungeonManagementScreen extends Screen {
 			boolean updating = findSelectedSpawn().isPresent();
 			String spawnId = spawnIdField.getText().trim();
 			DungeonClientNetworking.sendAction(updating ? "update_spawn" : "add_spawn", selectedDungeonName, spawnId,
-				entityIdField.getText().trim(), updating ? selectedSpawnId : "", x, y, z, interval, amount, stats);
+				entityIdField.getText().trim(), updating ? selectedSpawnId : "", spawnCampField.getText().trim(),
+				x, y, z, interval, amount, stats);
 			pendingSpawnSelection = spawnId;
 			resetConfirmations();
 		} catch (NumberFormatException exception) {
@@ -718,6 +858,116 @@ public class DungeonManagementScreen extends Screen {
 		}
 		DungeonClientNetworking.sendMineAction(action, selectedDungeonName, selectedMineId, "", "", "",
 			BlockPos.ORIGIN, BlockPos.ORIGIN, 0);
+	}
+
+	private void sendCampUpdate() {
+		if (selectedDungeonName.isEmpty()) {
+			setLocalStatus(Text.translatable(KEY + "error.select_dungeon"), StatusKind.ERROR);
+			return;
+		}
+		BlockPos[] corners = campFormCorners();
+		try {
+			if (corners == null) {
+				throw new NumberFormatException("Incomplete corners");
+			}
+			int cooldown = (int) Math.min(Integer.MAX_VALUE, Math.round(parseSeconds(campCooldownField.getText()) * 20.0D));
+			boolean updating = findSelectedCamp().isPresent();
+			String campId = campIdField.getText().trim();
+			DungeonClientNetworking.sendCampAction(updating ? "update_camp" : "add_camp", selectedDungeonName, campId,
+				updating ? selectedCampId : "", corners[0], corners[1], cooldown);
+			pendingCampSelection = campId;
+			resetConfirmations();
+		} catch (NumberFormatException exception) {
+			setLocalStatus(Text.translatable(KEY + "error.camp_numbers"), StatusKind.ERROR);
+		}
+	}
+
+	/** Reset, pause/resume or remove the selected camp (the server only needs its ID). */
+	private void sendSelectedCampAction(String action) {
+		if (selectedDungeonName.isEmpty() || selectedCampId.isEmpty()) {
+			return;
+		}
+		DungeonClientNetworking.sendCampAction(action, selectedDungeonName, selectedCampId, "", BlockPos.ORIGIN,
+			BlockPos.ORIGIN, 0);
+	}
+
+	private void populateCampFields(CampDefinition camp) {
+		campIdField.setText(camp.getId());
+		int[] values = { camp.getMinX(), camp.getMinY(), camp.getMinZ(), camp.getMaxX(), camp.getMaxY(), camp.getMaxZ() };
+		for (int i = 0; i < 6; i++) {
+			campCornerFields[i].setText(Integer.toString(values[i]));
+		}
+		campCooldownField.setText(format(camp.getCooldownTicks() / 20.0D));
+	}
+
+	private void clearCampFields() {
+		campIdField.setText("");
+		for (TextFieldWidget field : campCornerFields) {
+			field.setText("");
+		}
+		campCooldownField.setText(format(CampDefinition.DEFAULT_COOLDOWN_TICKS / 20.0D));
+	}
+
+	/** True when a camp field holds a value the server would reject for sure. */
+	private boolean isCampFieldInvalid(TextFieldWidget field) {
+		String text = field.getText().trim();
+		if (text.isEmpty()) {
+			return false;
+		}
+		try {
+			if (field == campCooldownField) {
+				double seconds = parseSeconds(text);
+				return seconds < 1.0D || seconds > 86_400.0D;
+			}
+			for (TextFieldWidget corner : campCornerFields) {
+				if (corner == field) {
+					Integer.parseInt(text);
+				}
+			}
+			return false;
+		} catch (NumberFormatException exception) {
+			return true;
+		}
+	}
+
+	/** Corners typed in the camp form, or null while they are incomplete. */
+	private BlockPos[] campFormCorners() {
+		try {
+			int[] coords = new int[6];
+			for (int i = 0; i < 6; i++) {
+				coords[i] = Integer.parseInt(campCornerFields[i].getText().trim());
+			}
+			return new BlockPos[] { new BlockPos(coords[0], coords[1], coords[2]), new BlockPos(coords[3], coords[4], coords[5]) };
+		} catch (NumberFormatException exception) {
+			return null;
+		}
+	}
+
+	/** True when the spawn's camp field names a camp that does not exist in the selected dungeon. */
+	private boolean isSpawnCampInvalid() {
+		String text = spawnCampField.getText().trim();
+		return !text.isEmpty() && findSelectedDungeon().flatMap(dungeon -> dungeon.getCamp(text)).isEmpty();
+	}
+
+	private static int campStatusColor(CampDefinition.Status status) {
+		return switch (status) {
+			case ACTIVE -> UiTheme.ERROR;
+			case WAITING, READY -> UiTheme.SUCCESS;
+			case PAUSED -> UiTheme.TEXT_DISABLED;
+		};
+	}
+
+	/** "activo · 12 vivos", "limpio · reinicio en 23 min"… */
+	private static Text campStatusText(CampDefinition camp) {
+		return switch (camp.getSummaryStatus()) {
+			case ACTIVE -> Text.translatable(KEY + "camp.status.active", camp.getSummaryAlive());
+			case WAITING -> {
+				long seconds = Math.max(1L, (camp.getRemainingMillis(System.currentTimeMillis()) + 999L) / 1000L);
+				yield Text.translatable(KEY + "camp.status.waiting", humanDuration(seconds));
+			}
+			case READY -> Text.translatable(KEY + "camp.status.ready");
+			case PAUSED -> Text.translatable(KEY + "camp.status.paused");
+		};
 	}
 
 	private void populateMineFields(MineDefinition mine) {
@@ -819,6 +1069,7 @@ public class DungeonManagementScreen extends Screen {
 		spawnZField.setText(format(spawn.getZ()));
 		intervalField.setText(format(spawn.getIntervalTicks() / 20.0D));
 		amountField.setText(Integer.toString(spawn.getBatchSize()));
+		spawnCampField.setText(spawn.getCamp());
 		SpawnStats stats = spawn.getStats();
 		for (Map.Entry<SpawnStats.Stat, TextFieldWidget> entry : statFields.entrySet()) {
 			Double value = stats.get(entry.getKey());
@@ -837,6 +1088,7 @@ public class DungeonManagementScreen extends Screen {
 		spawnZField.setText("");
 		intervalField.setText("10");
 		amountField.setText("1");
+		spawnCampField.setText("");
 		for (TextFieldWidget field : statFields.values()) {
 			field.setText("");
 		}
@@ -847,6 +1099,7 @@ public class DungeonManagementScreen extends Screen {
 		confirmDungeonDelete = false;
 		confirmSpawnDelete = false;
 		confirmMineDelete = false;
+		confirmCampDelete = false;
 	}
 
 	private static void setLocalStatus(Text text, StatusKind kind) {
@@ -879,6 +1132,13 @@ public class DungeonManagementScreen extends Screen {
 			return Optional.empty();
 		}
 		return findSelectedDungeon().flatMap(dungeon -> dungeon.getMine(selectedMineId));
+	}
+
+	private static Optional<CampDefinition> findSelectedCamp() {
+		if (selectedCampId.isEmpty()) {
+			return Optional.empty();
+		}
+		return findSelectedDungeon().flatMap(dungeon -> dungeon.getCamp(selectedCampId));
 	}
 
 	private Text highlightText() {
@@ -1134,7 +1394,7 @@ public class DungeonManagementScreen extends Screen {
 
 	@Override
 	public void removed() {
-		SpawnHighlightRenderer.setMinePreview(null, null);
+		SpawnHighlightRenderer.setAreaPreview(null, null);
 		super.removed();
 	}
 
@@ -1181,9 +1441,10 @@ public class DungeonManagementScreen extends Screen {
 		}
 		customNameField.setSuggestion(customNameField.getText().isEmpty()
 			? Text.translatable(KEY + "stat.name_hint").getString() : null);
-		// Spawns / Mines section: hide the widgets of the other one.
+		// Spawns / Mines / Camps section: hide the widgets of the others.
 		boolean minesSection = spawnView && section == Section.MINES;
-		if (minesSection) {
+		boolean campsSection = spawnView && section == Section.CAMPS;
+		if (minesSection || campsSection) {
 			for (FlatButton button : spawnSectionButtons) {
 				button.visible = false;
 			}
@@ -1201,9 +1462,32 @@ public class DungeonManagementScreen extends Screen {
 		findSelectedDungeon().ifPresent(dungeon -> {
 			spawnsSectionButton.setMessage(sectionLabel("section.spawns", dungeon.getSpawns().size(), spawnsSectionButton));
 			minesSectionButton.setMessage(sectionLabel("section.mines", dungeon.getMines().size(), minesSectionButton));
+			campsSectionButton.setMessage(sectionLabel("section.camps", dungeon.getCamps().size(), campsSectionButton));
 		});
 		spawnsSectionButton.setHighlighted(section == Section.SPAWNS);
 		minesSectionButton.setHighlighted(section == Section.MINES);
+		campsSectionButton.setHighlighted(section == Section.CAMPS);
+		for (FlatButton button : campViewButtons) {
+			button.visible = campsSection;
+		}
+		for (TextFieldWidget field : campViewFields) {
+			field.setVisible(campsSection);
+			field.setEditableColor(isCampFieldInvalid(field) ? UiTheme.ERROR : UiTheme.TEXT);
+		}
+		Optional<CampDefinition> camp = findSelectedCamp();
+		saveCampButton.setMessage(Text.translatable(KEY + (camp.isPresent() ? "camp.save" : "camp.add")));
+		resetCampButton.active = camp.isPresent();
+		toggleCampButton.active = camp.isPresent();
+		toggleCampButton.setMessage(Text.translatable(KEY + (camp.map(CampDefinition::isEnabled).orElse(true)
+			? "camp.pause" : "camp.resume")));
+		removeCampButton.active = camp.isPresent();
+		removeCampButton.setStyle(confirmCampDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
+		removeCampButton.setMessage(Text.translatable(KEY + (confirmCampDelete ? "confirm" : "camp.remove")));
+		spawnCampField.setEditableColor(isSpawnCampInvalid() ? UiTheme.ERROR : UiTheme.TEXT);
+		spawnCampField.setSuggestion(spawnCampField.getText().isEmpty()
+			? Text.translatable(KEY + "spawn.camp_none").getString() : null);
+		// In a camp the spawn's own interval does not count.
+		intervalField.setEditableColor(spawnCampField.getText().isBlank() ? UiTheme.TEXT : UiTheme.TEXT_DISABLED);
 		mineFillerField.setSuggestion(mineFillerField.getText().isEmpty()
 			? Text.translatable(KEY + "mine.filler_auto").getString() : null);
 		mineExtraField.setSuggestion(mineExtraField.getText().isEmpty()
@@ -1218,8 +1502,8 @@ public class DungeonManagementScreen extends Screen {
 		removeMineButton.active = mine.isPresent();
 		removeMineButton.setStyle(confirmMineDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
 		removeMineButton.setMessage(Text.translatable(KEY + (confirmMineDelete ? "confirm" : "mine.remove")));
-		BlockPos[] corners = minesSection ? mineFormCorners() : null;
-		SpawnHighlightRenderer.setMinePreview(corners == null ? null : corners[0], corners == null ? null : corners[1]);
+		BlockPos[] corners = minesSection ? mineFormCorners() : campsSection ? campFormCorners() : null;
+		SpawnHighlightRenderer.setAreaPreview(corners == null ? null : corners[0], corners == null ? null : corners[1]);
 
 		for (FlatButton button : createViewButtons) {
 			button.visible = !spawnView;
@@ -1322,6 +1606,12 @@ public class DungeonManagementScreen extends Screen {
 			renderMineForm(context);
 			return;
 		}
+		if (section == Section.CAMPS) {
+			campList.setItems(dungeon.getCamps());
+			campList.render(context, textRenderer, mouseX, mouseY);
+			renderCampForm(context);
+			return;
+		}
 		spawnList.setItems(dungeon.getSpawns());
 		spawnList.render(context, textRenderer, mouseX, mouseY);
 
@@ -1338,7 +1628,9 @@ public class DungeonManagementScreen extends Screen {
 		label(context, "spawn.interval", formX, row + 3 * ROW_STEP);
 		label(context, "spawn.amount", formX, row + 4 * ROW_STEP);
 		Text intervalHint = Text.translatable(KEY + "seconds");
-		try {
+		if (!spawnCampField.getText().isBlank()) {
+			intervalHint = Text.translatable(KEY + "spawn.interval_camp");
+		} else try {
 			long seconds = Math.round(parseSeconds(intervalField.getText()));
 			if (seconds >= 60) {
 				intervalHint = Text.translatable(KEY + "seconds_equals", humanDuration(seconds));
@@ -1348,8 +1640,9 @@ public class DungeonManagementScreen extends Screen {
 		}
 		UiTheme.drawTrimmed(context, textRenderer, intervalHint, formX + labelWidth + 54, row + 3 * ROW_STEP,
 			formWidth - labelWidth - 54, UiTheme.TEXT_DIM);
-		context.drawText(textRenderer, Text.translatable(KEY + "spawn.amount_hint"),
-			formX + labelWidth + 54, row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		Text campLabel = Text.translatable(KEY + "spawn.camp");
+		context.drawText(textRenderer, campLabel, spawnCampField.getX() - 4 - textRenderer.getWidth(campLabel) - 2,
+			row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
 		int messageY = row + 5 * ROW_STEP + 22;
 		// Only when it fits above the status bar (small screens rely on the red field frame).
 		if (!entityIdField.getText().isBlank() && !isEntityIdValid() && messageY + 9 <= bodyBottom - 2) {
@@ -1379,6 +1672,45 @@ public class DungeonManagementScreen extends Screen {
 				mine.getMaxX() - mine.getMinX() + 1, mine.getMaxY() - mine.getMinY() + 1, mine.getMaxZ() - mine.getMinZ() + 1))
 			.orElse(Text.translatable(KEY + "mine.hint"));
 		UiTheme.drawTrimmed(context, textRenderer, info, formX, infoY, formWidth, UiTheme.TEXT_DIM);
+	}
+
+	private void renderCampForm(DrawContext context) {
+		int row = contentY + 2;
+		label(context, "camp.id", formX, row);
+		label(context, "camp.corner1", formX, row + ROW_STEP);
+		label(context, "camp.corner2", formX, row + 2 * ROW_STEP);
+		label(context, "camp.cooldown", formX, row + 3 * ROW_STEP);
+		Text cooldownHint = Text.literal("s");
+		try {
+			long seconds = Math.round(parseSeconds(campCooldownField.getText()));
+			if (seconds >= 60) {
+				cooldownHint = Text.translatable(KEY + "seconds_equals", humanDuration(seconds));
+			}
+		} catch (NumberFormatException ignored) {
+			// Invalid input is reported on save.
+		}
+		int hintX = campCooldownField.getX() + campCooldownField.getWidth() + 8;
+		UiTheme.drawTrimmed(context, textRenderer, cooldownHint, hintX, row + 3 * ROW_STEP,
+			formX + formWidth - hintX, UiTheme.TEXT_DIM);
+
+		int infoY = campButtonsBottom + 6;
+		if (infoY + 9 > bodyBottom - 2) {
+			return;
+		}
+		Optional<CampDefinition> camp = findSelectedCamp();
+		if (camp.isEmpty()) {
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "camp.hint"), formX, infoY, formWidth,
+				UiTheme.TEXT_DIM);
+			return;
+		}
+		int members = findSelectedDungeon().map(d -> d.getCampSpawns(camp.get().getId()).size()).orElse(0);
+		Text info = Text.translatable(KEY + "camp.info", members, campStatusText(camp.get()));
+		UiTheme.drawTrimmed(context, textRenderer, info, formX, infoY, formWidth,
+			campStatusColor(camp.get().getSummaryStatus()));
+		if (members == 0 && infoY + 21 <= bodyBottom - 2) {
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "camp.no_spawns"), formX, infoY + 12,
+				formWidth, UiTheme.TEXT_DISABLED);
+		}
 	}
 
 	private void renderStatsLabels(DrawContext context, int row) {
@@ -1487,6 +1819,10 @@ public class DungeonManagementScreen extends Screen {
 			if (mineViewFields.contains(field) && isMineFieldInvalid(field)) {
 				border = UiTheme.ERROR;
 			}
+			if ((campViewFields.contains(field) && isCampFieldInvalid(field))
+					|| (field == spawnCampField && isSpawnCampInvalid())) {
+				border = UiTheme.ERROR;
+			}
 			UiTheme.panel(context, x, y, width, FIELD_HEIGHT, 0xFF121317, border);
 		}
 	}
@@ -1541,7 +1877,11 @@ public class DungeonManagementScreen extends Screen {
 	}
 
 	private ScrollList<?> currentList() {
-		return section == Section.MINES ? mineList : spawnList;
+		return switch (section) {
+			case MINES -> mineList;
+			case CAMPS -> campList;
+			default -> spawnList;
+		};
 	}
 
 	@Override

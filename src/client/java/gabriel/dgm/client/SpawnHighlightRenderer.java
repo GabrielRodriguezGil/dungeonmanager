@@ -2,6 +2,7 @@ package gabriel.dgm.client;
 
 import java.util.List;
 
+import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
@@ -54,8 +55,8 @@ public final class SpawnHighlightRenderer {
 		selectionDimension = dimension == null ? "" : dimension;
 	}
 
-	/** Corners typed in the mine form while the GUI is open (null = nothing to preview). */
-	public static void setMinePreview(BlockPos first, BlockPos second) {
+	/** Corners typed in the mine or camp form while the GUI is open (null = nothing to preview). */
+	public static void setAreaPreview(BlockPos first, BlockPos second) {
 		minePreviewFirst = first;
 		minePreviewSecond = second;
 	}
@@ -82,7 +83,7 @@ public final class SpawnHighlightRenderer {
 			return;
 		}
 		if (minePreviewFirst != null && minePreviewSecond != null) {
-			// Mine being edited in the GUI: shown even with the highlight off.
+			// Mine or camp being edited in the GUI: shown even with the highlight off.
 			Box preview = new Box(
 				Math.min(minePreviewFirst.getX(), minePreviewSecond.getX()),
 				Math.min(minePreviewFirst.getY(), minePreviewSecond.getY()),
@@ -119,6 +120,35 @@ public final class SpawnHighlightRenderer {
 				.offset(-cameraX, -cameraY, -cameraZ);
 			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
 				mineBox.expand(0.015D), 1.0F, 0.78F, 0.2F, mine.isEnabled() ? 0.9F : 0.4F);
+		}
+
+		// Camps coloured by status: red = active, green = cleared or waiting, grey = paused.
+		for (CampDefinition camp : selectedDungeon.getCamps()) {
+			Box campBox = new Box(camp.getMinX(), camp.getMinY(), camp.getMinZ(),
+				camp.getMaxX() + 1, camp.getMaxY() + 1, camp.getMaxZ() + 1)
+				.offset(-cameraX, -cameraY, -cameraZ);
+			float red;
+			float green;
+			float blue;
+			switch (camp.getSummaryStatus()) {
+				case ACTIVE -> {
+					red = 1.0F;
+					green = 0.25F;
+					blue = 0.25F;
+				}
+				case PAUSED -> {
+					red = 0.55F;
+					green = 0.55F;
+					blue = 0.6F;
+				}
+				default -> {
+					red = 0.3F;
+					green = 0.95F;
+					blue = 0.4F;
+				}
+			}
+			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
+				campBox.expand(0.02D), red, green, blue, 0.9F);
 		}
 
 		for (SpawnDefinition spawn : selectedDungeon.getSpawns()) {
