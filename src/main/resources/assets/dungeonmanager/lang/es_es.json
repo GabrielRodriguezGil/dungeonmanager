@@ -1,8 +1,8 @@
 {
   "itemGroup.dungeonmanager.main": "Dungeon Manager",
   "item.dungeonmanager.simplesword": "Espada del Vacío",
-  "entity.dungeonmanager.goblin": "Goblin",
-  "item.dungeonmanager.goblin_spawn_egg": "Huevo generador de goblin",
+  "entity.dungeonmanager.goblin": "Goblin guerrero",
+  "item.dungeonmanager.goblin_spawn_egg": "Huevo generador de goblin guerrero",
   "entity.dungeonmanager.goblin_archer": "Goblin arquero",
   "item.dungeonmanager.goblin_archer_spawn_egg": "Huevo generador de goblin arquero",
   "entity.dungeonmanager.goblin_arrow": "Flecha de goblin",

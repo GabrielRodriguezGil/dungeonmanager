@@ -29,7 +29,8 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 
 /**
- * Mini boss of the goblin camps: big, slow and tough melee goblin with a club.
+ * Tank of the goblin camps (2-3 per camp): big, slow and tough melee goblin with a club. A camp leader is a Great
+ * Goblin with more health and a custom name, set from the Stats tab of its spawn.
  * <p>
  * Besides its normal hits it performs a ground slam ({@link GreatGoblinSlamGoal}) every few seconds when a player is
  * close: after a short wind-up it damages and knocks back every player around it, never the mod's own mobs. Both
@@ -53,13 +54,14 @@ public class GreatGoblinEntity extends GoblinEntity {
 	}
 
 	/**
-	 * Base stats for level 50-65 players: survives ~5 hits of ~170. Damage is vanilla-scale because Prominence
-	 * multiplies mob damage by the player's level (about 135 per hit at level 50 on hard, before armor).
+	 * Base stats for level 50-65 players: survives ~6 hits of ~170. Damage is vanilla-scale because Prominence
+	 * multiplies mob damage by the player's level (about 103 per hit at level 50 on hard, before armor). Kept low
+	 * because several of them fight together.
 	 */
 	public static DefaultAttributeContainer.Builder createGreatGoblinAttributes() {
 		return HostileEntity.createHostileAttributes()
-			.add(EntityAttributes.GENERIC_MAX_HEALTH, 800.0D)
-			.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5.0D)
+			.add(EntityAttributes.GENERIC_MAX_HEALTH, 1000.0D)
+			.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 3.0D)
 			.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.25D)
 			.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 32.0D)
 			.add(EntityAttributes.GENERIC_ARMOR, 8.0D)

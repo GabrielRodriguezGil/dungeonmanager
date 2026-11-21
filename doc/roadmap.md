@@ -20,7 +20,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 9 | Goblin chamán (círculos mágicos: erupción y raíces) | ✅ |
 | 10 | Mena de maná (cristales de maná y mana shards) | ✅ |
 | 11 | Primera prueba en el servidor dedicado | ✅ |
-| 12 | Goblin guerrero definitivo y Great Goblin como tanque | ⏳ |
+| 12 | Goblin guerrero definitivo y Great Goblin como tanque | ✅ |
 | 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ⏳ |
 | 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ⏳ |
 | 15+ | Boss del piso 5, bichos de pasillo | 💬 |
@@ -31,7 +31,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 
 ## Balance objetivo (aplica a todos los mobs definitivos)
 
-El goblin actual (16 PV, 3 de daño) es **solo de prueba**. Los mobs definitivos tienen que estar equilibrados para el nivel real del grupo en Prominence II:
+El goblin de prueba (16 PV, 3 de daño) pasó a ser el goblin guerrero definitivo en la fase 12. Los mobs definitivos tienen que estar equilibrados para el nivel real del grupo en Prominence II:
 
 - Jugadores entre **nivel 50 y 65**, con **200–300+ de vida**.
 - Daño de los jugadores: por ejemplo, una ballesta que hace **~170 por flecha**.
@@ -485,15 +485,16 @@ El mod sirve para montar cualquier dungeon. Esto es cómo la monta el usuario en
 
 ---
 
-## Fase 12: Goblin guerrero definitivo y Great Goblin como tanque ⏳
+## Fase 12: Goblin guerrero definitivo y Great Goblin como tanque ✅
 
 Cambio de stats, sin modelos nuevos:
 
 - **Goblin guerrero:** el goblin de prueba (`dungeonmanager:goblin`, el del cuchillo) pasa a ser el melee definitivo. Mismo modelo, animaciones e **ID**, así los spawns que ya existen siguen funcionando.
-  - Stats base propuestas: **vida 300, daño 2** (el melee que hace de pared, sin pegar más que un arquero). El resto (velocidad, armadura, detección), en línea con los demás goblins.
-  - Nombre visible: "Goblin guerrero" / "Goblin Warrior" (por confirmar al planificar).
+  - Stats base: **vida 300, daño 2, velocidad 0,30** (antes 0,32), armadura 2, detección 24. Es el melee que hace de pared, sin pegar más que un arquero.
+  - Nombre: "Goblin guerrero" / "Goblin Warrior" (también el huevo).
 - **Great Goblin:** pasa de mini boss a **tanque del campamento** (2–3 por campamento).
-  - Propuesta: bajar el daño base de **5 a 3** y mantener (o subir) los 800 de vida. Se revisa el golpe en área para que varios a la vez no sean un one-shot.
+  - Stats base: **vida 1000** (antes 800) y **daño 3** (antes 5). El resto sigue igual (velocidad 0,25, armadura 8, empuje 0,6).
+  - El golpe en área sigue haciendo `attack_damage × 1,0`: unos 103 en difícil a nivel 50, antes de la armadura, así que 2–3 a la vez ya no hacen un one-shot.
 - Actualizar README, traducciones y "Balance objetivo" si cambia algo.
 
 **Terminado cuando:**

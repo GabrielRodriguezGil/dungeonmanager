@@ -19,7 +19,11 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-/** Small, fast and fragile melee goblin. First (test) mob of the mod. */
+/**
+ * Goblin warrior: the regular melee goblin of the camps. Small and quick, it holds the line in front of the archers
+ * and shamans. Tough for level 50-65 players (survives 2 hits of ~170); damage is vanilla-scale because Prominence
+ * multiplies mob damage by the player's level.
+ */
 public class GoblinEntity extends DungeonMobEntity {
 	public GoblinEntity(EntityType<? extends GoblinEntity> type, World world) {
 		super(type, world);
@@ -28,9 +32,9 @@ public class GoblinEntity extends DungeonMobEntity {
 	/** Base stats: what a "normal" goblin has when its spawn does not override anything. */
 	public static DefaultAttributeContainer.Builder createGoblinAttributes() {
 		return HostileEntity.createHostileAttributes()
-			.add(EntityAttributes.GENERIC_MAX_HEALTH, 16.0D)
-			.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 3.0D)
-			.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.32D)
+			.add(EntityAttributes.GENERIC_MAX_HEALTH, 300.0D)
+			.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 2.0D)
+			.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.30D)
 			.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 24.0D)
 			.add(EntityAttributes.GENERIC_ARMOR, 2.0D);
 	}

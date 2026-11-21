@@ -1,8 +1,8 @@
 {
   "itemGroup.dungeonmanager.main": "Dungeon Manager",
   "item.dungeonmanager.simplesword": "Void Sword",
-  "entity.dungeonmanager.goblin": "Goblin",
-  "item.dungeonmanager.goblin_spawn_egg": "Goblin Spawn Egg",
+  "entity.dungeonmanager.goblin": "Goblin Warrior",
+  "item.dungeonmanager.goblin_spawn_egg": "Goblin Warrior Spawn Egg",
   "entity.dungeonmanager.goblin_archer": "Goblin Archer",
   "item.dungeonmanager.goblin_archer_spawn_egg": "Goblin Archer Spawn Egg",
   "entity.dungeonmanager.goblin_arrow": "Goblin Arrow",
