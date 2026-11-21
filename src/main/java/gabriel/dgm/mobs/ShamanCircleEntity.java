@@ -60,6 +60,9 @@ public class ShamanCircleEntity extends Entity {
 	/** Mint green of the shaman's magic (RGB 0-1). */
 	public static final Vector3f MINT = new Vector3f(0.50F, 1.0F, 0.83F);
 	private static final DustParticleEffect MINT_DUST = new DustParticleEffect(MINT, 1.2F);
+	/** Red of the warning circles (RGB 0-1). */
+	public static final Vector3f WARNING_RED = new Vector3f(1.0F, 0.15F, 0.1F);
+	private static final DustParticleEffect RED_DUST = new DustParticleEffect(WARNING_RED, 1.2F);
 
 	private static final TrackedData<Byte> KIND =
 		DataTracker.registerData(ShamanCircleEntity.class, TrackedDataHandlerRegistry.BYTE);
@@ -73,7 +76,9 @@ public class ShamanCircleEntity extends Entity {
 		/** Earth eruption: damage and launch upwards. */
 		ERUPTION,
 		/** Roots burst out and hold whoever is inside ({@link ShamanRootEntity}). */
-		ROOTS
+		ROOTS,
+		/** Visual only, drawn red: marks where something will hit (e.g. the Goblin Berserker's leap). */
+		WARNING
 	}
 
 	private UUID ownerUuid;
@@ -102,8 +107,10 @@ public class ShamanCircleEntity extends Entity {
 		circle.ownerUuid = caster.getUuid();
 		circle.damage = damage;
 		world.spawnEntity(circle);
-		world.playSound(null, ground.x, ground.y, ground.z, SoundEvents.ENTITY_EVOKER_PREPARE_ATTACK,
-			SoundCategory.HOSTILE, 1.0F, 0.6F);
+		if (kind != Kind.WARNING) {
+			world.playSound(null, ground.x, ground.y, ground.z, SoundEvents.ENTITY_EVOKER_PREPARE_ATTACK,
+				SoundCategory.HOSTILE, 1.0F, 0.6F);
+		}
 		return circle;
 	}
 
@@ -158,7 +165,7 @@ public class ShamanCircleEntity extends Entity {
 		for (int i = 0; i < 2; i++) {
 			double angle = random.nextDouble() * Math.PI * 2.0D;
 			double r = radius * (0.85D + random.nextDouble() * 0.15D);
-			getWorld().addParticle(MINT_DUST, getX() + Math.cos(angle) * r, getY() + 0.1D,
+			getWorld().addParticle(getKind() == Kind.WARNING ? RED_DUST : MINT_DUST, getX() + Math.cos(angle) * r, getY() + 0.1D,
 				getZ() + Math.sin(angle) * r, 0.0D, 0.0D, 0.0D);
 		}
 	}
@@ -167,6 +174,9 @@ public class ShamanCircleEntity extends Entity {
 		switch (getKind()) {
 			case ERUPTION -> erupt(world);
 			case ROOTS -> spawnRoots(world);
+			case WARNING -> {
+				// Visual only: whoever cast it resolves the hit.
+			}
 		}
 	}
 

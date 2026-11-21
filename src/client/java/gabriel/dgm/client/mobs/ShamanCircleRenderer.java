@@ -20,7 +20,7 @@ import net.minecraft.util.math.RotationAxis;
 /**
  * Draws the goblin shaman's magic circle: two flat, full-bright layers on the ground (outer ring of runes and inner
  * hexagram) spinning in opposite directions. While it charges it grows in, pulses and spins faster and faster; when
- * the spell resolves it flashes and fades out.
+ * the spell resolves it flashes and fades out. Warning circles ({@code Kind.WARNING}) use the same layers tinted red.
  */
 public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 	private static final Identifier OUTER =
@@ -29,6 +29,9 @@ public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 		new Identifier(DungeonManager.MOD_ID, "textures/effect/shaman_circle_inner.png");
 	/** Ticks the circle takes to grow to full size. */
 	private static final float GROW_TICKS = 6.0F;
+	private static final int[] WHITE = {255, 255, 255};
+	/** Multiplies the mint textures into a bright red. */
+	private static final int[] RED = {255, 40, 30};
 
 	public ShamanCircleRenderer(EntityRendererFactory.Context context) {
 		super(context);
@@ -60,15 +63,16 @@ public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 		alpha = MathHelper.clamp(alpha, 0.0F, 1.0F);
 		float size = radius * scale;
 
+		int[] tint = entity.getKind() == ShamanCircleEntity.Kind.WARNING ? RED : WHITE;
 		matrices.push();
-		drawLayer(matrices, vertexConsumers, OUTER, 0.02F, spin, size, alpha);
-		drawLayer(matrices, vertexConsumers, INNER, 0.03F, -spin * 1.4F, size, alpha);
+		drawLayer(matrices, vertexConsumers, OUTER, 0.02F, spin, size, alpha, tint);
+		drawLayer(matrices, vertexConsumers, INNER, 0.03F, -spin * 1.4F, size, alpha, tint);
 		matrices.pop();
 		super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
 	}
 
 	private static void drawLayer(MatrixStack matrices, VertexConsumerProvider vertexConsumers, Identifier texture,
-			float height, float angle, float size, float alpha) {
+			float height, float angle, float size, float alpha, int[] tint) {
 		matrices.push();
 		matrices.translate(0.0F, height, 0.0F);
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(angle));
@@ -78,17 +82,17 @@ public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 		VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentEmissive(texture));
 		int a = (int) (alpha * 255.0F);
 		// Facing up (counter-clockwise seen from above).
-		vertex(consumer, position, normal, -size, -size, 0.0F, 0.0F, a);
-		vertex(consumer, position, normal, -size, size, 0.0F, 1.0F, a);
-		vertex(consumer, position, normal, size, size, 1.0F, 1.0F, a);
-		vertex(consumer, position, normal, size, -size, 1.0F, 0.0F, a);
+		vertex(consumer, position, normal, -size, -size, 0.0F, 0.0F, a, tint);
+		vertex(consumer, position, normal, -size, size, 0.0F, 1.0F, a, tint);
+		vertex(consumer, position, normal, size, size, 1.0F, 1.0F, a, tint);
+		vertex(consumer, position, normal, size, -size, 1.0F, 0.0F, a, tint);
 		matrices.pop();
 	}
 
 	private static void vertex(VertexConsumer consumer, Matrix4f position, Matrix3f normal, float x, float z,
-			float u, float v, int alpha) {
+			float u, float v, int alpha, int[] tint) {
 		consumer.vertex(position, x, 0.0F, z)
-			.color(255, 255, 255, alpha)
+			.color(tint[0], tint[1], tint[2], alpha)
 			.texture(u, v)
 			.overlay(OverlayTexture.DEFAULT_UV)
 			.light(LightmapTextureManager.MAX_LIGHT_COORDINATE)

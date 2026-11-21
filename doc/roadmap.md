@@ -23,7 +23,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 12 | Goblin guerrero definitivo y Great Goblin como tanque | ✅ |
 | 13 | Campamentos (spawns agrupados que se limpian y reinician juntos) | ✅ |
 | 14 | Cofre de campamento (se desbloquea al limpiarlo, loot por jugador) | ✅ |
-| 15+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 15 | Goblin Berserker (miniboss del piso 1) | ✅ |
+| 16+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -557,6 +558,72 @@ Ahora cada spawn repone su oleada por su cuenta, así que un campamento nunca se
 - [ ] Al limpiarlo, el cofre se desbloquea y cada jugador de la pareja abre su propio loot.
 - [ ] Un jugador que no estuvo en el combate recibe el aviso de no participante.
 - [ ] Al reiniciarse el campamento, el cofre se bloquea y el loot se renueva.
+
+---
+
+## Fase 15: Goblin Berserker ✅
+
+### Goblin Berserker (`dungeonmanager:goblin_berserker`, "Goblin Berserker")
+- **Concepto:** el primer miniboss "de verdad", al final del piso 1. Una pareja se enfrenta a él sola en su sala. Tiene que ser complicado y divertido, con mecánicas que se vean venir: **todos los ataques avisan y todos se pueden evitar**.
+- **Aspecto** (imagen de referencia: [`doc/references/goblin_berserker.webp`](references/goblin_berserker.webp)):
+  - Más grande que el Great Goblin: unos **1,4 × 2,8 bloques** (el Great Goblin mide 1,0 × 2,1).
+  - Capa de piel, hombreras de hierro con pinchos y cota de malla.
+  - Faldón con un cráneo y vendas.
+  - Lanza a la espalda con dos calaveras clavadas.
+  - **Un hacha en cada mano.**
+- **Stats base:** vida **3500**, daño **4** (unos 120 por golpe a nivel 50 en difícil, antes de la armadura), armadura **10**, resistencia al empuje **0,9**. Más tanque y más fuerte que el Great Goblin (1000 de vida, daño 3).
+- **Ataques:**
+  1. **Golpes cruzados:** alterna las hachas. Cada 3.er golpe es un **tajo en X** que aplica **Sangrado** (efecto propio, daño por segundo pequeño durante unos 4 s).
+  2. **Torbellino:** levanta las hachas y gruñe, y después gira 3 s avanzando despacio. Golpea varias veces y empuja en un radio de unos 3 bloques. Al terminar se queda **mareado 2 s** y recibe **+50 % de daño**: es la ventana de DPS.
+  3. **Hacha bumerán:** lanza un hacha (proyectil propio) contra el jugador **más alejado**. Vuela en línea recta, **vuelve** a su mano y golpea a la ida y a la vuelta. Mientras está en el aire, él pega con una sola mano.
+  4. **Salto aplastante:** salta hacia el jugador **más lejano**. Un círculo rojo en el suelo marca dónde va a caer unos 1,2 s antes de aterrizar. Al caer hace daño en área y empuja.
+  5. **Furia (por debajo del 50 % de vida):** un **rugido** que empuja y da Lentitud 2 s a todos. Los ojos se le ponen rojos (glowmask) y a partir de ahí ataca más rápido y hace el torbellino más a menudo.
+- **Drops:** algo mejores que los del Great Goblin (oro, hierro, esmeralda segura) y unos 100 de XP.
+- **Uso:** spawn suelto en su sala, sin campamento. Ningún ataque daña a los mobs del mod.
+- **Modelo / animaciones (GeckoLib):** `idle`, `walk`, `attack`, y las de las habilidades: `cross_slash`, `whirlwind`, `dizzy`, `throw`, `leap`, `land` y `roar`.
+- **Sonidos:** provisionales, de vanilla.
+
+**Decidido al planificar:**
+- **Dos partes.** 15a (1.8.0): modelo, textura, stats, drops, golpes cruzados con Sangrado, y torbellino con mareo. 15b (1.9.0): hacha bumerán, salto aplastante y furia.
+- **Grito de guerra en la furia: sí.** Invoca una sola vez a 2 goblins guerreros. Se puede desactivar con una constante en el código (`REINFORCEMENTS_ENABLED`), sin campo en la GUI. Los guerreros desaparecen sin loot si el Berserker desaparece (salvo por descarga del chunk).
+- **Cifras** (constantes, se afinan al probar): torbellino cada 14 s (9 s en furia) con radio 3; hacha cada 12 s; salto cada 16 s con el objetivo a ≥ 6 bloques y radio 3,5.
+
+### Parte 15a ✅ (1.8.0)
+- `GoblinBerserkerEntity` (hereda de `GoblinEntity`), `GoblinBerserkerMeleeGoal` y `GoblinBerserkerWhirlwindGoal`.
+- **Golpes cruzados:** alterna las hachas (`attack` / `attack_left`). Cada 3.er golpe es el tajo en X (`cross_slash`): 0,6 s de aviso (se para, cruza las hachas, gruñe y raspa el hacha); acierta solo si el objetivo sigue a su alcance + 0,5 bloques. Hace `attack_damage × 1,3` y aplica **Sangrado** 4 s.
+- **Sangrado** (`dungeonmanager:bleeding`, `BleedingStatusEffect`): el efecto solo pone el icono y las partículas. El daño lo hace el Berserker cada segundo (`attack_damage × 0,1`, con él como atacante para que Prominence lo escale; unos 12/s a nivel 50 en difícil). El tipo de daño está en `minecraft:no_knockback`. Si el Berserker muere o te tomas leche, se acaba.
+- **Torbellino:** con un jugador a ≤ 6 bloques, cada 14 s (el primero a los 5 s). 0,9 s de aviso (`whirlwind_windup`: abre los brazos y ruge), 3 s girando (`whirlwind`) hacia el objetivo a media velocidad. Cada 0,5 s golpea a los jugadores a 3 bloques con `attack_damage × 0,6` y los empuja. Después, **2 s mareado** (`dizzy`, chispas sobre la cabeza) recibiendo **+50 %** de daño.
+- Tipos de daño `goblin_berserker_cross_slash`, `goblin_berserker_whirlwind` y `goblin_berserker_bleed`, con sus mensajes de muerte. Inmune a Sangrado y Enraizado.
+- Stats: vida 3500, daño 4, velocidad 0,26, armadura 10, dureza 2, empuje 0,9, detección 32. 100 de XP.
+- Drops: 8–14 pepitas de oro (+0–3 por botín), 2–4 lingotes de oro, 1–3 de hierro, una esmeralda segura y otra al 30 %.
+- Modelo `goblin_berserker.geo.json` (128×128) con los huesos `cape`, `skirt`, `back_spear`, `axe_right` y `axe_left` (este se ocultará al lanzar el hacha). Textura e icono de Sangrado: `doc/tools/generate_goblin_berserker_texture.ps1` (para retocar en Blockbench).
+
+**Terminado cuando (15a):** probado en el juego por el usuario.
+- [x] Aparece con su modelo desde el huevo (pestaña del creativo) y desde un spawn suelto, y se parece a la imagen.
+- [x] Alterna las hachas; el tajo en X avisa y falla si retrocedes; si te da, aplica Sangrado.
+- [x] El torbellino avisa, se puede esquivar alejándose y termina en mareo con +50 % de daño recibido.
+- [x] Ningún ataque hiere a los mobs del mod; los mensajes de muerte y los drops salen bien.
+
+### Parte 15b ✅ (1.9.0)
+- **Hacha bumerán** (`GoblinBerserkerThrowGoal`, `BerserkerAxeEntity`, `dungeonmanager:berserker_axe`):
+  - Cada 12 s (la primera a los 8 s), contra el jugador más alejado a 6–16 bloques. 0,7 s de aviso (anim `throw`).
+  - La ida va recta a 0,8 bloques/tick, hasta 14 bloques o hasta chocar con un bloque. La vuelta, a 0,9 bloques/tick, persigue su mano atravesando bloques.
+  - `attack_damage × 0,8` a cada jugador una vez a la ida y otra a la vuelta, con el tipo `goblin_berserker_axe`.
+  - Mientras vuela, el modelo oculta `axe_left`: solo pega con la derecha y el tajo en X espera. No se guarda; si se pierde, el Berserker recupera el hacha.
+- **Salto aplastante** (`GoblinBerserkerLeapGoal`):
+  - Cada 16 s (el primero a los 10 s), contra el jugador más alejado a 6–16 bloques.
+  - `ShamanCircleEntity` con el nuevo tipo `WARNING` (solo visual, teñido de rojo) marca el punto 1,2 s antes de caer: 8 ticks agachado y 16 de vuelo en parábola de 3 bloques con `move(SELF)`, así respeta paredes y techos.
+  - Al caer: radio 3,5, `attack_damage × 1,0`, empuje 1,2 y elevación 0,5. Tipo de daño `goblin_berserker_leap`.
+- **Furia** (`GoblinBerserkerRoarGoal`):
+  - Por debajo del 50 % de vida, una sola vez (se guarda en NBT).
+  - Rugido (anim `roar`): empuje 1,0 y Lentitud I 2 s a 8 bloques. Invoca 2 goblins guerreros (`REINFORCEMENTS_ENABLED`), que desaparecen sin loot si el Berserker muere o se elimina.
+  - Ojos rojos (glowmask solo en furia), golpes cada 16 ticks en vez de 20 y torbellino cada 9 s.
+
+**Terminado cuando (15b):** probado en el juego por el usuario.
+- [x] El hacha bumerán va al jugador más alejado, vuelve y golpea a la ida y a la vuelta.
+- [x] El salto marca el círculo rojo ~1,2 s antes de caer.
+- [x] Por debajo del 50 % ruge, se le encienden los ojos, se vuelve más agresivo y llama a 2 guerreros una vez.
+- [x] La pelea en pareja (nivel 50–65) es un reto, pero se puede ganar.
 
 ---
 

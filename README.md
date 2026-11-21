@@ -464,13 +464,15 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin guerrero (*Goblin Warrior*) | `dungeonmanager:goblin` | 300 | 2 (escala vanilla) | 0,30 (zombi: 0,23) | 2 | El melee normal de los campamentos: pequeño (1,2 bloques) y rápido, hace de pared delante de arqueros y chamanes. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
 | Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta 0–3 flechas (más con botín) y 0–1 pepita de oro. |
 | Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 1000 | 3 (escala vanilla) | 0,25 | 8 | Tanque de los campamentos (2–3 por campamento; el jefe es uno con más vida y nombre visible, puesto desde la pestaña Stats): grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta 4–9 pepitas de oro (más con botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de experiencia. |
+| Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (spawn suelto, sin campamento). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta 8–14 pepitas de oro (más con botín), 2–4 lingotes de oro, 1–3 de hierro, 1–2 esmeraldas y 100 de experiencia. |
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (más con botín). |
 | Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta 2–5 de hierro en bruto y 2–5 de oro en bruto (más con botín), 1–3 de cobre en bruto, un diamante (10 %) y 40 de experiencia. |
 | Goblin chamán | `dungeonmanager:goblin_shaman` | 220 | 3 (escala vanilla) | 0,27 | 2 | Mago de tierra con capucha, braga y un bastón con una gema menta que brilla. Se queda a unos 12 bloques y lanza **hechizos con un círculo mágico en el suelo**: una **erupción** y unas **raíces** que inmovilizan. Si lo arrinconas, te aparta con un bastonazo. Suelta 0–2 huesos (más con botín), un fragmento de amatista (25 %) y 10 de experiencia. |
 | Acólito de la Luz | `dungeonmanager:luminar_acolyte` | 200 | 3 (escala vanilla) | 0,27 | 2 | Primer mob de la mini dungeon **Luminar**. Túnica blanca con ribetes dorados, capucha con el rostro en sombra y un báculo dorado con una cruz que brilla. Se queda a unos 12 bloques y lanza **proyectiles de luz**; si lo arrinconas, te aparta con un bastonazo. Suelta 0–3 pepitas de oro (más con botín), polvo de piedra luminosa (20 %) y 10 de experiencia. |
 | *(Proyectil de luz)* | `dungeonmanager:light_bolt` | – | – | – | – | Proyectil del acólito. No se puede invocar ni usar en un spawn. |
 | *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
-| *(Círculo mágico, raíces de chamán)* | `dungeonmanager:shaman_circle`, `dungeonmanager:shaman_root` | – | – | – | – | Efectos de los hechizos del chamán. No se pueden invocar ni usar en un spawn. |
+| *(Círculo mágico, raíces de chamán)* | `dungeonmanager:shaman_circle`, `dungeonmanager:shaman_root` | – | – | – | – | Efectos de los hechizos del chamán (el círculo también marca en rojo el salto del Berserker). No se pueden invocar ni usar en un spawn. |
+| *(Hacha del berserker)* | `dungeonmanager:berserker_axe` | – | – | – | – | Hacha bumerán del Goblin Berserker. No se puede invocar ni usar en un spawn. |
 
 Las stats de todos los goblins están pensadas para jugadores de nivel 50–65.
 
@@ -490,6 +492,24 @@ Las stats de todos los goblins están pensadas para jugadores de nivel 50–65.
 - El golpe en área **no afecta a los mobs del mod**, así que no hiere a los goblins de su campamento.
 - Usa su propio tipo de daño (`dungeonmanager:great_goblin_slam`), con su propio mensaje de muerte ("fue aplastado por Gran goblin").
 - Mide 2,1 bloques: no cabe por pasillos de 2 bloques de alto. Tenlo en cuenta al construir los campamentos.
+
+**Goblin Berserker:**
+- Todos sus ataques avisan y todos se pueden esquivar. El campo *Daño* de la pestaña Stats ajusta todos a la vez, y ninguno afecta a los mobs del mod.
+- **Golpes cruzados:** alterna el hacha derecha y la izquierda. **Cada 3.er golpe es un tajo en X:** se para, cruza las hachas por encima de la cabeza y gruñe (0,6 s de aviso). Si sigues a su alcance (medio bloque más que un golpe normal), te da `attack_damage × 1,3` y te deja **Sangrado** (`dungeonmanager:bleeding`) 4 s. Si retrocedes a tiempo, falla.
+  - El Sangrado hace `attack_damage × 0,1` cada segundo (unos 12 a nivel 50 en difícil) y no empuja. El daño lo hace el propio Berserker, así que se escala como sus golpes y para si él muere. La leche lo quita.
+- **Torbellino** (cada 14 s; el primero a los 5 s, con un jugador a 6 bloques o menos): se para, abre los brazos y ruge (0,9 s de aviso). Después gira 3 s avanzando despacio hacia su objetivo; cada 0,5 s golpea a los **jugadores** a 3 bloques con `attack_damage × 0,6` y los empuja hacia fuera. Para esquivarlo, aléjate: camina a la mitad de su velocidad.
+- **Mareo:** al terminar el torbellino se queda **quieto 2 s**, con chispas sobre la cabeza, y **recibe +50 % de daño**. Es la ventana para pegarle fuerte.
+- Es inmune a su propio Sangrado y a Enraizado.
+- Tipos de daño propios, con su mensaje de muerte: `goblin_berserker_cross_slash` ("fue despedazado por el tajo en X de…"), `goblin_berserker_whirlwind` ("fue triturado por el torbellino de…") y `goblin_berserker_bleed` ("se desangró por las hachas de…"), `goblin_berserker_axe` ("fue alcanzado por el hacha de…") y `goblin_berserker_leap` ("fue aplastado por el salto de…"). Ninguno ignora la armadura.
+- Mide 2,8 bloques: su sala necesita al menos 3 bloques de alto.
+- **Hacha bumerán** (cada 12 s; la primera a los 8 s): si un jugador está a 6–16 bloques, se para, echa el brazo izquierdo atrás y gruñe (0,7 s de aviso), y lanza el hacha al jugador **más alejado**.
+  - El hacha va recta unos 14 bloques (o hasta chocar con un bloque) y **vuelve a su mano** atravesando bloques. Golpea con `attack_damage × 0,8` una vez a la ida y otra a la vuelta a cada jugador que toque. Para esquivarla, apártate de su línea, también a la vuelta.
+  - Mientras está en el aire, le falta el hacha izquierda: solo pega con la derecha y no hace el tajo en X.
+- **Salto aplastante** (cada 16 s; el primero a los 10 s): elige al jugador **más alejado** (6–16 bloques) y aparece un **círculo rojo** bajo sus pies. Se agacha, salta y **cae en el círculo 1,2 s después**: `attack_damage × 1,0` y un buen empujón a todos los jugadores a 3,5 bloques. Sal del círculo a tiempo.
+- **Furia** (por debajo del 50 % de vida, una sola vez, también tras reiniciar el servidor):
+  - **Rugido:** se para, abre los brazos y ruge. Empuja a los jugadores a 8 bloques y les da **Lentitud I 2 s**.
+  - **Grito de guerra:** invoca **2 goblins guerreros** a sus lados. Si el Berserker muere o se elimina (por ejemplo, con Reiniciar), sus guerreros desaparecen sin loot. Se puede desactivar en el código (`GoblinBerserkerEntity.REINFORCEMENTS_ENABLED`).
+  - A partir de ahí **le brillan los ojos en rojo**, pega un 25 % más rápido y hace el torbellino cada 9 s.
 
 **Goblin minero:**
 - Ataca con el pico como un goblin normal, pero **cada tercer golpe que acierta es un golpe perforante**: salen partículas de crítico y suena un golpe metálico.
@@ -535,9 +555,10 @@ Las stats de todos los goblins están pensadas para jugadores de nivel 50–65.
 
 Por eso el campo **Daño** tiene que ir en escala vanilla (unos 2–6). Detalles en la sección "Balance objetivo" de `doc/roadmap.md`.
 
-Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1`, `generate_great_goblin_texture.ps1`, `generate_goblin_miner_texture.ps1`, `generate_great_goblin_miner_texture.ps1`, `generate_goblin_shaman_texture.ps1`, `generate_shaman_circle_textures.ps1` y `generate_shaman_root_textures.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
+Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_texture.ps1`, `generate_goblin_archer_texture.ps1`, `generate_great_goblin_texture.ps1`, `generate_goblin_berserker_texture.ps1` (también la glowmask de los ojos y el icono de Sangrado), `generate_goblin_miner_texture.ps1`, `generate_great_goblin_miner_texture.ps1`, `generate_goblin_shaman_texture.ps1`, `generate_shaman_circle_textures.ps1` y `generate_shaman_root_textures.ps1`), y se pueden retocar libremente. Los sonidos son provisionales:
 - Goblins: los del zombi con un tono más agudo, y el del esqueleto al disparar.
 - Gran goblin: los del zombi con un tono más grave, y el golpe del gólem de hierro con una pequeña explosión en el golpe en área.
+- Goblin Berserker: los del zombi aún más graves, el raspado del hacha antes del tajo en X, el rugido del devastador (agudo) antes del torbellino y el barrido de espada en cada golpe del torbellino y del hacha bumerán, el tridente al lanzar y recoger el hacha, y el golpe del gólem con una explosión al caer del salto.
 - Gran goblin minero: los del zombi con un tono más grave, el pistón como motor del taladro y un golpe metálico en cada golpe del taladro.
 - Goblin chamán: los del goblin, el hechizo del evocador al lanzar, una explosión grave en la erupción y raíces rompiéndose con los colmillos del evocador en las raíces.
 
@@ -582,9 +603,9 @@ src/main/java/gabriel/dgm/
 ├── items/ModItemGroup.java         Pestaña del creativo con todo el mod
 ├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre, cofre de campamento
 │                                   (aspecto agotado en las minas) y ModBlocks (registro)
-└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, minero, gran minero y chamán), el acólito de la Luz,
-                                    sus IA propias (KiteGoal compartido por los mobs a distancia), la flecha de goblin, el proyectil de luz, el círculo y las raíces del chamán,
-                                    el efecto Enraizado, ModMobs y ModEffects (registro)
+└── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, berserker, minero, gran minero y chamán), el acólito de la Luz,
+                                    sus IA propias (KiteGoal compartido por los mobs a distancia), la flecha de goblin, el hacha del berserker, el proyectil de luz, el círculo y las raíces del chamán,
+                                    los efectos Enraizado y Sangrado, ModMobs y ModEffects (registro)
 
 src/client/java/gabriel/dgm/client/
 ├── DungeonManagerClient.java       Punto de entrada del cliente y atajo de teclado (sin asignar)

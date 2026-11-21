@@ -49,6 +49,29 @@ public final class ModMobs {
 	public static final Item GREAT_GOBLIN_SPAWN_EGG = Registry.register(Registries.ITEM, id("great_goblin_spawn_egg"),
 		new SpawnEggItem(GREAT_GOBLIN, 0x3E5F28, 0x6B4426, new FabricItemSettings()));
 
+	/** Miniboss of the first floor: huge goblin with an axe in each hand (single spawn in its own room). */
+	public static final EntityType<GoblinBerserkerEntity> GOBLIN_BERSERKER = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_berserker"),
+		EntityType.Builder.create(GoblinBerserkerEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(1.4F, 2.8F)
+			.maxTrackingRange(10)
+			.build("goblin_berserker"));
+
+	public static final Item GOBLIN_BERSERKER_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("goblin_berserker_spawn_egg"),
+		new SpawnEggItem(GOBLIN_BERSERKER, 0x3E5F28, 0x5A5F66, new FabricItemSettings()));
+
+	/** Boomerang axe thrown by the Goblin Berserker. Not summonable and without attributes. */
+	public static final EntityType<BerserkerAxeEntity> BERSERKER_AXE = Registry.register(Registries.ENTITY_TYPE,
+		id("berserker_axe"),
+		EntityType.Builder.<BerserkerAxeEntity>create(BerserkerAxeEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.5F, 0.5F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("berserker_axe"));
+
 	/** Poor goblin miner with a pickaxe (mine zones). */
 	public static final EntityType<GoblinMinerEntity> GOBLIN_MINER = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_miner"),
@@ -147,6 +170,8 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GOBLIN, GoblinEntity.createGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_ARCHER, GoblinArcherEntity.createGoblinArcherAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_BERSERKER,
+			GoblinBerserkerEntity.createGoblinBerserkerAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_MINER, GoblinMinerEntity.createGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN_MINER,
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
@@ -156,6 +181,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
+			entries.add(GOBLIN_BERSERKER_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);
