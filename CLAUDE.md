@@ -1,6 +1,6 @@
 # Dungeon Manager: pautas para Claude Code
 
-Este archivo se carga automáticamente en cada sesión. Contiene las reglas **permanentes** del proyecto. El plan de trabajo por fases está en dos roadmaps independientes: [doc/roadmap.md](doc/roadmap.md) (principal: cúmulo de maná y goblins) y [doc/roadmap_church.md](doc/roadmap_church.md) (expansión de la iglesia: facción Luminar). Cuando el usuario pida una fase, confirma de qué roadmap es.
+Este archivo se carga automáticamente en cada sesión. Contiene las reglas **permanentes** del proyecto. El plan de trabajo por fases está en dos roadmaps independientes: [doc/roadmap.md](doc/roadmap.md) (principal: cúmulo de maná y goblins) y [doc/roadmap_church.md](doc/roadmap_church.md) (expansión de la iglesia: facción Luminar). Cuando el usuario pida una fase, confirma de qué roadmap es. El diseño de la progresión (pisos, escalado, loot, equipo y crafteo) está en [doc/progresion.md](doc/progresion.md): léelo antes de tocar loot, stats por piso o ítems nuevos.
 
 ## Proyecto
 

@@ -3,6 +3,8 @@
 Plan por fases. Cada fase incluye su objetivo, el alcance, los criterios para darla por terminada y un **prompt listo para pegar en Claude Code en modo plan**. Las reglas generales están en [CLAUDE.md](../CLAUDE.md) y no hace falta repetirlas en los prompts.
 
 > La facción **Luminar** (la iglesia, mini instancias de dungeon) tiene su propio roadmap: [roadmap_church.md](roadmap_church.md).
+>
+> El diseño de la **progresión** (pisos, escalado, núcleos de maná, loot, sets por clase y forja de maná) está en [progresion.md](progresion.md). Las fases que lo implementen se apuntan aquí.
 
 Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 
