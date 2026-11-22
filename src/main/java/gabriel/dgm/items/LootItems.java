@@ -28,6 +28,7 @@ public final class LootItems {
 	// Weapons and tools of the mobs
 	public static final LoreItem RUSTY_DAGGER = weapon("rusty_dagger");
 	public static final LoreItem BROKEN_BOW = weapon("broken_bow");
+	public static final LoreItem GOBLIN_CROSSBOW = weapon("goblin_crossbow");
 	public static final LoreItem CHIPPED_PICKAXE = weapon("chipped_pickaxe");
 	public static final LoreItem SHAMAN_GEM = weapon("shaman_gem");
 	public static final LoreItem GOBLIN_CLUB = weapon("goblin_club");

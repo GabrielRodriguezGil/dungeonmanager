@@ -71,6 +71,11 @@
           "type": "minecraft:item",
           "name": "dungeonmanager:shaman_gem",
           "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:goblin_crossbow",
+          "weight": 15
         }
       ]
     }

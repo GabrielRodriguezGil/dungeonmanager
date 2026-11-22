@@ -283,6 +283,25 @@ def broken_bow(s):
     s.part(curve([(16, 17), (12, 14), (11, 19), (14, 21)], 1), STRING, edges=False, shade_bias=-1)  # ...loose
 
 
+def goblin_crossbow(s):
+    butt, front = (5, 27), (24, 8)
+    s.part(seg((14.5, 15.5), (14.5, 5), 1) | seg((14.5, 15.5), (26, 17.5), 1), STRING, edges=False)   # drawn string
+    s.part(seg(butt, front, 4.2, 3), WOOD, detail=grain(butt, front))                  # stock
+    s.part(seg((5, 27), (9, 23), 4.6), WOOD_D, detail=noise())                          # butt plate
+    s.part(seg((10.5, 21.5), (13.5, 18.5), 3.8), LEATHER, detail=bands((10.5, 21.5), (13.5, 18.5), 1))  # grip
+    s.part(seg((12, 22), (14, 26), 1.4), IRON_D)                                        # trigger
+    prod = [(13.5, 4), (18, 5), (22.5, 8.5), (26, 13), (27, 17.5)]
+    s.part(curve(prod, lambda t: 3.4 - 1.8 * abs(t - 0.5) * 2), "#7A4E2C", detail=noise())  # prod
+    s.part(seg((23, 9), (27, 5), 2.6, 1.6), IRON, detail=noise())                       # stirrup
+    s.dot(26, 5, STEEL)
+    for p in [(13, 4), (14, 4), (27, 18), (27, 17)]:                                    # iron limb tips
+        s.dot(*p, STEEL)
+    for p in [(9, 22), (11, 20), (16, 15), (18, 13), (20, 11), (17, 5), (25, 12), (26, 15)]:  # glowing runes
+        s.dot(*p, "#4DFF9A")
+    s.dot(21, 7, "#C8FFE0")
+    s.halo("#4DFF9A", alpha=55)
+
+
 def chipped_pickaxe(s):
     s.part(seg((5, 27), (21, 11), 3), WOOD, detail=grain((5, 27), (21, 11)))
     s.part(seg((5, 27), (8, 24), 3.6), LEATHER, detail=bands((5, 27), (8, 24), 1))
@@ -590,6 +609,8 @@ ITEMS = OrderedDict([
                       "El óxido no le quitó las ganas de cortar.", "The rust never dulled its will to cut.")),
     ("broken_bow", (broken_bow, "handheld", "Arco roto", "Broken Bow",
                     "Se partió en su último disparo.", "It snapped on its last shot.")),
+    ("goblin_crossbow", (goblin_crossbow, "handheld", "Ballesta goblin", "Goblin Crossbow",
+                         "Sus runas verdes aún guían el virote.", "Its green runes still guide the bolt.")),
     ("chipped_pickaxe", (chipped_pickaxe, "handheld", "Pico mellado", "Chipped Pickaxe",
                          "Picó demasiado cristal de maná.", "It mined too much mana crystal.")),
     ("shaman_gem", (shaman_gem, "generated", "Gema del chamán", "Shaman Gem",
@@ -643,7 +664,7 @@ def update_lang(path, entries):
 def draw_item(item_id):
     s = Sprite(sum(map(ord, item_id)))
     ITEMS[item_id][0](s)
-    if item_id not in ("shaman_gem", "miner_lamp", "rough_gem"):
+    if item_id not in ("shaman_gem", "miner_lamp", "rough_gem", "goblin_crossbow"):
         s.outline()
     else:
         # outline under the halo: redo with the halo removed first

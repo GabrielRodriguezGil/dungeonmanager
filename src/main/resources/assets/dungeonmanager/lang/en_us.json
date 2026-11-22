@@ -8,6 +8,11 @@
   "entity.dungeonmanager.goblin_arrow": "Goblin Arrow",
   "death.attack.dungeonmanager.goblin_arrow": "%1$s was shot by %2$s",
   "death.attack.dungeonmanager.goblin_arrow.item": "%1$s was shot by %2$s using %3$s",
+  "entity.dungeonmanager.goblin_crossbowman": "Goblin Crossbowman",
+  "item.dungeonmanager.goblin_crossbowman_spawn_egg": "Goblin Crossbowman Spawn Egg",
+  "entity.dungeonmanager.goblin_bolt": "Goblin Bolt",
+  "death.attack.dungeonmanager.goblin_crossbow_bolt": "%1$s was pierced by %2$s's bolt",
+  "death.attack.dungeonmanager.goblin_crossbow_bolt.item": "%1$s was pierced by %2$s's bolt using %3$s",
   "entity.dungeonmanager.great_goblin": "Great Goblin",
   "item.dungeonmanager.great_goblin_spawn_egg": "Great Goblin Spawn Egg",
   "death.attack.dungeonmanager.great_goblin_slam": "%1$s was crushed by %2$s",
@@ -287,5 +292,7 @@
   "item.dungeonmanager.rough_gem": "Rough Gem",
   "item.dungeonmanager.rough_gem.lore": "An uncut stone that holds light.",
   "item.dungeonmanager.golden_goblin_idol": "Golden Goblin Idol",
-  "item.dungeonmanager.golden_goblin_idol.lore": "The most prized treasure of a goblin tribe."
+  "item.dungeonmanager.golden_goblin_idol.lore": "The most prized treasure of a goblin tribe.",
+  "item.dungeonmanager.goblin_crossbow": "Goblin Crossbow",
+  "item.dungeonmanager.goblin_crossbow.lore": "Its green runes still guide the bolt."
 }

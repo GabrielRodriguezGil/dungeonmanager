@@ -38,6 +38,18 @@ public final class ModMobs {
 	public static final Item GOBLIN_ARCHER_SPAWN_EGG = Registry.register(Registries.ITEM, id("goblin_archer_spawn_egg"),
 		new SpawnEggItem(GOBLIN_ARCHER, 0x4E7A2E, 0x2F3D22, new FabricItemSettings()));
 
+	/** Heavy ranged goblin of floor 2+: slow, aimed crossbow shots that partly ignore defences. */
+	public static final EntityType<GoblinCrossbowmanEntity> GOBLIN_CROSSBOWMAN = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_crossbowman"),
+		EntityType.Builder.create(GoblinCrossbowmanEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(0.6F, 1.2F)
+			.maxTrackingRange(8)
+			.build("goblin_crossbowman"));
+
+	public static final Item GOBLIN_CROSSBOWMAN_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("goblin_crossbowman_spawn_egg"),
+		new SpawnEggItem(GOBLIN_CROSSBOWMAN, 0x6E9B3A, 0x3B2A1E, new FabricItemSettings()));
+
 	/** Mini boss of the goblin camps. */
 	public static final EntityType<GreatGoblinEntity> GREAT_GOBLIN = Registry.register(Registries.ENTITY_TYPE,
 		id("great_goblin"),
@@ -140,6 +152,16 @@ public final class ModMobs {
 			.trackingTickInterval(20)
 			.build("goblin_arrow"));
 
+	/** Armour-piercing bolt shot by goblin crossbowmen. Not summonable and without attributes. */
+	public static final EntityType<GoblinBoltEntity> GOBLIN_BOLT = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_bolt"),
+		EntityType.Builder.<GoblinBoltEntity>create(GoblinBoltEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.5F, 0.5F)
+			.disableSummon()
+			.maxTrackingRange(6)
+			.trackingTickInterval(20)
+			.build("goblin_bolt"));
+
 	/** "Acólito de la Luz": ranged caster of the Luminar small dungeon. */
 	public static final EntityType<LuminarAcolyteEntity> LUMINAR_ACOLYTE = Registry.register(Registries.ENTITY_TYPE,
 		id("luminar_acolyte"),
@@ -169,6 +191,8 @@ public final class ModMobs {
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(GOBLIN, GoblinEntity.createGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_ARCHER, GoblinArcherEntity.createGoblinArcherAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_CROSSBOWMAN,
+			GoblinCrossbowmanEntity.createGoblinCrossbowmanAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_BERSERKER,
 			GoblinBerserkerEntity.createGoblinBerserkerAttributes());
@@ -180,6 +204,7 @@ public final class ModMobs {
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
+			entries.add(GOBLIN_CROSSBOWMAN_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_BERSERKER_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);

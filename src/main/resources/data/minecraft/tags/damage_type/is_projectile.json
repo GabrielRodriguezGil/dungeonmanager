@@ -1,4 +1,8 @@
 {
   "replace": false,
-  "values": ["dungeonmanager:goblin_arrow", "dungeonmanager:light_bolt"]
+  "values": [
+    "dungeonmanager:goblin_arrow",
+    "dungeonmanager:light_bolt",
+    "dungeonmanager:goblin_crossbow_bolt"
+  ]
 }

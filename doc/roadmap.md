@@ -32,7 +32,9 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 19 | Pisos y escalado por piso | ✅ |
 | 20a | Loot del mod: núcleos de maná y fuera el loot vanilla de los mobs | ✅ |
 | 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ✅ |
-| 21+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 21a | Goblin ballestero | ✅ |
+| 21b | Goblin piromante | ⏳ |
+| 22+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -849,6 +851,66 @@ Segunda fase de la progresión ([progresion.md](progresion.md), secciones 3 y 6)
 - [x] Un campamento con Loot `dungeonmanager:chests/goblin_mine_camp_floor1` da picos, lámparas o brocas y `mana_shard`.
 - [x] Un cofre de boss del piso 1 trae siempre gema en bruto, hacha o ídolo.
 - [x] En el servidor dedicado arranca sin crash.
+
+---
+
+## Fase 21: Goblin ballestero y goblin piromante 🔄
+
+Dos goblins nuevos, **menos comunes y más fuertes**, que aparecen a partir del **piso 2**. El piso 2 se parece al 1, pero es más difícil. Referencias del usuario: `doc/references/goblin_crossbowman.webp` y `doc/references/goblin_pyromancer.webp`.
+
+Se hace en dos partes (decidido con el usuario): **21a** el ballestero (1.16.0) y **21b** el piromante (1.17.0). Las cifras de detalle de cada parte se cierran al planificarla; la 21b se planifica después de probar la 21a.
+
+### Goblin ballestero (`dungeonmanager:goblin_crossbowman`)
+- **Concepto (imagen):** capucha de cuero oscuro con un mechón negro saliendo por arriba, aros en las orejas y ojos amarillos que brillan. Brazaletes y correas de cuero, cinturón con bolsas y carcaj de virotes a la cadera. Faldón de tela rasgada y botas de cuero. **Ballesta de madera con runas verdes que brillan.**
+- **Comportamiento / IA:**
+  - A distancia, como el arquero, pero lento y fuerte: **1 disparo cada ~4,5 s**.
+  - **Apuntado visible:** se para y apunta **1 s**, con una línea de partículas rojas hacia el objetivo y el clic de la ballesta. Después dispara.
+  - **Virote** propio, rápido y recto. Atraviesa a los mobs del mod sin dañarlos, como las flechas del arquero.
+  - **El 40 % del daño ignora la armadura, la Protección y la Resistencia**; el otro 60 % entra como un golpe normal. Motivo: la Resistencia hacía invencible a un jugador muy equipado del servidor.
+  - Se hace con dos golpes de tipos de daño propios y etiquetas vanilla (`bypasses_armor`, `bypasses_effects`, `bypasses_enchantments`, `bypasses_cooldown` para la invulnerabilidad de 10 ticks). **Sin mixins.**
+- **Stats base:** vida **300**, daño **5** por virote (el arquero tiene 2).
+
+### Parte 21a: goblin ballestero ✅ (1.16.0)
+
+**Decidido al planificar:**
+- Alcance **18 bloques**. No se mueve de lado: se acerca si estás lejos o fuera de su vista, retrocede si estás a menos de 7 y, si no, se queda quieto. Al apuntar se planta.
+- **Apunta 1 s** (clic de ballesta y línea de partículas rojas, cortada en el primer bloque) y **fija la puntería 0,25 s antes de disparar**: un paso de lado en el último momento lo esquiva. Recarga 3,5 s (un disparo cada 4,5 s). El primero, 1 s después de verte.
+- **Virote** `dungeonmanager:goblin_bolt`: velocidad 3 (el doble que la flecha del arquero), sin gravedad ni dispersión. No se clava: se rompe en los bloques y desaparece a los 3 s.
+- **Daño en dos golpes** (verificado en el bytecode de 1.20.1: `bypasses_effects` se salta la Resistencia y la Protección; `bypasses_cooldown`, la invulnerabilidad):
+  - 60 % con `goblin_crossbow_bolt` (`is_projectile`), un golpe normal.
+  - 40 % con `goblin_crossbow_pierce` (`bypasses_armor`, `bypasses_effects`, `bypasses_enchantments`, `bypasses_cooldown`, `no_knockback`).
+  - Un escudo levantado lo para entero. Mismo mensaje de muerte para los dos.
+- Stats: vida 300, daño 5, velocidad 0,26, armadura 3, detección 28.
+- **Loot:** núcleo diminuto, oreja (90 %) y **ballesta goblin** (`goblin_crossbow`, arma en pixel art con runas verdes) al **8 %** (+1 % por Saqueo). La ballesta sale también en los cofres de campamento y de boss **solo del piso 2 al 5**.
+- **Modelo:** base del arquero (64×64). Huesos `hood`, `tuft` (mechón), aros en las orejas, brazaletes, hombrera, `quiver` (virotes a la cadera), `pouches`, faldón rasgado, botas y `crossbow` (en su pose de apuntar; `idle` y `walk` la bajan).
+  - Animaciones: `idle`, `walk`, `aim` (subir la ballesta y mantener), `attack` (retroceso del disparo) y `reload` (bajarla y tensar).
+  - Glowmask: ojos amarillos y runas verdes.
+  - Todo sale de `doc/tools/generate_goblin_crossbowman.py`, también la textura del virote.
+- Código: `GoblinCrossbowmanEntity`, `GoblinCrossbowAttackGoal` y `GoblinBoltEntity`. Sin mixins.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] El huevo está en las pestañas del creativo. El modelo se parece a la imagen; los ojos y las runas brillan en la oscuridad.
+- [x] Desde ~18 bloques se planta, sale la línea roja y el clic, y dispara al segundo. Recarga con su animación; ~4,5 s entre disparos. Retrocede si te acercas a menos de 7.
+- [x] Un paso de lado en el último momento esquiva el virote. El virote va recto y rápido y no se queda clavado.
+- [x] Con armadura completa, Protección IV y Resistencia II, el virote sigue quitando bastante (el 40 % entra). El campo *Daño* de Stats lo cambia.
+- [x] Un escudo lo bloquea entero. No hiere a los otros goblins.
+- [x] Sale su mensaje de muerte. Suelta núcleo diminuto (grado según el piso), oreja y, a veces, la ballesta goblin. Los cofres del piso 2+ pueden dar la ballesta; los del piso 1, no.
+- [x] En el servidor dedicado arranca sin crash.
+
+### Goblin piromante (`dungeonmanager:goblin_pyromancer`)
+- **Concepto (imagen):** capucha marrón puntiaguda y ojos rojos que brillan. Túnica gris rasgada con un cordón dorado en la cintura. **Sin bastón:** lanza **llamas con las manos**; en cada mano lleva una llama animada con glowmask que suelta brasas.
+- **Comportamiento / IA:** como el chamán. Mantiene la distancia (~12 bloques) y, si lo arrinconan, te aparta con un manotazo de fuego.
+- **Hechizos:**
+  1. **Bola de fuego:** proyectil lento que explota en área al impactar, **sin romper bloques**, y prende fuego unos 3 s.
+  2. **Charco de llamas:** círculo naranja en el suelo (misma técnica que `shaman_circle`). Tras la carga, el suelo arde 4 s y quema cada segundo a quien esté dentro.
+  3. **Lluvia de brasas** (rara, cada ~15 s): 3–4 círculos pequeños alrededor del objetivo que estallan uno tras otro.
+  - Ningún ataque daña a los mobs del mod. Tipos de daño propios, con mensajes de muerte.
+- **Stats base:** vida **260**, daño **4** (el chamán tiene 3). Tiene que pegar más que el chamán.
+
+### Común a los dos
+- **Loot:** núcleo **diminuto** (grado según el piso) y oreja de goblin. Con probabilidad baja, su arma: una **ballesta goblin**, y algo de fuego para el piromante (por decidir con el usuario). Las armas también van a los cofres de tesoro. Ítems en pixel art 32×32, como en la fase 20b.
+- Huevos en la pestaña del creativo, traducciones en `es_es` y `en_us`, animaciones GeckoLib (`idle`, `walk`, `attack` y las de las habilidades) y sonidos provisionales vanilla.
+- **Fuera de esta fase:** el mineral nuevo para las minas.
 
 ---
 

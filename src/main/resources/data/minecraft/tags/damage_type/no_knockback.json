@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "dungeonmanager:goblin_berserker_bleed"
+    "dungeonmanager:goblin_berserker_bleed",
+    "dungeonmanager:goblin_crossbow_pierce"
   ]
 }

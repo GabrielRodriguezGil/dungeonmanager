@@ -8,6 +8,11 @@
   "entity.dungeonmanager.goblin_arrow": "Flecha de goblin",
   "death.attack.dungeonmanager.goblin_arrow": "%1$s fue disparado por %2$s",
   "death.attack.dungeonmanager.goblin_arrow.item": "%1$s fue disparado por %2$s con %3$s",
+  "entity.dungeonmanager.goblin_crossbowman": "Goblin ballestero",
+  "item.dungeonmanager.goblin_crossbowman_spawn_egg": "Huevo generador de goblin ballestero",
+  "entity.dungeonmanager.goblin_bolt": "Virote de goblin",
+  "death.attack.dungeonmanager.goblin_crossbow_bolt": "%1$s fue atravesado por un virote de %2$s",
+  "death.attack.dungeonmanager.goblin_crossbow_bolt.item": "%1$s fue atravesado por un virote de %2$s con %3$s",
   "entity.dungeonmanager.great_goblin": "Gran goblin",
   "item.dungeonmanager.great_goblin_spawn_egg": "Huevo generador de gran goblin",
   "death.attack.dungeonmanager.great_goblin_slam": "%1$s fue aplastado por %2$s",
@@ -287,5 +292,7 @@
   "item.dungeonmanager.rough_gem": "Gema en bruto",
   "item.dungeonmanager.rough_gem.lore": "Una piedra sin tallar que guarda luz.",
   "item.dungeonmanager.golden_goblin_idol": "Ídolo goblin de oro",
-  "item.dungeonmanager.golden_goblin_idol.lore": "El tesoro más preciado de una tribu goblin."
+  "item.dungeonmanager.golden_goblin_idol.lore": "El tesoro más preciado de una tribu goblin.",
+  "item.dungeonmanager.goblin_crossbow": "Ballesta goblin",
+  "item.dungeonmanager.goblin_crossbow.lore": "Sus runas verdes aún guían el virote."
 }

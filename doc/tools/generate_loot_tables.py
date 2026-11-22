@@ -57,6 +57,7 @@ FANG = pool([item("great_goblin_fang", (1, 2), looting=1)])
 MOBS = {
     "goblin": ["tiny", EAR, ("rusty_dagger", 0.05)],
     "goblin_archer": ["tiny", EAR, ("broken_bow", 0.05)],
+    "goblin_crossbowman": ["tiny", EAR, ("goblin_crossbow", 0.08)],  # floor 2+, rarer mob: weapon a bit more often
     "goblin_miner": ["tiny", EAR, ("chipped_pickaxe", 0.05)],
     "goblin_shaman": ["tiny", EAR, ("shaman_gem", 0.05)],
     "great_goblin": ["small", FANG, ("goblin_club", 0.10)],
@@ -103,12 +104,18 @@ def weapons(names_weights, floor):
 CAMP_WEAPONS = [("rusty_dagger", 30), ("broken_bow", 25), ("goblin_club", 10), ("shaman_gem", 8)]
 MINE_WEAPONS = [("chipped_pickaxe", 30), ("miner_lamp", 15), ("drill_bit", 12)]
 BOSS_WEAPONS = CAMP_WEAPONS + [("chipped_pickaxe", 10), ("miner_lamp", 5), ("drill_bit", 5)]
+# Weapons of the floor 2+ goblins (crossbowman): only in the chests from floor 2 on.
+FLOOR2_WEAPONS = [("goblin_crossbow", 15)]
 MANA_SHARDS = {1: (1, 4), 2: (2, 6), 3: (3, 8), 4: (4, 10), 5: (5, 12)}
+
+
+def camp_weapons(base, floor):
+    return base + (FLOOR2_WEAPONS if floor >= 2 else [])
 
 
 def camp(floor):
     idol = 0 if floor < 3 else 1
-    return {"type": "minecraft:chest", "pools": [treasures(floor, idol), weapons(CAMP_WEAPONS, floor)]}
+    return {"type": "minecraft:chest", "pools": [treasures(floor, idol), weapons(camp_weapons(CAMP_WEAPONS, floor), floor)]}
 
 
 def mine_camp(floor):
@@ -122,7 +129,7 @@ def boss(floor):
                   item("berserker_axe", weight=lerp(4, 8, floor)),
                   item("golden_goblin_idol", weight=lerp(1, 5, floor))])
     return {"type": "minecraft:chest", "pools": [
-        treasures(floor, lerp(1, 3, floor), extra_rolls=2), weapons(BOSS_WEAPONS, floor), prize]}
+        treasures(floor, lerp(1, 3, floor), extra_rolls=2), weapons(camp_weapons(BOSS_WEAPONS, floor), floor), prize]}
 
 
 def main():
