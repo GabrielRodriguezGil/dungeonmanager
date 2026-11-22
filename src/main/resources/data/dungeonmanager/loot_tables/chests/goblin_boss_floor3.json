@@ -4,139 +4,98 @@
     {
       "rolls": {
         "type": "minecraft:uniform",
-        "min": 7,
-        "max": 9
+        "min": 5,
+        "max": 6
       },
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_nugget",
-          "weight": 20,
+          "name": "dungeonmanager:goblin_coin",
+          "weight": 40,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 14,
-                "max": 23
+                "min": 4,
+                "max": 11
               }
             }
           ]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_ingot",
-          "weight": 14,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 2,
-                "max": 5
-              }
-            }
-          ]
+          "name": "dungeonmanager:stolen_ring",
+          "weight": 15
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_ingot",
-          "weight": 14,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 2,
-                "max": 6
-              }
-            }
-          ]
+          "name": "dungeonmanager:dented_chalice",
+          "weight": 10
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:emerald",
-          "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 1,
-                "max": 4
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:bread",
-          "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 3,
-                "max": 6
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:diamond",
+          "name": "dungeonmanager:rough_gem",
           "weight": 6
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:golden_apple",
-          "weight": 3
+          "name": "dungeonmanager:golden_goblin_idol",
+          "weight": 2
         }
       ]
     },
     {
-      "rolls": 1,
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:emerald",
-          "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 1,
-                "max": 3
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:gold_ingot",
-          "weight": 4,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 2,
-                "max": 4
-              }
-            }
-          ]
+          "name": "dungeonmanager:rusty_dagger",
+          "weight": 30
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:diamond",
-          "weight": 3,
+          "name": "dungeonmanager:broken_bow",
+          "weight": 25
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:goblin_club",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:shaman_gem",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:chipped_pickaxe",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:miner_lamp",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:drill_bit",
+          "weight": 5
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:rough_gem",
+          "weight": 8,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -150,28 +109,13 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:golden_apple",
-          "weight": 2
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
+          "name": "dungeonmanager:berserker_axe",
+          "weight": 6
+        },
         {
           "type": "minecraft:item",
-          "name": "dungeonmanager:mana_shard",
-          "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 8,
-                "max": 13
-              }
-            }
-          ]
+          "name": "dungeonmanager:golden_goblin_idol",
+          "weight": 3
         }
       ]
     }

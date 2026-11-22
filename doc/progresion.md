@@ -94,7 +94,10 @@ Además del núcleo, cada mob suelta **partes propias** de su cuerpo: de cada go
 
 - Son los materiales de las recetas de la forja (sección 5) y también se venden.
 - Las piezas tienen que alcanzar para los sets de **todas las clases** del tramo (sección 4).
-- **Decidido en la fase 20 (se implementa en la 20b):**
+- **Implementado en la fase 20b (1.15.0):**
+  - Las armas son solo material y venta: no pegan y se apilan de 16 en 16.
+  - El color del nombre va por tipo: partes en blanco, armas en amarillo y tesoros en aguamarina.
+  - Los pesos están en `doc/tools/generate_loot_tables.py`.
   - **Partes.** Saqueo suma +1.
     - Oreja de goblin: goblin, arquero, minero y chamán.
     - Colmillo de gran goblin: Great Goblin y gran minero.
@@ -113,7 +116,8 @@ Los cofres de campamento y de boss son **tesoros**, no un segundo drop del mob:
 - Además, tesoros propios: objetos de valor para vender y, en el futuro, otros que encajen con el piso.
 - Esto vale también para las zonas de criaturas que no son una "raza" con campamento (por ejemplo, los grifos): su cofre es un tesoro escondido, no un saco de partes de grifo.
 - **Los cofres no dan núcleos de maná**: los núcleos solo salen al matar mobs. Excepción temática: los cofres de los campamentos de mineros pueden dar **fragmentos de maná** (el material de los cristales de las minas), que no son núcleos.
-- **Decidido en la fase 20 (se implementa en la 20b):**
+- **Implementado en la fase 20b (1.15.0):**
+  - **Premio garantizado en los cofres de boss:** gema en bruto, hacha del Berserker o ídolo.
   - **Tesoros del tramo goblin (pisos 1–5):** moneda goblin, anillo robado, cáliz abollado, gema en bruto e ídolo goblin de oro. Del piso 1 al 5 hay más cantidad y más probabilidad de lo raro.
   - **Cofres de los campamentos de mineros:** tienen loot tables propias (`goblin_mine_camp_floor1–5`) y son los únicos con fragmentos de maná.
 - **Por decidir:** los tesoros de los tramos siguientes.
@@ -145,9 +149,7 @@ Es un **proceso de infusión**, no un crafteo normal:
 
 ## 6. Estilo visual de los ítems
 
-- **Todos los ítems nuevos del mod son modelos 3D con GeckoLib**, no pixel art plano: núcleos, piezas, armas, armaduras y la forja. Si hacen falta, con animaciones (por ejemplo, armas con efectos) y con brillo (*glowmask*), como los cristales de maná.
-- **Modelos de cubos** (estilo Blockbench, el formato de GeckoLib), como los mobs actuales. Por ejemplo, un núcleo de maná son cubitos que forman un rombo, con textura detallada y brillo.
-- En el inventario, el icono es el propio modelo 3D renderizado.
-- **Cómo se hace (fase 20a):**
-  - El modelo de ítem es `builtin/entity`, con un `GeoItemRenderer` que se registra en el cliente con `BuiltinItemRendererRegistry`.
-  - Cuando varios ítems comparten modelo (los núcleos de un mismo tamaño), la textura es gris y el renderer la tiñe.
+- **Los ítems son pixel art detallado de 32×32**, al estilo de las armas bonitas del modpack: sombreado con rampas de color, brillos, contorno y texturas (óxido, veta, vendas…). Cuadra mejor con la estética de Minecraft.
+- **Decidido por el usuario en la fase 20b**, después de probar en el juego modelos 3D con GeckoLib para los núcleos y el loot: no convencían. GeckoLib queda para los mobs (y, si hace falta, para bloques animados como la forja).
+- Los sprites salen de `doc/tools/generate_item_sprites.py` y se pueden retocar a mano. El brillo es un halo semitransparente pintado en el propio sprite. Si hace falta movimiento, se usa una textura animada (`.mcmeta`), como en el núcleo prismático.
+- **El color del nombre va por tipo:** partes en blanco, armas en amarillo, tesoros en aguamarina y núcleos del color de su grado.

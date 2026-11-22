@@ -31,7 +31,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 18 | Reloj holográfico (tiempo para que reaparezca un campamento o boss) | ✅ |
 | 19 | Pisos y escalado por piso | ✅ |
 | 20a | Loot del mod: núcleos de maná y fuera el loot vanilla de los mobs | ✅ |
-| 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ⏳ |
+| 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ✅ |
 | 21+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -789,15 +789,11 @@ Segunda fase de la progresión ([progresion.md](progresion.md), secciones 3 y 6)
 - **Fuera el loot vanilla** de las 8 loot tables de mobs, también la del acólito Luminar.
   - La experiencia se queda.
   - **Los cofres no se tocan hasta la 20b**, y nunca dan núcleos.
-- **Un modelo GeckoLib por tamaño** (`geo/item/mana_core_<tamaño>.geo.json`):
-  - Es un rombo de cubitos girado 45°. El mediano lleva un anillo, y el grande, además, 4 cristales flotando.
-  - La textura es gris, con glowmask, y el renderer la tiñe con el color del grado. El brillo crece con el grado y el Prismático va cambiando de color.
-  - Los modelos de ítem son `builtin/entity`, así que el icono es el propio modelo 3D.
-  - El renderer se registra en el cliente con `BuiltinItemRendererRegistry`, así que el ítem no usa clases de cliente.
+- **Aspecto:** en la 20a eran modelos GeckoLib; en la 20b se cambiaron a **pixel art 32×32** (ver la parte 20b).
 - **Nombre y tooltip:**
   - El nombre sale con el color del grado (la rareza vanilla solo tiene 4 colores).
   - El tooltip muestra el grado, sus pisos y una línea de lore.
-- Todo sale de `doc/tools/generate_mana_cores.py`: geo, texturas, modelos de ítem y traducciones (`es_es` y `en_us`).
+- Traducciones en `es_es` y `en_us`.
 
 **Terminado cuando:** probado en el juego por el usuario.
 - [x] La pestaña del creativo muestra los 40 núcleos con el rombo 3D como icono. Cada grado tiene su color y su brillo. El nombre sale coloreado y el tooltip muestra el grado y el lore.
@@ -809,13 +805,50 @@ Segunda fase de la progresión ([progresion.md](progresion.md), secciones 3 y 6)
 - [x] Los cofres de campamento y de boss dan lo mismo que antes, sin núcleos.
 - [x] En el servidor dedicado no hay crash al arrancar y el cliente ve los modelos.
 
-### Parte 20b: partes, armas y tesoros ⏳ (1.15.0)
+### Parte 20b: partes, armas y tesoros ✅ (1.15.0)
 
-- Partes del cuerpo, armas de los mobs y tesoros, con un modelo GeckoLib cada uno.
-- Los cofres de campamento y de boss se rehacen sin loot vanilla.
-- Se crean los cofres de mineros (ver "Decidido al planificar").
+- **Cambio de estilo (decisión del usuario al probar):** los modelos 3D no convencían. **Todos los ítems del loot, también los 40 núcleos de la 20a, pasan a pixel art detallado de 32×32** (`item/generated`, y `item/handheld` en las armas). Se quitan los modelos y renderers GeckoLib de los ítems: GeckoLib sigue solo para los mobs.
+  - Núcleos: rombo facetado con el corazón brillante y un halo que crece con el grado; el Prismático, animado (`.mcmeta`).
+- **16 ítems:**
+  - 3 partes: oreja, colmillo y trofeo de calaveras.
+  - 8 armas: daga oxidada, arco roto, pico mellado, gema del chamán, garrote, lámpara, broca y hacha del Berserker.
+  - 5 tesoros: moneda, anillo, cáliz, gema en bruto e ídolo.
+  - La gema del chamán, la lámpara y la gema en bruto llevan un halo suave.
+- **Las armas son solo material y venta:** no pegan y se apilan de 16 en 16.
+- **Color del nombre por tipo** (rareza vanilla, decidido al probar):
+  - Partes: blanco (común).
+  - Armas: amarillo (poco común).
+  - Tesoros: aguamarina (raro).
+  - Los núcleos, el color de su grado.
+  - Todos llevan una línea de lore.
+- **Drops de los mobs:**
+  - Siempre el núcleo, más su parte: la oreja al 90 %, 1–2 colmillos, o el trofeo con 2–3 orejas.
+  - Su arma (5 %, 10 % o 25 %, +1 % por nivel de Saqueo).
+  - Las partes, +0–1 por nivel de Saqueo.
+- **Cofres sin nada vanilla** (`goblin_camp_floorN`, `goblin_mine_camp_floorN` nuevas y `goblin_boss_floorN`):
+  - Tesoros y armas.
+  - `mana_shard` solo en los de mineros.
+  - Premio garantizado en los de boss.
+- **Código:**
+  - `LoreItem` es la base común (lore en el tooltip); `ManaCoreItem` hereda de ella.
+  - `LootItems` registra los ítems.
+  - Sin renderers propios ni mixins.
+- **Generadores:**
+  - `doc/tools/generate_item_sprites.py`: los 56 sprites (núcleos y loot), sus modelos de ítem y el lang. Es un pequeño kit de pixel art: rampas de color con cambio de tono, luz desde arriba a la izquierda, brillos, contorno selectivo y texturas (óxido, veta, vendas, destellos).
+  - `doc/tools/generate_loot_tables.py`: todos los pesos y cantidades.
 
-Se planifica al terminar la 20a.
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] La pestaña del creativo muestra los 40 núcleos y los 16 ítems en pixel art. Ninguno sale como el cubo morado y negro de textura que falta.
+- [x] Partes en blanco, armas en amarillo y tesoros en aguamarina. Los núcleos, del color de su grado. El tooltip muestra el lore.
+- [x] El núcleo prismático cambia de color. El halo de los núcleos de grado alto, de la gema del chamán, de la lámpara y de la gema en bruto se ve bien en la mano y en el suelo.
+- [x] Las armas se llevan en diagonal, como una herramienta vanilla.
+- [x] Las armas no hacen más daño que el puño y se apilan de 16 en 16.
+- [x] Al matar ~20 goblins sale casi siempre oreja, alguna daga y siempre su núcleo. Con Saqueo III salen más orejas.
+- [x] El Great Goblin y el gran minero sueltan colmillos (a veces garrote, lámpara o broca). El Berserker suelta el trofeo, orejas y, a veces, el hacha.
+- [x] Un cofre de campamento del piso 1 da monedas, anillos, cálices y alguna arma. Ni nada vanilla ni `mana_shard`, ni núcleos ni partes.
+- [x] Un campamento con Loot `dungeonmanager:chests/goblin_mine_camp_floor1` da picos, lámparas o brocas y `mana_shard`.
+- [x] Un cofre de boss del piso 1 trae siempre gema en bruto, hacha o ídolo.
+- [x] En el servidor dedicado arranca sin crash.
 
 ---
 

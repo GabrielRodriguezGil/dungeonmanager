@@ -53,7 +53,7 @@ public class ModItems {
         return MANA_CORES[size.ordinal()][grade.ordinal()];
     }
 
-    /** Every mana core, for the client renderers. */
+    /** Every mana core. */
     public static java.util.List<ManaCoreItem> manaCores() {
         java.util.List<ManaCoreItem> all = new java.util.ArrayList<>();
         for (ManaCoreItem[] bySize : MANA_CORES) {
@@ -64,6 +64,7 @@ public class ModItems {
 
     public static void registerModItems() {
         ManaCoreLootFunction.register();
+        LootItems.register();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
                 .register(entries -> entries.add(SIMPLESWORD));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS)
