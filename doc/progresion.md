@@ -44,6 +44,17 @@ Implementado en la fase 19 (1.13.0). Valores por defecto, **configurables** sin 
   - Solo se multiplica el **valor base** de los atributos: los bonus de otros mods (DAS…) no.
   - Se aplica al aparecer el mob, que guarda el piso en su NBT (`DungeonFloor`) para el grado del núcleo. Los refuerzos del Berserker heredan su piso.
 
+### El escalado no basta: el daño base sube con cada tipo de mob
+
+**Probado en el juego (fase 19):** un goblin en el piso 20 quita **~20 por golpe** a un jugador con 13 de armadura y Protección V completa. Es demasiado poco: en el piso 20, el usuario espera que cada jugador tenga **3000–5000 de vida**.
+
+**Decisión del usuario:**
+- Cada tramo de pisos tiene **sus propios mobs** (no habrá goblins en el piso 20).
+- Los mobs de pisos más profundos tienen **más daño base** que los anteriores. No pueden tener el daño base de un goblin y depender solo del escalado por piso.
+- El escalado por piso se aplica **encima** de ese daño base, para la subida gradual dentro de un tramo y entre tramos.
+- Al diseñar un mob nuevo, su daño base (y su vida base) se fija pensando en la **vida y las defensas que tendrá el jugador en esos pisos** con el equipo de la dungeon (sección 4), no en el balance de nivel 50–65 de los goblins.
+- **Por decidir:** una tabla de referencia de daño y vida base por tramo, para que cada mob nuevo parta de ella. Se hará cuando se diseñen los mobs y el primer set de equipo.
+
 ## 3. Loot
 
 ### Núcleos de maná
@@ -53,7 +64,7 @@ Como los monstruos están hechos de maná, **todos sueltan un núcleo** al morir
 - **Tamaño**, según el rango del mob: **diminuto** (normal), **pequeño** (élite o tanque, como el Great Goblin o el gran minero), **mediano** (miniboss, como el Berserker o los jefes de campamento) y **grande** (boss de tramo).
 - **Grado (condensación)**, según el **piso donde aparece el mob**, no según el tipo de mob. Cambia cada estrato de 10 pisos:
 
-| Pisos | Grado (provisional) |
+| Pisos | Grado |
 |---|---|
 | 1–10 | Turbio |
 | 11–20 | Opaco |
@@ -68,6 +79,14 @@ Como los monstruos están hechos de maná, **todos sueltan un núcleo** al morir
 
 - 4 tamaños × 10 grados = 40 ítems: el mismo modelo por tamaño, con otro color y otra intensidad de brillo por grado.
 - El mob guarda al aparecer el piso de su dungeon, y al morir suelta el núcleo de ese grado. Un mob sin piso suelta grado Turbio.
+- **Implementado en la fase 20a (1.14.0):**
+  - Los ids son `mana_core_<tiny|small|medium|large>_<murky…primordial>`, y los nombres de los grados son definitivos.
+  - Cada grado tiene su color, del gris-marrón turbio al blanco primordial (el prismático va cambiando), y brilla más cuanto más profundo.
+  - El grado lo elige la función de loot `dungeonmanager:mana_core_grade`.
+  - **Tamaños:**
+    - Diminuto: goblin, arquero, minero, chamán y acólito.
+    - Pequeño: Great Goblin y gran minero.
+    - Mediano: Berserker.
 
 ### Piezas de cada mob
 
@@ -75,11 +94,15 @@ Además del núcleo, cada mob suelta **partes propias** de su cuerpo: de cada go
 
 - Son los materiales de las recetas de la forja (sección 5) y también se venden.
 - Las piezas tienen que alcanzar para los sets de **todas las clases** del tramo (sección 4).
-- **Por decidir:** la lista concreta de cada mob. La primera propuesta para los goblins:
-  - Una oreja común a todos los goblins normales.
-  - Un colmillo para los grandes.
-  - Una pieza rara de arma por mob.
-  - Un trofeo de calaveras para el Berserker.
+- **Decidido en la fase 20 (se implementa en la 20b):**
+  - **Partes.** Saqueo suma +1.
+    - Oreja de goblin: goblin, arquero, minero y chamán.
+    - Colmillo de gran goblin: Great Goblin y gran minero.
+    - Trofeo de calaveras, más orejas: Berserker.
+  - **Armas:** daga oxidada, arco roto, pico mellado, gema del chamán, garrote, lámpara, broca y hacha del Berserker.
+    - El mob las suelta con un 5 % (normales), un 10 % (élite) o un 25 % (Berserker).
+    - Saqueo suma +1 % por nivel.
+- **Por decidir:** las piezas de los mobs de los tramos siguientes.
 
 ### Cofres
 
@@ -90,7 +113,10 @@ Los cofres de campamento y de boss son **tesoros**, no un segundo drop del mob:
 - Además, tesoros propios: objetos de valor para vender y, en el futuro, otros que encajen con el piso.
 - Esto vale también para las zonas de criaturas que no son una "raza" con campamento (por ejemplo, los grifos): su cofre es un tesoro escondido, no un saco de partes de grifo.
 - **Los cofres no dan núcleos de maná**: los núcleos solo salen al matar mobs. Excepción temática: los cofres de los campamentos de mineros pueden dar **fragmentos de maná** (el material de los cristales de las minas), que no son núcleos.
-- **Por decidir:** qué tesoros hay en cada tramo.
+- **Decidido en la fase 20 (se implementa en la 20b):**
+  - **Tesoros del tramo goblin (pisos 1–5):** moneda goblin, anillo robado, cáliz abollado, gema en bruto e ídolo goblin de oro. Del piso 1 al 5 hay más cantidad y más probabilidad de lo raro.
+  - **Cofres de los campamentos de mineros:** tienen loot tables propias (`goblin_mine_camp_floor1–5`) y son los únicos con fragmentos de maná.
+- **Por decidir:** los tesoros de los tramos siguientes.
 
 ## 4. Equipo por clases
 
@@ -122,3 +148,6 @@ Es un **proceso de infusión**, no un crafteo normal:
 - **Todos los ítems nuevos del mod son modelos 3D con GeckoLib**, no pixel art plano: núcleos, piezas, armas, armaduras y la forja. Si hacen falta, con animaciones (por ejemplo, armas con efectos) y con brillo (*glowmask*), como los cristales de maná.
 - **Modelos de cubos** (estilo Blockbench, el formato de GeckoLib), como los mobs actuales. Por ejemplo, un núcleo de maná son cubitos que forman un rombo, con textura detallada y brillo.
 - En el inventario, el icono es el propio modelo 3D renderizado.
+- **Cómo se hace (fase 20a):**
+  - El modelo de ítem es `builtin/entity`, con un `GeoItemRenderer` que se registra en el cliente con `BuiltinItemRendererRegistry`.
+  - Cuando varios ítems comparten modelo (los núcleos de un mismo tamaño), la textura es gris y el renderer la tiñe.

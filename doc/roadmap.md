@@ -30,7 +30,9 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 17 | Zonas de boss (tipo de campamento, barra de vida sin número) | ✅ |
 | 18 | Reloj holográfico (tiempo para que reaparezca un campamento o boss) | ✅ |
 | 19 | Pisos y escalado por piso | ✅ |
-| 20+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 20a | Loot del mod: núcleos de maná y fuera el loot vanilla de los mobs | ✅ |
+| 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ⏳ |
+| 21+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -752,6 +754,68 @@ Primera fase de la progresión ([progresion.md](progresion.md), secciones 1 y 2)
 - [x] En un campamento del piso 10, el reinicio de combate cura a los mobs hasta su vida escalada, y los refuerzos del Berserker también escalan.
 - [x] Un mob vanilla en un spawn de una dungeon con piso no cambia.
 - [x] Los símbolos ⚙ y ✓ se ven bien con las fuentes del modpack.
+
+---
+
+## Fase 20: Loot del mod
+
+Segunda fase de la progresión ([progresion.md](progresion.md), secciones 3 y 6): todo el loot de la dungeon pasa a ser del mod, para venderlo en el gremio y, más adelante, usarlo en la forja. Son muchos modelos, así que se divide en dos partes.
+
+**Decidido al planificar (para las dos partes):**
+- **Grados** de los núcleos: Turbio, Opaco, Claro, Puro, Brillante, Radiante, Prismático, Astral, Arcano y Primordial (*Murky, Dull, Clear, Pure, Bright, Radiant, Prismatic, Astral, Arcane, Primordial*). Cada grado tiene su color, del gris-marrón al blanco, y brilla más cuanto más profundo.
+- **Partes del cuerpo.** Solo las suelta el mob, y Saqueo suma +1.
+  - Oreja de goblin: goblin, arquero, minero y chamán (1, casi siempre).
+  - Colmillo de gran goblin: Great Goblin y gran minero (1–2).
+  - Trofeo de calaveras: Berserker (1 seguro), más orejas.
+- **Armas y objetos de los mobs.**
+  - Daga oxidada (goblin), arco roto (arquero), pico mellado (minero), gema del chamán, garrote (Great Goblin), lámpara y broca (gran minero) y hacha del Berserker.
+  - El mob las suelta con un 5 % (normales), un 10 % (élite) o un 25 % (Berserker). Saqueo suma +1 % por nivel.
+  - También salen en los cofres.
+- **Tesoros** de los cofres del tramo goblin (pisos 1–5):
+  - Moneda goblin (común, en montones), anillo robado, cáliz abollado, gema en bruto (rara) e ídolo goblin de oro (muy raro, sobre todo en los cofres de boss).
+  - Del piso 1 al 5 hay más cantidad y más probabilidad de lo raro.
+- **Cofres de mineros:** loot tables propias `goblin_mine_camp_floor1–5`, las únicas con `mana_shard`. `goblin_camp_floorN` deja de darlos.
+
+### Parte 20a: núcleos de maná ✅ (1.14.0)
+
+- **40 núcleos** (`mana_core_<tiny|small|medium|large>_<grado>`), uno por tamaño × grado. Todos los mobs del mod sueltan **siempre** uno:
+  - Diminuto: goblin, arquero, minero, chamán y acólito Luminar.
+  - Pequeño: Great Goblin y gran minero.
+  - Mediano: Berserker.
+  - Grande: se reserva para el boss del piso 5.
+- **El grado depende del piso** guardado en el NBT (`DungeonFloor`): 1–10 Turbio … 91–100 Primordial. Sin piso, Turbio.
+  - Lo calcula la función de loot propia `dungeonmanager:mana_core_grade` (sin mixins).
+  - Así, las loot tables se pueden cambiar por datapack.
+- **Fuera el loot vanilla** de las 8 loot tables de mobs, también la del acólito Luminar.
+  - La experiencia se queda.
+  - **Los cofres no se tocan hasta la 20b**, y nunca dan núcleos.
+- **Un modelo GeckoLib por tamaño** (`geo/item/mana_core_<tamaño>.geo.json`):
+  - Es un rombo de cubitos girado 45°. El mediano lleva un anillo, y el grande, además, 4 cristales flotando.
+  - La textura es gris, con glowmask, y el renderer la tiñe con el color del grado. El brillo crece con el grado y el Prismático va cambiando de color.
+  - Los modelos de ítem son `builtin/entity`, así que el icono es el propio modelo 3D.
+  - El renderer se registra en el cliente con `BuiltinItemRendererRegistry`, así que el ítem no usa clases de cliente.
+- **Nombre y tooltip:**
+  - El nombre sale con el color del grado (la rareza vanilla solo tiene 4 colores).
+  - El tooltip muestra el grado, sus pisos y una línea de lore.
+- Todo sale de `doc/tools/generate_mana_cores.py`: geo, texturas, modelos de ítem y traducciones (`es_es` y `en_us`).
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] La pestaña del creativo muestra los 40 núcleos con el rombo 3D como icono. Cada grado tiene su color y su brillo. El nombre sale coloreado y el tooltip muestra el grado y el lore.
+- [x] En el suelo, en la mano (en primera y tercera persona) y en un marco, el núcleo se ve bien (escala y orientación) y brilla en la oscuridad.
+- [x] Un goblin sin piso suelta 1 núcleo diminuto turbio y nada más, y sigue dando experiencia.
+- [x] Con piso 15, el goblin suelta un núcleo diminuto opaco; con piso 95, uno primordial.
+- [x] El Great Goblin y el gran minero sueltan uno pequeño, y el Berserker, uno mediano. Sus refuerzos, el chamán, el arquero, el minero y el acólito sueltan uno diminuto.
+- [x] Con Saqueo III sigue saliendo 1 núcleo.
+- [x] Los cofres de campamento y de boss dan lo mismo que antes, sin núcleos.
+- [x] En el servidor dedicado no hay crash al arrancar y el cliente ve los modelos.
+
+### Parte 20b: partes, armas y tesoros ⏳ (1.15.0)
+
+- Partes del cuerpo, armas de los mobs y tesoros, con un modelo GeckoLib cada uno.
+- Los cofres de campamento y de boss se rehacen sin loot vanilla.
+- Se crean los cofres de mineros (ver "Decidido al planificar").
+
+Se planifica al terminar la 20a.
 
 ---
 

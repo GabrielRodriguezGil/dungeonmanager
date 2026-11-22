@@ -23,7 +23,7 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 9. [Interfaz gráfica](#interfaz-gráfica)
 10. [Persistencia de datos](#persistencia-de-datos)
 11. [Validaciones y límites](#validaciones-y-límites)
-12. [Mobs del mod](#mobs-del-mod)
+12. [Mobs del mod](#mobs-del-mod) (y [núcleos de maná](#núcleos-de-maná))
 13. [Extras](#extras)
 14. [Estructura del código](#estructura-del-código)
 15. [Compilar](#compilar)
@@ -253,7 +253,7 @@ multiplicador = (1 + % / 100) ^ (piso − 1)        (piso 1 = ×1)
 - Todo el daño de nuestros mobs (golpes, flechas, círculos del chamán, hacha del Berserker, taladro…) sale de su atributo de daño, así que escala entero.
 - Se aplica **al aparecer**: cambiar el piso o los porcentajes afecta a las siguientes oleadas, no a los mobs que ya están vivos. El reinicio de combate de un campamento los cura hasta su vida escalada.
 - Los **refuerzos del Berserker** heredan su piso y escalan igual.
-- Cada mob guarda en su NBT el piso donde apareció (`DungeonFloor`; no aparece si no tiene piso). De momento solo se guarda: lo usará el loot por piso.
+- Cada mob guarda en su NBT el piso donde apareció (`DungeonFloor`; no aparece si no tiene piso). Con él se elige el grado del [núcleo de maná](#núcleos-de-maná) que suelta.
 - Los mobs vanilla o de otros mods **nunca** se tocan.
 
 ---
@@ -552,14 +552,14 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 
 | Mob | ID | Vida | Daño | Velocidad | Armadura | Comportamiento |
 |---|---|---|---|---|---|---|
-| Goblin guerrero (*Goblin Warrior*) | `dungeonmanager:goblin` | 300 | 2 (escala vanilla) | 0,30 (zombi: 0,23) | 2 | El melee normal de los campamentos: pequeño (1,2 bloques) y rápido, hace de pared delante de arqueros y chamanes. Persigue al jugador y ataca cuerpo a cuerpo. Suelta 0–2 pepitas de oro y 0–1 hueso. |
-| Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta 0–3 flechas (más con botín) y 0–1 pepita de oro. |
-| Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 1000 | 3 (escala vanilla) | 0,25 | 8 | Tanque de los campamentos (2–3 por campamento; el jefe es uno con más vida y nombre visible, puesto desde la pestaña Stats): grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta 4–9 pepitas de oro (más con botín), 1–2 lingotes de oro, 0–2 de hierro, una esmeralda (25 %) y 40 de experiencia. |
-| Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (en una [zona de boss](#zonas-de-boss), o como spawn suelto). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta 8–14 pepitas de oro (más con botín), 2–4 lingotes de oro, 1–3 de hierro, 1–2 esmeraldas y 100 de experiencia. |
-| Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta 1–3 de carbón, 0–2 de hierro en bruto y 0–2 de cobre en bruto (más con botín). |
-| Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta 2–5 de hierro en bruto y 2–5 de oro en bruto (más con botín), 1–3 de cobre en bruto, un diamante (10 %) y 40 de experiencia. |
-| Goblin chamán | `dungeonmanager:goblin_shaman` | 220 | 3 (escala vanilla) | 0,27 | 2 | Mago de tierra con capucha, braga y un bastón con una gema menta que brilla. Se queda a unos 12 bloques y lanza **hechizos con un círculo mágico en el suelo**: una **erupción** y unas **raíces** que inmovilizan. Si lo arrinconas, te aparta con un bastonazo. Suelta 0–2 huesos (más con botín), un fragmento de amatista (25 %) y 10 de experiencia. |
-| Acólito de la Luz | `dungeonmanager:luminar_acolyte` | 200 | 3 (escala vanilla) | 0,27 | 2 | Primer mob de la mini dungeon **Luminar**. Túnica blanca con ribetes dorados, capucha con el rostro en sombra y un báculo dorado con una cruz que brilla. Se queda a unos 12 bloques y lanza **proyectiles de luz**; si lo arrinconas, te aparta con un bastonazo. Suelta 0–3 pepitas de oro (más con botín), polvo de piedra luminosa (20 %) y 10 de experiencia. |
+| Goblin guerrero (*Goblin Warrior*) | `dungeonmanager:goblin` | 300 | 2 (escala vanilla) | 0,30 (zombi: 0,23) | 2 | El melee normal de los campamentos: pequeño (1,2 bloques) y rápido, hace de pared delante de arqueros y chamanes. Persigue al jugador y ataca cuerpo a cuerpo. Suelta un núcleo de maná diminuto. |
+| Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta un núcleo de maná diminuto. |
+| Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 1000 | 3 (escala vanilla) | 0,25 | 8 | Tanque de los campamentos (2–3 por campamento; el jefe es uno con más vida y nombre visible, puesto desde la pestaña Stats): grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta un núcleo de maná pequeño y 40 de experiencia. |
+| Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (en una [zona de boss](#zonas-de-boss), o como spawn suelto). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta un núcleo de maná mediano y 100 de experiencia. |
+| Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta un núcleo de maná diminuto. |
+| Gran goblin minero (*Great Goblin Miner*) | `dungeonmanager:great_goblin_miner` | 800 | 4 (escala vanilla) | 0,26 | 10 | Mini boss de las minas: enorme (2,1 bloques de alto) y musculoso, con casco de minero, máscara de gas y **un taladro en cada mano**. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~10 s, hace un **taladro continuo** en un cono delante de él. Suelta un núcleo de maná pequeño y 40 de experiencia. |
+| Goblin chamán | `dungeonmanager:goblin_shaman` | 220 | 3 (escala vanilla) | 0,27 | 2 | Mago de tierra con capucha, braga y un bastón con una gema menta que brilla. Se queda a unos 12 bloques y lanza **hechizos con un círculo mágico en el suelo**: una **erupción** y unas **raíces** que inmovilizan. Si lo arrinconas, te aparta con un bastonazo. Suelta un núcleo de maná diminuto y 10 de experiencia. |
+| Acólito de la Luz | `dungeonmanager:luminar_acolyte` | 200 | 3 (escala vanilla) | 0,27 | 2 | Primer mob de la mini dungeon **Luminar**. Túnica blanca con ribetes dorados, capucha con el rostro en sombra y un báculo dorado con una cruz que brilla. Se queda a unos 12 bloques y lanza **proyectiles de luz**; si lo arrinconas, te aparta con un bastonazo. Suelta un núcleo de maná diminuto y 10 de experiencia. |
 | *(Proyectil de luz)* | `dungeonmanager:light_bolt` | – | – | – | – | Proyectil del acólito. No se puede invocar ni usar en un spawn. |
 | *(Flecha de goblin)* | `dungeonmanager:goblin_arrow` | – | – | – | – | Proyectil del arquero. No es un mob: si la eliges en un spawn, el spawn no genera nada. |
 | *(Círculo mágico, raíces de chamán)* | `dungeonmanager:shaman_circle`, `dungeonmanager:shaman_root` | – | – | – | – | Efectos de los hechizos del chamán (el círculo también marca en rojo el salto del Berserker). No se pueden invocar ni usar en un spawn. |
@@ -653,6 +653,39 @@ Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_textur
 - Gran goblin minero: los del zombi con un tono más grave, el pistón como motor del taladro y un golpe metálico en cada golpe del taladro.
 - Goblin chamán: los del goblin, el hechizo del evocador al lanzar, una explosión grave en la erupción y raíces rompiéndose con los colmillos del evocador en las raíces.
 
+### Núcleos de maná
+
+Los monstruos de la dungeon están hechos de maná: **todos los mobs del mod sueltan siempre un núcleo de maná** al morir, además de la experiencia. Es lo único que sueltan (ni oro ni huesos ni otros drops vanilla). Se venden en el gremio y, más adelante, servirán para la forja. Los cofres de los campamentos y de boss **nunca** dan núcleos.
+
+Hay **40 núcleos**, uno por cada **tamaño × grado** (`dungeonmanager:mana_core_<tamaño>_<grado>`, por ejemplo `mana_core_tiny_murky`), para que cada uno tenga su precio:
+
+- **Tamaño**, según el rango del mob: **diminuto** (`tiny`: goblin guerrero, arquero, minero, chamán y acólito), **pequeño** (`small`: gran goblin y gran minero), **mediano** (`medium`: Berserker) y **grande** (`large`: para los bosses de final de tramo).
+- **Grado**, según el **piso donde apareció el mob** (`DungeonFloor`), uno por cada 10 pisos. Un mob sin piso (o fuera de una dungeon con piso) da **Turbio**.
+
+| Pisos | Grado | ID |
+|---|---|---|
+| 1–10 | Turbio | `murky` |
+| 11–20 | Opaco | `dull` |
+| 21–30 | Claro | `clear` |
+| 31–40 | Puro | `pure` |
+| 41–50 | Brillante | `bright` |
+| 51–60 | Radiante | `radiant` |
+| 61–70 | Prismático | `prismatic` |
+| 71–80 | Astral | `astral` |
+| 81–90 | Arcano | `arcane` |
+| 91–100 | Primordial | `primordial` |
+
+- Se ven como un **rombo de cubitos 3D** translúcido, como de cristal (modelo GeckoLib, también en el inventario). El mediano lleva un anillo, y el grande, además, cristales flotando alrededor. Cada grado tiene su color (del gris turbio al blanco primordial; el prismático cambia de color) y **brilla más cuanto más profundo**. El nombre sale del color del grado y el tooltip dice el grado y sus pisos.
+- Salen en la pestaña *Dungeon Manager* del creativo.
+- El tamaño de cada mob se fija en su *loot table* (`data/dungeonmanager/loot_tables/entities/*.json`). La función de loot `dungeonmanager:mana_core_grade` cambia el núcleo por el del grado del piso, así que se puede ajustar con un datapack:
+
+```json
+{"type": "minecraft:item", "name": "dungeonmanager:mana_core_small_murky",
+ "functions": [{"function": "dungeonmanager:mana_core_grade"}]}
+```
+
+- Los modelos (`geo/item/mana_core_*.geo.json`) y sus texturas grises (el color lo pone el juego) salen de `doc/tools/generate_mana_cores.py`, que también escribe los modelos de ítem y las traducciones. Se pueden retocar en Blockbench.
+
 ### Stats por spawn
 
 Cada spawn de un mob del mod puede cambiar sus stats desde la pestaña **Stats** de la GUI. Así, un spawn saca goblins normales y otro, en otra zona, un "Goblin Alfa" con más vida y daño.
@@ -691,7 +724,8 @@ src/main/java/gabriel/dgm/
 ├── camps/CampManager.java           Campamentos: limpieza, espera, reinicio conjunto, contención y barras de boss
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson): dungeons y ajustes de escalado
-├── items/ModItems.java             Objetos del mod (mana shard)
+├── items/ModItems.java             Objetos del mod (mana shard y los 40 núcleos de maná)
+├── items/ManaCore*.java            Núcleos de maná: tamaño, grado (color y brillo), ítem y función de loot mana_core_grade
 ├── items/ModItemGroup.java         Pestaña del creativo con todo el mod
 ├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre, cofre de campamento
 │                                   (aspecto agotado en las minas), reloj holográfico y ModBlocks (registro)
@@ -706,6 +740,7 @@ src/client/java/gabriel/dgm/client/
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
 ├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns, sus minas y sus campamentos en el mundo
 ├── HologramClockRenderer.java      Texto flotante del reloj holográfico (estado y cuenta atrás local)
+├── items/ManaCoreRenderer.java     Renderer GeckoLib de los núcleos (teñido y brillo por grado), también como icono
 └── mobs/                           Renderers GeckoLib de los mobs y de las raíces, y el del círculo mágico
 ```
 

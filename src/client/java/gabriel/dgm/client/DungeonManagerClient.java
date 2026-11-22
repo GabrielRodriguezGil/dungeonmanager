@@ -2,6 +2,7 @@ package gabriel.dgm.client;
 
 import org.lwjgl.glfw.GLFW;
 
+import gabriel.dgm.client.items.ManaCoreRenderer;
 import gabriel.dgm.client.mobs.GoblinArcherRenderer;
 import gabriel.dgm.client.mobs.BerserkerAxeRenderer;
 import gabriel.dgm.client.mobs.GoblinArrowRenderer;
@@ -50,6 +51,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
+		ManaCoreRenderer.register();
 		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
 			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);

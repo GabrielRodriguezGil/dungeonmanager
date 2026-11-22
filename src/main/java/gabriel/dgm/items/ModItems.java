@@ -30,7 +30,40 @@ public class ModItems {
             new Item(new FabricItemSettings())
     );
 
+    /** Mana cores, one per size × grade ({@code mana_core_<size>_<grade>}), registered by size and then by grade. */
+    private static final ManaCoreItem[][] MANA_CORES = registerManaCores();
+
+    private static ManaCoreItem[][] registerManaCores() {
+        ManaCoreSize[] sizes = ManaCoreSize.values();
+        ManaCoreGrade[] grades = ManaCoreGrade.values();
+        ManaCoreItem[][] cores = new ManaCoreItem[sizes.length][grades.length];
+        for (ManaCoreSize size : sizes) {
+            for (ManaCoreGrade grade : grades) {
+                cores[size.ordinal()][grade.ordinal()] = Registry.register(
+                        Registries.ITEM,
+                        new Identifier(DungeonManager.MOD_ID, "mana_core_" + size.id() + "_" + grade.id()),
+                        new ManaCoreItem(size, grade, new FabricItemSettings()));
+            }
+        }
+        return cores;
+    }
+
+    /** The mana core of that size and grade. */
+    public static ManaCoreItem manaCore(ManaCoreSize size, ManaCoreGrade grade) {
+        return MANA_CORES[size.ordinal()][grade.ordinal()];
+    }
+
+    /** Every mana core, for the client renderers. */
+    public static java.util.List<ManaCoreItem> manaCores() {
+        java.util.List<ManaCoreItem> all = new java.util.ArrayList<>();
+        for (ManaCoreItem[] bySize : MANA_CORES) {
+            all.addAll(java.util.List.of(bySize));
+        }
+        return all;
+    }
+
     public static void registerModItems() {
+        ManaCoreLootFunction.register();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
                 .register(entries -> entries.add(SIMPLESWORD));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS)
