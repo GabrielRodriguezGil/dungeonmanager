@@ -33,7 +33,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 20a | Loot del mod: núcleos de maná y fuera el loot vanilla de los mobs | ✅ |
 | 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ✅ |
 | 21a | Goblin ballestero | ✅ |
-| 21b | Goblin piromante | 🔄 |
+| 21b | Goblin piromante | ✅ |
 | 22 | Autocompletado de loot tables en la GUI del campamento | ⏳ |
 | 23+ | Boss del piso 5, bichos de pasillo | 💬 |
 
@@ -855,7 +855,7 @@ Segunda fase de la progresión ([progresion.md](progresion.md), secciones 3 y 6)
 
 ---
 
-## Fase 21: Goblin ballestero y goblin piromante 🔄
+## Fase 21: Goblin ballestero y goblin piromante ✅
 
 Dos goblins nuevos, **menos comunes y más fuertes**, que aparecen a partir del **piso 2**. El piso 2 se parece al 1, pero es más difícil. Referencias del usuario: `doc/references/goblin_crossbowman.webp` y `doc/references/goblin_pyromancer.webp`.
 
@@ -898,7 +898,7 @@ Se hace en dos partes (decidido con el usuario): **21a** el ballestero (1.16.0) 
 - [x] Sale su mensaje de muerte. Suelta núcleo diminuto (grado según el piso), oreja y, a veces, la ballesta goblin. Los cofres del piso 2+ pueden dar la ballesta; los del piso 1, no.
 - [x] En el servidor dedicado arranca sin crash.
 
-### Parte 21b: goblin piromante 🔄 (1.17.0)
+### Parte 21b: goblin piromante ✅ (1.17.0)
 
 **Decidido al planificar:**
 - **Arma:** la **brasa eterna** (`eternal_ember`), un carbón que nunca se apaga, con halo naranja. Cae al **8 %** (+1 % por Saqueo) y sale en los cofres de campamento y de boss del piso 2 al 5.
@@ -918,14 +918,14 @@ Se hace en dos partes (decidido con el usuario): **21a** el ballestero (1.16.0) 
   - Sale de `doc/tools/generate_goblin_pyromancer.py`, igual que el modelo y la textura de la bola de fuego.
 
 **Terminado cuando:** probado en el juego por el usuario.
-- [ ] El huevo tiene textura y está en las pestañas del creativo. El modelo se parece a la imagen. Los ojos rojos y las llamas de las manos brillan a oscuras y sueltan brasas.
-- [ ] Mantiene unos 12 bloques. Si lo arrinconas, te da el manotazo, te empuja y te prende fuego.
-- [ ] La bola de fuego es lenta y se esquiva. Al explotar hace daño en área y prende fuego 3 s, sin romper bloques ni herir a los goblins.
-- [ ] El charco naranja carga, arde 4 s y quema cada segundo. Si sales, dejas de recibir daño.
-- [ ] La lluvia de brasas pone 4 círculos que estallan en cadena y se puede esquivar moviéndose.
-- [ ] Salen sus 3 mensajes de muerte. Suelta núcleo diminuto, oreja y, a veces, la brasa eterna. Los cofres del piso 2 al 5 pueden darla.
-- [ ] El chamán sigue igual (círculos menta, erupción y raíces).
-- [ ] En el servidor dedicado arranca sin crash.
+- [x] El huevo tiene textura y está en las pestañas del creativo. El modelo se parece a la imagen. Los ojos rojos y las llamas de las manos brillan a oscuras y sueltan brasas.
+- [x] Mantiene unos 12 bloques. Si lo arrinconas, te da el manotazo, te empuja y te prende fuego.
+- [x] La bola de fuego es lenta y se esquiva. Al explotar hace daño en área y prende fuego 3 s, sin romper bloques ni herir a los goblins.
+- [x] El charco naranja carga, arde 4 s y quema cada segundo. Si sales, dejas de recibir daño.
+- [x] La lluvia de brasas pone 4 círculos que estallan en cadena y se puede esquivar moviéndose.
+- [x] Salen sus 3 mensajes de muerte. Suelta núcleo diminuto, oreja y, a veces, la brasa eterna. Los cofres del piso 2 al 5 pueden darla.
+- [x] El chamán sigue igual (círculos menta, erupción y raíces).
+- [x] En el servidor dedicado arranca sin crash.
 
 ### Goblin piromante (`dungeonmanager:goblin_pyromancer`)
 - **Concepto (imagen):** capucha marrón puntiaguda y ojos rojos que brillan. Túnica gris rasgada con un cordón dorado en la cintura. **Sin bastón:** lanza **llamas con las manos**; en cada mano lleva una llama animada con glowmask que suelta brasas.
