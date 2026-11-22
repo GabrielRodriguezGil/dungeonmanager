@@ -5,6 +5,7 @@ import gabriel.dgm.camps.CampManager;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
+import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
@@ -135,6 +136,7 @@ public final class DungeonNetworking {
 			buf.writeVarInt(dungeon.getMaxX());
 			buf.writeVarInt(dungeon.getMaxY());
 			buf.writeVarInt(dungeon.getMaxZ());
+			buf.writeVarInt(dungeon.getFloor());
 			buf.writeVarInt(Math.min(dungeon.getSpawns().size(), 256));
 			for (int spawnIndex = 0; spawnIndex < Math.min(dungeon.getSpawns().size(), 256); spawnIndex++) {
 				SpawnDefinition spawn = dungeon.getSpawns().get(spawnIndex);
@@ -191,6 +193,11 @@ public final class DungeonNetworking {
 			writePos(buf, selection.getSecond());
 		}
 		buf.writeString(selection == null ? "" : selection.getDimension().getValue().toString(), 256);
+
+		FloorScaling scaling = DungeonManager.getInstance().getFloorScaling();
+		buf.writeDouble(scaling.getHealthPercent());
+		buf.writeDouble(scaling.getDamagePercent());
+		buf.writeDouble(scaling.getRegenPercent());
 
 		ServerPlayNetworking.send(player, GUI_STATE, buf);
 	}

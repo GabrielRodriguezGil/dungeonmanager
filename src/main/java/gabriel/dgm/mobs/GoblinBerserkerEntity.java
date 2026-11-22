@@ -398,6 +398,8 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 			}
 			goblin.initialize(world, world.getLocalDifficulty(goblin.getBlockPos()), SpawnReason.MOB_SUMMONED, null,
 				null);
+			// Same floor as the Berserker: they scale like the camp's own mobs.
+			goblin.applyFloorScaling(getDungeonFloor(), DungeonManager.getInstance().getFloorScaling());
 			goblin.setTarget(getTarget());
 			if (getCampArea() != null) {
 				// In a camp, the warriors do not path out of it either (they are not camp members: no teleport).

@@ -5,6 +5,7 @@ import java.util.List;
 
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
@@ -40,6 +41,7 @@ public final class DungeonClientNetworking {
 				dungeon.setMaxX(buf.readVarInt());
 				dungeon.setMaxY(buf.readVarInt());
 				dungeon.setMaxZ(buf.readVarInt());
+				dungeon.setFloor(buf.readVarInt());
 				int spawnCount = Math.min(buf.readVarInt(), 256);
 				for (int j = 0; j < spawnCount; j++) {
 					SpawnDefinition spawn = new SpawnDefinition();
@@ -90,7 +92,9 @@ public final class DungeonClientNetworking {
 			BlockPos first = buf.readBoolean() ? readPos(buf) : null;
 			BlockPos second = buf.readBoolean() ? readPos(buf) : null;
 			String dimension = buf.readString(256);
-			client.execute(() -> DungeonManagementScreen.updateServerState(dungeons, first, second, dimension, success, message));
+			FloorScaling scaling = new FloorScaling(buf.readDouble(), buf.readDouble(), buf.readDouble());
+			client.execute(() -> DungeonManagementScreen.updateServerState(dungeons, first, second, dimension, scaling,
+				success, message));
 		});
 	}
 

@@ -29,6 +29,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import gabriel.dgm.command.DungeonCommand;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
+import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import gabriel.dgm.network.DungeonNetworking;
@@ -69,6 +70,9 @@ public class DungeonManager implements ModInitializer {
 	private final List<LoadedChunk> pendingChunkReconciliations = new ArrayList<>();
 	private MinecraftServer server;
 	private Path savePath;
+	private Path settingsPath;
+	/** Global per-floor scaling, from {@code dungeon_manager_settings.json}. */
+	private FloorScaling floorScaling = new FloorScaling();
 	private boolean storageDirty;
 	private final MineManager mineManager = new MineManager();
 	private final CampManager campManager = new CampManager();
@@ -79,8 +83,8 @@ public class DungeonManager implements ModInitializer {
 		}
 
 		@Override
-		public void spawnWave(ServerWorld world, SpawnDefinition spawn) {
-			DungeonManager.this.spawnWave(world, spawn);
+		public void spawnWave(ServerWorld world, DungeonDefinition dungeon, SpawnDefinition spawn) {
+			DungeonManager.this.spawnWave(world, dungeon, spawn);
 		}
 	};
 
@@ -159,8 +163,10 @@ public class DungeonManager implements ModInitializer {
 	private void onServerStarted(MinecraftServer server) {
 		this.server = server;
 		this.savePath = server.getSavePath(WorldSavePath.ROOT).resolve("dungeon_manager.json");
+		this.settingsPath = server.getSavePath(WorldSavePath.ROOT).resolve("dungeon_manager_settings.json");
 		load();
 		LOGGER.info("Loaded {} dungeon definitions from {}.", dungeons.size(), savePath);
+		floorScaling = DungeonStorage.loadScaling(settingsPath);
 	}
 
 	private void onServerStopping(MinecraftServer server) {
@@ -261,6 +267,12 @@ public class DungeonManager implements ModInitializer {
 				case "remove_spawn":
 					response = removeGuiSpawn(dungeonName, value1);
 					break;
+				case "set_floor":
+					response = setGuiFloor(dungeonName, value1);
+					break;
+				case "save_scaling":
+					response = saveGuiScaling(value1, value2, value3);
+					break;
 				default:
 					response = GuiResult.error("Unknown GUI action.");
 					break;
@@ -270,6 +282,65 @@ public class DungeonManager implements ModInitializer {
 			response = GuiResult.error("The request could not be processed. Check the entered values.");
 		}
 		DungeonNetworking.sendState(player, response.success(), response.message());
+	}
+
+	/** Empty text removes the floor; otherwise an integer between {@link FloorScaling#MIN_FLOOR} and MAX_FLOOR. */
+	private GuiResult setGuiFloor(String dungeonName, String floorText) {
+		Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
+		if (dungeon.isEmpty()) {
+			return GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
+		}
+		String text = floorText == null ? "" : floorText.trim();
+		if (text.isEmpty()) {
+			dungeon.get().setFloor(0);
+			save();
+			return GuiResult.ok("Dungeon '" + dungeonName + "' has no floor now.");
+		}
+		int floor;
+		try {
+			floor = Integer.parseInt(text);
+		} catch (NumberFormatException exception) {
+			floor = -1;
+		}
+		if (!FloorScaling.isValidFloor(floor)) {
+			return GuiResult.error("Floor must be a whole number between " + FloorScaling.MIN_FLOOR + " and "
+				+ FloorScaling.MAX_FLOOR + " (empty = no floor).");
+		}
+		dungeon.get().setFloor(floor);
+		save();
+		return GuiResult.ok("Dungeon '" + dungeonName + "' is now floor " + floor + ".");
+	}
+
+	private GuiResult saveGuiScaling(String healthText, String damageText, String regenText) {
+		double health;
+		double damage;
+		double regen;
+		try {
+			health = Double.parseDouble(healthText.trim());
+			damage = Double.parseDouble(damageText.trim());
+			regen = Double.parseDouble(regenText.trim());
+		} catch (NumberFormatException exception) {
+			return GuiResult.error("Scaling percentages must be numbers.");
+		}
+		if (!FloorScaling.isValidPercent(health) || !FloorScaling.isValidPercent(damage)
+				|| !FloorScaling.isValidPercent(regen)) {
+			return GuiResult.error("Scaling percentages must be between " + SpawnStats.formatNumber(FloorScaling.MIN_PERCENT)
+				+ " and " + SpawnStats.formatNumber(FloorScaling.MAX_PERCENT) + ".");
+		}
+		FloorScaling scaling = new FloorScaling(health, damage, regen);
+		try {
+			DungeonStorage.saveScaling(settingsPath, scaling);
+		} catch (Exception exception) {
+			LOGGER.warn("Failed to save the floor scaling.", exception);
+			return GuiResult.error("The floor scaling could not be saved.");
+		}
+		floorScaling = scaling;
+		return GuiResult.ok("Floor scaling saved. Mobs that spawn from now on use it.");
+	}
+
+	/** Global per-floor scaling of dungeonmanager mobs. */
+	public FloorScaling getFloorScaling() {
+		return floorScaling;
 	}
 
 	private GuiResult updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
@@ -796,7 +867,7 @@ public class DungeonManager implements ModInitializer {
 					continue;
 				}
 				// The timer starts when this wave is cleared (see above), not now.
-				spawnWave(world, spawn);
+				spawnWave(world, dungeon, spawn);
 			}
 			if (campManager.tick(world, dungeon, now, tick, waveSpawner)) {
 				storageDirty = true;
@@ -819,7 +890,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	/** Creates one wave of the spawn and marks it active (the caller checks that the area is loaded). */
-	private void spawnWave(ServerWorld world, SpawnDefinition spawn) {
+	private void spawnWave(ServerWorld world, DungeonDefinition dungeon, SpawnDefinition spawn) {
 		Identifier entityId = Identifier.tryParse(spawn.getEntityId());
 		if (entityId == null || !Registries.ENTITY_TYPE.containsId(entityId)) {
 			return;
@@ -834,6 +905,8 @@ public class DungeonManager implements ModInitializer {
 			entity.addCommandTag(spawn.getTrackingTag());
 			if (ModMobs.isModEntity(entityId) && entity instanceof DungeonMobEntity dungeonMob) {
 				dungeonMob.applySpawnStats(spawn.getStats());
+				// The spawn's stats are the base that the floor multiplies.
+				dungeonMob.applyFloorScaling(dungeon.getFloor(), floorScaling);
 			}
 			if (world.spawnEntity(entity)) {
 				spawn.trackLivingEntity(livingEntity.getUuid(), livingEntity.getBlockPos().getX() >> 4,

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -15,6 +16,7 @@ import gabriel.dgm.DungeonManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
@@ -37,7 +39,8 @@ import org.lwjgl.glfw.GLFW;
  * Dungeon management GUI. Two views share the right-hand panel:
  * <ul>
  *   <li><b>Spawns</b>, when a dungeon is selected in the sidebar;</li>
- *   <li><b>New dungeon</b>, when none is selected (corner selection + name).</li>
+ *   <li><b>New dungeon</b>, when none is selected (corner selection + name);</li>
+ *   <li><b>Floor scaling</b> (gear button in the title bar), the global per-floor percentages.</li>
  * </ul>
  * All layout is computed from the screen size in {@link #init()}, which Minecraft calls again on resize.
  */
@@ -83,6 +86,12 @@ public class DungeonManagementScreen extends Screen {
 	private static String selectedSpawnId = "";
 	private static String pendingDungeonSelection = "";
 	private static String pendingSpawnSelection = "";
+	/** Global per-floor scaling as last sent by the server. */
+	private static FloorScaling serverScaling = new FloorScaling();
+	/** True while the right panel shows the floor scaling settings (no dungeon selected then). */
+	private static boolean settingsView;
+	/** Floors shown in the scaling preview. */
+	private static final int[] PREVIEW_FLOORS = {10, 20, 50, 100};
 
 	// Layout (recomputed in init)
 	private int panelX;
@@ -187,6 +196,19 @@ public class DungeonManagementScreen extends Screen {
 	private FlatButton removeSpawnButton;
 
 	private boolean confirmDungeonDelete;
+
+	// Floor of the selected dungeon (header) and the scaling view
+	private TextFieldWidget floorField;
+	private FlatButton saveFloorButton;
+	/** Dungeon and floor the floor field was last filled from, to refill it when either changes. */
+	private String floorFieldDungeon;
+	private int floorFieldValue = -1;
+	private TextFieldWidget scalingHealthField;
+	private TextFieldWidget scalingDamageField;
+	private TextFieldWidget scalingRegenField;
+	private final List<TextFieldWidget> scalingFields = new ArrayList<>();
+	private FlatButton saveScalingButton;
+	private FlatButton scalingViewButton;
 	private boolean confirmSpawnDelete;
 
 	// Entity autocomplete (only the mod's own mobs are suggested)
@@ -203,8 +225,9 @@ public class DungeonManagementScreen extends Screen {
 	}
 
 	public static void updateServerState(List<DungeonDefinition> dungeons, BlockPos pos1, BlockPos pos2,
-			String dimension, boolean success, String message) {
+			String dimension, FloorScaling scaling, boolean success, String message) {
 		serverDungeons = List.copyOf(dungeons);
+		serverScaling = scaling;
 		serverPos1 = pos1;
 		serverPos2 = pos2;
 		selectionDimension = dimension;
@@ -248,6 +271,9 @@ public class DungeonManagementScreen extends Screen {
 	}
 
 	private static void selectDungeonStatic(String name) {
+		if (!name.isEmpty()) {
+			settingsView = false;
+		}
 		selectedDungeonName = name;
 		selectedSpawnId = "";
 		selectedMineId = "";
@@ -273,6 +299,9 @@ public class DungeonManagementScreen extends Screen {
 		mineViewFields.clear();
 		campViewButtons.clear();
 		campViewFields.clear();
+		scalingFields.clear();
+		floorFieldDungeon = null;
+		floorFieldValue = -1;
 
 		panelWidth = Math.min(this.width - 16, MAX_PANEL_WIDTH);
 		panelHeight = Math.min(this.height - 16, MAX_PANEL_HEIGHT);
@@ -292,6 +321,7 @@ public class DungeonManagementScreen extends Screen {
 		initMineView();
 		initCampView();
 		initCreateView();
+		initScalingView();
 
 		SpawnHighlightRenderer.selectDungeon(selectedDungeonName);
 		findSelectedSpawn().ifPresentOrElse(this::populateSpawnFields, this::clearSpawnFields);
@@ -308,6 +338,16 @@ public class DungeonManagementScreen extends Screen {
 		addDrawableChild(new FlatButton(panelX + panelWidth - 2 * buttonSize - 4, y, buttonSize, buttonSize,
 			Text.literal("↻"), button -> DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0),
 			FlatButton.Style.GHOST));
+		scalingViewButton = addDrawableChild(new FlatButton(panelX + panelWidth - 3 * buttonSize - 6, y, buttonSize,
+			buttonSize, Text.literal("⚙"), button -> openScalingView(), FlatButton.Style.GHOST));
+	}
+
+	private void openScalingView() {
+		selectDungeonStatic("");
+		settingsView = true;
+		resetConfirmations();
+		populateScalingFields();
+		setFocused(null);
 	}
 
 	private void initSidebar() {
@@ -316,6 +356,7 @@ public class DungeonManagementScreen extends Screen {
 		int buttonY = bodyBottom - PAD - FIELD_HEIGHT;
 		addDrawableChild(new FlatButton(x, buttonY, width, FIELD_HEIGHT,
 			Text.translatable(KEY + "new_dungeon"), button -> {
+				settingsView = false;
 				selectDungeonStatic("");
 				resetConfirmations();
 				setFocused(null);
@@ -325,8 +366,15 @@ public class DungeonManagementScreen extends Screen {
 			(context, dungeon, rowX, rowY, rowWidth, selected, hovered) -> {
 				String count = Integer.toString(dungeon.getSpawns().size());
 				int countWidth = textRenderer.getWidth(count);
+				// Floor tag (F5 / P5) next to the spawn count
+				Text floorTag = dungeon.hasFloor() ? Text.translatable(KEY + "floor_tag", dungeon.getFloor()) : null;
+				int floorWidth = floorTag == null ? 0 : textRenderer.getWidth(floorTag) + 6;
 				UiTheme.drawTrimmed(context, textRenderer, Text.literal(dungeon.getName()), rowX + 6, rowY + 3,
-					rowWidth - countWidth - 14, selected ? UiTheme.TEXT : 0xFFC8CBD2);
+					rowWidth - countWidth - floorWidth - 14, selected ? UiTheme.TEXT : 0xFFC8CBD2);
+				if (floorTag != null) {
+					context.drawText(textRenderer, floorTag, rowX + rowWidth - countWidth - floorWidth - 4, rowY + 3,
+						UiTheme.ACCENT, false);
+				}
 				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
 			},
 			dungeon -> dungeon.getName().equalsIgnoreCase(selectedDungeonName),
@@ -370,6 +418,82 @@ public class DungeonManagementScreen extends Screen {
 			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(deleteDungeonButton);
 		spawnViewButtons.add(highlightButton);
+
+		// Floor of the dungeon: field + save button, left of the highlight button
+		int saveX = highlightButton.getX() - 6 - 16;
+		saveFloorButton = addDrawableChild(new FlatButton(saveX, y, 16, FIELD_HEIGHT, Text.literal("✓"),
+			button -> sendFloor(), FlatButton.Style.NORMAL));
+		spawnViewButtons.add(saveFloorButton);
+		floorField = field(saveX - 2 - 34, y, 34, 3);
+	}
+
+	private void sendFloor() {
+		if (selectedDungeonName.isEmpty()) {
+			return;
+		}
+		DungeonClientNetworking.sendAction("set_floor", selectedDungeonName, floorField.getText().trim(), "",
+			0, 0, 0, 0, 0);
+		setFocused(null);
+	}
+
+	/** Empty (no floor) or a whole number in the allowed range. */
+	private boolean isFloorFieldInvalid() {
+		String text = floorField.getText().trim();
+		if (text.isEmpty()) {
+			return false;
+		}
+		try {
+			return !FloorScaling.isValidFloor(Integer.parseInt(text));
+		} catch (NumberFormatException exception) {
+			return true;
+		}
+	}
+
+	private void initScalingView() {
+		int x = detailX + PAD;
+		int valueX = x + 96;
+		int fieldWidth = 56;
+		int row = contentY;
+		scalingHealthField = scalingField(valueX, row, fieldWidth);
+		scalingDamageField = scalingField(valueX, row + ROW_STEP, fieldWidth);
+		scalingRegenField = scalingField(valueX, row + 2 * ROW_STEP, fieldWidth);
+		saveScalingButton = addDrawableChild(new FlatButton(valueX, row + 3 * ROW_STEP, 76, FIELD_HEIGHT,
+			Text.translatable(KEY + "scaling.save"), button -> {
+				DungeonClientNetworking.sendAction("save_scaling", "", scalingHealthField.getText().trim().replace(',', '.'),
+					scalingDamageField.getText().trim().replace(',', '.'), scalingRegenField.getText().trim().replace(',', '.'),
+					"", 0, 0, 0, 0, 0, null);
+				setFocused(null);
+			}, FlatButton.Style.PRIMARY));
+		if (settingsView) {
+			populateScalingFields();
+		}
+	}
+
+	private TextFieldWidget scalingField(int x, int y, int width) {
+		TextFieldWidget field = field(x, y, width, 8);
+		scalingFields.add(field);
+		return field;
+	}
+
+	private void populateScalingFields() {
+		scalingHealthField.setText(format(serverScaling.getHealthPercent()));
+		scalingDamageField.setText(format(serverScaling.getDamagePercent()));
+		scalingRegenField.setText(format(serverScaling.getRegenPercent()));
+	}
+
+	/** Percentage typed in a scaling field, or null when it is not a valid one. */
+	private static Double parsePercent(TextFieldWidget field) {
+		try {
+			double value = Double.parseDouble(field.getText().trim().replace(',', '.'));
+			return FloorScaling.isValidPercent(value) ? value : null;
+		} catch (NumberFormatException exception) {
+			return null;
+		}
+	}
+
+	private static String formatMultiplier(double value) {
+		String pattern = value < 10.0D ? "%.2f" : value < 100.0D ? "%.1f" : "%.0f";
+		return String.format(Locale.ROOT, pattern, value);
 	}
 
 	private void initSpawnView() {
@@ -1552,12 +1676,31 @@ public class DungeonManagementScreen extends Screen {
 		BlockPos[] corners = minesSection ? mineFormCorners() : campsSection ? campFormCorners() : null;
 		SpawnHighlightRenderer.setAreaPreview(corners == null ? null : corners[0], corners == null ? null : corners[1]);
 
+		boolean scalingView = settingsView && !spawnView;
 		for (FlatButton button : createViewButtons) {
-			button.visible = !spawnView;
+			button.visible = !spawnView && !scalingView;
 		}
 		for (TextFieldWidget field : createViewFields) {
-			field.setVisible(!spawnView);
+			field.setVisible(!spawnView && !scalingView);
 		}
+		saveScalingButton.visible = scalingView;
+		for (TextFieldWidget field : scalingFields) {
+			field.setVisible(scalingView);
+			field.setEditableColor(parsePercent(field) == null ? UiTheme.ERROR : UiTheme.TEXT);
+		}
+		scalingViewButton.setHighlighted(scalingView);
+		floorField.setVisible(spawnView);
+		Optional<DungeonDefinition> floorDungeon = findSelectedDungeon();
+		if (floorDungeon.isPresent() && !floorField.isFocused()
+				&& (!floorDungeon.get().getName().equalsIgnoreCase(String.valueOf(floorFieldDungeon))
+					|| floorDungeon.get().getFloor() != floorFieldValue)) {
+			// Another dungeon selected, or the server changed the floor: show the saved value.
+			floorFieldDungeon = floorDungeon.get().getName();
+			floorFieldValue = floorDungeon.get().getFloor();
+			floorField.setText(floorFieldValue > 0 ? Integer.toString(floorFieldValue) : "");
+		}
+		floorField.setEditableColor(isFloorFieldInvalid() ? UiTheme.ERROR : UiTheme.TEXT);
+		floorField.setSuggestion(floorField.getText().isEmpty() ? "-" : null);
 		if (getFocused() instanceof TextFieldWidget focused && !focused.isVisible()) {
 			setFocused(null);
 		}
@@ -1606,6 +1749,8 @@ public class DungeonManagementScreen extends Screen {
 		Optional<DungeonDefinition> selected = findSelectedDungeon();
 		if (selected.isPresent()) {
 			renderSpawnView(context, selected.get(), mouseX, mouseY);
+		} else if (settingsView) {
+			renderScalingView(context);
 		} else {
 			renderCreateView(context);
 		}
@@ -1632,7 +1777,10 @@ public class DungeonManagementScreen extends Screen {
 
 	private void renderSpawnView(DrawContext context, DungeonDefinition dungeon, int mouseX, int mouseY) {
 		int x = detailX + PAD;
-		int headerRight = highlightButton.getX() - 6;
+		Text floorLabel = Text.translatable(KEY + "floor");
+		int floorLabelX = floorField.getX() - 4 - 4 - textRenderer.getWidth(floorLabel);
+		context.drawText(textRenderer, floorLabel, floorLabelX, bodyY + 11, UiTheme.TEXT_DIM, false);
+		int headerRight = floorLabelX - 6;
 		UiTheme.drawTrimmed(context, textRenderer, Text.literal(dungeon.getName()), x, bodyY + 6, headerRight - x, UiTheme.TEXT);
 		int sizeX = dungeon.getMaxX() - dungeon.getMinX() + 1;
 		int sizeY = dungeon.getMaxY() - dungeon.getMinY() + 1;
@@ -1801,6 +1949,48 @@ public class DungeonManagementScreen extends Screen {
 		}
 	}
 
+	private void renderScalingView(DrawContext context) {
+		int x = detailX + PAD;
+		int width = detailWidth - 2 * PAD;
+		context.drawText(textRenderer, Text.translatable(KEY + "scaling.title"), x, bodyY + 6, UiTheme.TEXT, false);
+		UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "scaling.hint"), x, bodyY + 18, width,
+			UiTheme.TEXT_DIM);
+		context.fill(detailX, bodyY + HEADER_HEIGHT, detailX + detailWidth, bodyY + HEADER_HEIGHT + 1, UiTheme.BORDER);
+
+		int row = contentY + 4;
+		label(context, "scaling.health", x, row);
+		label(context, "scaling.damage", x, row + ROW_STEP);
+		label(context, "scaling.regen", x, row + 2 * ROW_STEP);
+		int rangeX = scalingHealthField.getX() + scalingHealthField.getWidth() + 10;
+		UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "scaling.range",
+			SpawnStats.formatNumber(FloorScaling.MIN_PERCENT), SpawnStats.formatNumber(FloorScaling.MAX_PERCENT)),
+			rangeX, row, x + width - rangeX, UiTheme.TEXT_DISABLED);
+
+		// Preview with the typed values (the saved ones where a field is invalid)
+		Double health = parsePercent(scalingHealthField);
+		Double damage = parsePercent(scalingDamageField);
+		Double regen = parsePercent(scalingRegenField);
+		double healthPercent = health == null ? serverScaling.getHealthPercent() : health;
+		double damagePercent = damage == null ? serverScaling.getDamagePercent() : damage;
+		double regenPercent = regen == null ? serverScaling.getRegenPercent() : regen;
+		int previewY = row + 4 * ROW_STEP + 2;
+		if (previewY + 9 > bodyBottom - 2) {
+			return;
+		}
+		UiTheme.caption(context, textRenderer, Text.translatable(KEY + "scaling.preview_title"), x, previewY);
+		for (int i = 0; i < PREVIEW_FLOORS.length; i++) {
+			int lineY = previewY + 14 + i * 11;
+			if (lineY + 9 > bodyBottom - 2) {
+				return;
+			}
+			int floor = PREVIEW_FLOORS[i];
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "scaling.preview", floor,
+				formatMultiplier(FloorScaling.multiplier(healthPercent, floor)),
+				formatMultiplier(FloorScaling.multiplier(damagePercent, floor)),
+				formatMultiplier(FloorScaling.multiplier(regenPercent, floor))), x, lineY, width, UiTheme.TEXT_DIM);
+		}
+	}
+
 	private void renderCreateView(DrawContext context) {
 		int x = detailX + PAD;
 		int width = detailWidth - 2 * PAD;
@@ -1866,6 +2056,10 @@ public class DungeonManagementScreen extends Screen {
 				}
 			}
 			if (mineViewFields.contains(field) && isMineFieldInvalid(field)) {
+				border = UiTheme.ERROR;
+			}
+			if ((field == floorField && isFloorFieldInvalid())
+					|| (scalingFields.contains(field) && parsePercent(field) == null)) {
 				border = UiTheme.ERROR;
 			}
 			if ((campViewFields.contains(field) && isCampFieldInvalid(field))
@@ -1959,6 +2153,11 @@ public class DungeonManagementScreen extends Screen {
 				default -> {
 				}
 			}
+		}
+		if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && getFocused() == floorField
+				&& floorField.isVisible()) {
+			sendFloor();
+			return true;
 		}
 		return super.keyPressed(keyCode, scanCode, modifiers);
 	}

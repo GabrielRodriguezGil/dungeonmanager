@@ -1,5 +1,6 @@
 package gabriel.dgm.mobs;
 
+import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.pathing.EntityNavigation;
@@ -30,6 +31,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *       in {@code assets/dungeonmanager/animations/entity/<name>.animation.json}.</li>
  *   <li>Accepts per-spawn stat overrides ({@link #applySpawnStats}), including a regeneration rate that is
  *       not a vanilla attribute and is stored in the entity NBT.</li>
+ *   <li>Floor scaling ({@link #applyFloorScaling}): on a dungeon with a floor, base health, damage and regeneration
+ *       are multiplied once at spawn, and the floor is kept in the NBT ({@code DungeonFloor}) for the loot.</li>
  *   <li>Camp leash: while it belongs to a camp ({@code CampManager} sets the area every few ticks, it is not
  *       saved), it never paths out of the area ({@link CampAreaNavigation}) and walks back in when pushed out
  *       ({@link ReturnToCampGoal}).</li>
@@ -40,10 +43,13 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	protected static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
 	protected static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("attack");
 	private static final String REGEN_NBT_KEY = "DungeonRegen";
+	private static final String FLOOR_NBT_KEY = "DungeonFloor";
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	/** Health regained per second (0 = none). */
 	private float regenPerSecond;
+	/** Floor of the dungeon the mob spawned in (0 = no floor). */
+	private int dungeonFloor;
 	/** Area of the camp this mob belongs to; null = standalone (no leash). Set by the camp manager, not saved. */
 	private BlockBox campArea;
 	/** Spawn point of the mob inside its camp. */
@@ -177,6 +183,34 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		setHealth(getMaxHealth());
 	}
 
+	/**
+	 * Remembers the floor and multiplies the base health, attack damage and regeneration by the compound per-floor
+	 * multipliers. Called once at spawn, after {@link #applySpawnStats} (the spawn's values are the base that scales).
+	 * Only base values change, so bonuses added by other mods are not multiplied. Floor 1 or no floor: ×1.
+	 */
+	public void applyFloorScaling(int floor, FloorScaling scaling) {
+		dungeonFloor = Math.max(0, floor);
+		if (floor <= 1 || scaling == null) {
+			return;
+		}
+		scaleBase(EntityAttributes.GENERIC_MAX_HEALTH, scaling.healthMultiplier(floor));
+		scaleBase(EntityAttributes.GENERIC_ATTACK_DAMAGE, scaling.damageMultiplier(floor));
+		regenPerSecond = (float) (regenPerSecond * scaling.regenMultiplier(floor));
+		setHealth(getMaxHealth());
+	}
+
+	private void scaleBase(EntityAttribute attribute, double multiplier) {
+		EntityAttributeInstance instance = getAttributeInstance(attribute);
+		if (instance != null) {
+			instance.setBaseValue(instance.getBaseValue() * multiplier);
+		}
+	}
+
+	/** Floor of the dungeon where the mob spawned, or 0 when it has none. */
+	public int getDungeonFloor() {
+		return dungeonFloor;
+	}
+
 	public float getRegenPerSecond() {
 		return regenPerSecond;
 	}
@@ -195,12 +229,16 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		if (regenPerSecond > 0.0F) {
 			nbt.putFloat(REGEN_NBT_KEY, regenPerSecond);
 		}
+		if (dungeonFloor > 0) {
+			nbt.putInt(FLOOR_NBT_KEY, dungeonFloor);
+		}
 	}
 
 	@Override
 	public void readCustomDataFromNbt(NbtCompound nbt) {
 		super.readCustomDataFromNbt(nbt);
 		regenPerSecond = Math.max(0.0F, nbt.getFloat(REGEN_NBT_KEY));
+		dungeonFloor = Math.max(0, nbt.getInt(FLOOR_NBT_KEY));
 	}
 
 	@Override

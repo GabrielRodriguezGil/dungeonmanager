@@ -29,7 +29,8 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 16 | Campamentos cerrados (los mobs no salen del área) y reinicio de combate | ✅ |
 | 17 | Zonas de boss (tipo de campamento, barra de vida sin número) | ✅ |
 | 18 | Reloj holográfico (tiempo para que reaparezca un campamento o boss) | ✅ |
-| 19+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 19 | Pisos y escalado por piso | ✅ |
+| 20+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -718,6 +719,39 @@ Para que el jugador que llega después sepa cuánto falta para que reaparezca un
 - [x] En supervivencia no se rompe (ni con explosiones).
 - [x] En el servidor dedicado, un segundo jugador que llega después ve la misma cuenta atrás.
 - [x] Los símbolos ⚔ ✔ ⏸ ✖ se ven bien con las fuentes del modpack (si salen cuadrados, se cambian).
+
+---
+
+## Fase 19: Pisos y escalado por piso ✅ (1.13.0)
+
+Primera fase de la progresión ([progresion.md](progresion.md), secciones 1 y 2): cada dungeon del mod es un **piso** y los mobs propios se hacen más fuertes cuanto más abajo.
+
+- Campo **Piso** (número) en cada dungeon. Sin piso por defecto: los JSON antiguos se cargan igual y no escalan. Varias dungeons pueden tener el mismo piso. Se edita desde la GUI y lo valida el servidor.
+- Los mobs del namespace `dungeonmanager` que aparecen en una dungeon con piso multiplican sus stats base de forma **compuesta** (piso 1 = ×1). Los porcentajes se configuran sin recompilar.
+- La pestaña Stats de cada spawn se sigue aplicando. Los mobs vanilla o de otros mods no se tocan.
+- El mob guarda en su NBT el **piso donde apareció**, para el loot de la fase siguiente (aquí solo se guarda).
+
+**Decidido al planificar:**
+- **Piso** = campo `floor` de la dungeon, de 1 a 100; vacío o ausente = sin piso. Se edita en la cabecera de la vista de dungeon (campo **Piso** + **✓** o Intro). En la lista de dungeons sale como `P5`.
+- **Escalado compuesto:** `(1 + %/100)^(piso − 1)`. Por defecto, **vida +6 %**, **daño +3 %** y **regeneración +3 %** (se nota, pero sin dispararse). La armadura no escala.
+- **Configuración global desde la GUI:** botón **⚙** de la barra de título, con una vista previa en los pisos 10, 20, 50 y 100. Cada porcentaje va de 0 a 50 %, lo valida el servidor y se guarda en `<mundo>/dungeon_manager_settings.json` (archivo aparte, para no cambiar el formato de `dungeon_manager.json`). Se aplica sin reiniciar.
+- **Pestaña Stats × piso:** el valor de la pestaña Stats es la base del spawn y el piso lo multiplica.
+- Se multiplica solo el **valor base** de vida y daño (no los bonus de otros mods) y la regeneración de `DungeonMobEntity`, una vez, al aparecer. Los mobs ya vivos no se reescalan.
+- El mob guarda el piso en su NBT (`DungeonFloor`). Los refuerzos del Berserker heredan su piso.
+- Sin paquetes nuevos: acciones `set_floor` y `save_scaling` del paquete de la GUI. Sin mixins.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] Un mundo con un `dungeon_manager.json` antiguo carga igual: las dungeons salen sin piso y sus mobs tienen las stats de siempre.
+- [x] Poner piso 10 a una dungeon desde la cabecera (✓ o Intro). Se conserva al cerrar y reabrir la GUI y al reiniciar el servidor. En la lista sale `P10`.
+- [x] 0, 101 o texto ponen el campo en rojo y el servidor lo rechaza. Vaciar el campo y pulsar ✓ quita el piso.
+- [x] Un goblin de un spawn en el piso 10 tiene la vida ×1,69 y el daño ×1,30 (`/attribute @e[type=dungeonmanager:goblin,limit=1,sort=nearest] minecraft:generic.max_health base get`). En el piso 1 o sin piso, igual que antes.
+- [x] Con vida 400 en la pestaña Stats y piso 10, el mob sale con ~676 de vida.
+- [x] Un spawn con regeneración en la pestaña Stats regenera ×1,30 en el piso 10 (`/data get entity … DungeonRegen`).
+- [x] `/data get entity @e[type=dungeonmanager:goblin,limit=1,sort=nearest] DungeonFloor` devuelve 10; en un mob sin piso no aparece.
+- [x] El botón ⚙ abre *Escalado por piso*: la vista previa cambia al escribir. Al guardar (p. ej. vida 10 %), los mobs que aparecen después usan el nuevo valor; se guarda en `dungeon_manager_settings.json` y se conserva al reiniciar. Fuera de 0–50 % se rechaza.
+- [x] En un campamento del piso 10, el reinicio de combate cura a los mobs hasta su vida escalada, y los refuerzos del Berserker también escalan.
+- [x] Un mob vanilla en un spawn de una dungeon con piso no cambia.
+- [x] Los símbolos ⚙ y ✓ se ven bien con las fuentes del modpack.
 
 ---
 

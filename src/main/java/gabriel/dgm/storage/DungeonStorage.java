@@ -15,6 +15,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import gabriel.dgm.model.DungeonDefinition;
+import gabriel.dgm.model.FloorScaling;
 
 public final class DungeonStorage {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -33,6 +34,33 @@ public final class DungeonStorage {
 		}
 		try (Writer writer = Files.newBufferedWriter(path)) {
 			GSON.toJson(dungeons, writer);
+		}
+	}
+
+	/** Global settings (floor scaling) in their own file, next to the dungeon list. */
+	public static void saveScaling(Path path, FloorScaling scaling) throws IOException {
+		if (path == null) {
+			return;
+		}
+		Path parent = path.getParent();
+		if (parent != null) {
+			Files.createDirectories(parent);
+		}
+		try (Writer writer = Files.newBufferedWriter(path)) {
+			GSON.toJson(scaling, writer);
+		}
+	}
+
+	/** Defaults when the file does not exist or cannot be read. */
+	public static FloorScaling loadScaling(Path path) {
+		if (path == null || !Files.exists(path)) {
+			return new FloorScaling();
+		}
+		try (Reader reader = Files.newBufferedReader(path)) {
+			FloorScaling scaling = GSON.fromJson(reader, FloorScaling.class);
+			return scaling == null ? new FloorScaling() : scaling;
+		} catch (IOException | RuntimeException e) {
+			return new FloorScaling();
 		}
 	}
 

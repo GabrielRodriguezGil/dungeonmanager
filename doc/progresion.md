@@ -25,22 +25,24 @@ Documento de diseño, no de fases. Recoge cómo crece la dungeon hacia abajo (pi
 
 Los mobs del namespace `dungeonmanager` que aparecen en una dungeon con piso multiplican sus stats base de forma **compuesta**: cada piso sube un porcentaje respecto al anterior. La **vida sube más que el daño**, para que las peleas duren.
 
-Propuesta inicial, **configurable** sin recompilar:
+Implementado en la fase 19 (1.13.0). Valores por defecto, **configurables** sin recompilar ni reiniciar:
 
-| Piso | Vida (+6 % por piso) | Daño (+3 % por piso) |
-|---|---|---|
-| 1 | ×1 | ×1 |
-| 10 | ×1,7 | ×1,3 |
-| 20 | ×3,0 | ×1,75 |
-| 50 | ×17 | ×4,4 |
-| 100 | ×321 | ×19 |
+| Piso | Vida (+6 % por piso) | Daño (+3 % por piso) | Regeneración (+3 % por piso) |
+|---|---|---|---|
+| 1 | ×1 | ×1 | ×1 |
+| 10 | ×1,7 | ×1,3 | ×1,3 |
+| 20 | ×3,0 | ×1,75 | ×1,75 |
+| 50 | ×17 | ×4,3 | ×4,3 |
+| 100 | ×321 | ×19 | ×19 |
 
-- La pestaña Stats de cada spawn se sigue aplicando por encima, para afinar spawns concretos.
 - El multiplicador de Prominence por nivel tiene techo (×10 a nivel 65). A partir de ahí, que el daño escale depende solo de nosotros.
-- **Por decidir:**
-  - Los porcentajes definitivos.
-  - Si también escalan la armadura y la regeneración de los mobs.
-  - Si el porcentaje se configura globalmente o por dungeon.
+- **Decidido (fase 19):**
+  - Porcentajes de partida: **vida +6 %, daño +3 %**.
+  - **La regeneración también escala**, con su propio porcentaje (**+3 %** por defecto): se nota, pero sube mucho menos que la vida, así que no se dispara. **La armadura no escala.**
+  - Configuración **global**, desde la **GUI** (botón ⚙ de `/dungeon`), guardada en `<mundo>/dungeon_manager_settings.json`. Cada porcentaje va de 0 a 50 %.
+  - **Pestaña Stats × piso:** el valor de la pestaña Stats es la base del spawn y el piso la multiplica (vida 400 en el piso 10 → ~676). Así, un campamento copiado a otro piso escala solo.
+  - Solo se multiplica el **valor base** de los atributos: los bonus de otros mods (DAS…) no.
+  - Se aplica al aparecer el mob, que guarda el piso en su NBT (`DungeonFloor`) para el grado del núcleo. Los refuerzos del Berserker heredan su piso.
 
 ## 3. Loot
 

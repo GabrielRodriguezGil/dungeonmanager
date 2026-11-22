@@ -70,7 +70,7 @@ public final class CampManager {
 		/** True when the spawn can produce mobs right now (valid entity, inside the dungeon). */
 		boolean canSpawn(DungeonDefinition dungeon, SpawnDefinition spawn);
 
-		void spawnWave(ServerWorld world, SpawnDefinition spawn);
+		void spawnWave(ServerWorld world, DungeonDefinition dungeon, SpawnDefinition spawn);
 	}
 
 	/** Advances every camp of the dungeon. Returns true when something that is saved changed. */
@@ -366,7 +366,7 @@ public final class CampManager {
 		}
 		camp.startNewCycle();
 		for (SpawnDefinition spawn : ready) {
-			spawner.spawnWave(world, spawn);
+			spawner.spawnWave(world, dungeon, spawn);
 		}
 		camp.setActive(true);
 		return true;

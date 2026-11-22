@@ -192,5 +192,16 @@
   "item.dungeonmanager.luminar_acolyte_spawn_egg": "Huevo generador de acólito de la Luz",
   "entity.dungeonmanager.light_bolt": "Proyectil de luz",
   "death.attack.dungeonmanager.light_bolt": "%1$s fue purificado por %2$s",
-  "death.attack.dungeonmanager.light_bolt.item": "%1$s fue purificado por %2$s con %3$s"
+  "death.attack.dungeonmanager.light_bolt.item": "%1$s fue purificado por %2$s con %3$s",
+  "gui.dungeonmanager.floor": "Piso",
+  "gui.dungeonmanager.floor_tag": "P%s",
+  "gui.dungeonmanager.scaling.title": "Escalado por piso",
+  "gui.dungeonmanager.scaling.hint": "Aumento compuesto por piso (piso 1 = ×1). Solo mobs del mod, desde su próxima aparición.",
+  "gui.dungeonmanager.scaling.health": "Vida % / piso",
+  "gui.dungeonmanager.scaling.damage": "Daño % / piso",
+  "gui.dungeonmanager.scaling.regen": "Regen. % / piso",
+  "gui.dungeonmanager.scaling.range": "Entre %s y %s",
+  "gui.dungeonmanager.scaling.save": "Guardar",
+  "gui.dungeonmanager.scaling.preview_title": "VISTA PREVIA",
+  "gui.dungeonmanager.scaling.preview": "Piso %s: vida ×%s · daño ×%s · regen. ×%s"
 }

@@ -192,5 +192,16 @@
   "item.dungeonmanager.luminar_acolyte_spawn_egg": "Light Acolyte Spawn Egg",
   "entity.dungeonmanager.light_bolt": "Light Bolt",
   "death.attack.dungeonmanager.light_bolt": "%1$s was purified by %2$s",
-  "death.attack.dungeonmanager.light_bolt.item": "%1$s was purified by %2$s using %3$s"
+  "death.attack.dungeonmanager.light_bolt.item": "%1$s was purified by %2$s using %3$s",
+  "gui.dungeonmanager.floor": "Floor",
+  "gui.dungeonmanager.floor_tag": "F%s",
+  "gui.dungeonmanager.scaling.title": "Floor scaling",
+  "gui.dungeonmanager.scaling.hint": "Compound increase per floor (floor 1 = ×1). Only for this mod's mobs, from their next spawn.",
+  "gui.dungeonmanager.scaling.health": "Health % / floor",
+  "gui.dungeonmanager.scaling.damage": "Damage % / floor",
+  "gui.dungeonmanager.scaling.regen": "Regen % / floor",
+  "gui.dungeonmanager.scaling.range": "Between %s and %s",
+  "gui.dungeonmanager.scaling.save": "Save",
+  "gui.dungeonmanager.scaling.preview_title": "PREVIEW",
+  "gui.dungeonmanager.scaling.preview": "Floor %s: health ×%s · damage ×%s · regen ×%s"
 }

@@ -17,15 +17,16 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 3. [Flujo de trabajo rápido](#flujo-de-trabajo-rápido)
 4. [Reglas de los spawns](#reglas-de-los-spawns)
 5. [Campamentos](#campamentos) (y [zonas de boss](#zonas-de-boss))
-6. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
-7. [Abrir la interfaz](#abrir-la-interfaz)
-8. [Interfaz gráfica](#interfaz-gráfica)
-9. [Persistencia de datos](#persistencia-de-datos)
-10. [Validaciones y límites](#validaciones-y-límites)
-11. [Mobs del mod](#mobs-del-mod)
-12. [Extras](#extras)
-13. [Estructura del código](#estructura-del-código)
-14. [Compilar](#compilar)
+6. [Pisos y escalado](#pisos-y-escalado)
+7. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
+8. [Abrir la interfaz](#abrir-la-interfaz)
+9. [Interfaz gráfica](#interfaz-gráfica)
+10. [Persistencia de datos](#persistencia-de-datos)
+11. [Validaciones y límites](#validaciones-y-límites)
+12. [Mobs del mod](#mobs-del-mod)
+13. [Extras](#extras)
+14. [Estructura del código](#estructura-del-código)
+15. [Compilar](#compilar)
 
 ---
 
@@ -37,6 +38,7 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 | **Dungeon** | Una caja (cuboide) con nombre, creada a partir de la selección. Guarda su dimensión (Overworld, Nether, etc.) y sus límites mínimo/máximo, **ambos incluidos**. |
 | **Spawn** | Un punto **dentro** de una dungeon que hace aparecer un tipo de entidad (`minecraft:zombie`, mobs de otros mods…) cada cierto tiempo y en grupos de N. |
 | **Campamento** | Un cuboide **dentro** de una dungeon (una sala) que agrupa spawns. Sus spawns salen todos juntos y no vuelven a salir hasta que se limpia el campamento entero y pasa su tiempo de espera. Ver [Campamentos](#campamentos). |
+| **Piso** | Número opcional (1–100) de una dungeon: qué piso del cúmulo de maná es. Los mobs del mod que aparecen en ella escalan con él. Varias dungeons pueden tener el mismo piso. Ver [Pisos y escalado](#pisos-y-escalado). |
 | **Mina** | Un cuboide **dentro** de una dungeon cuyas menas se regeneran solas: cuando un jugador pica una, en su sitio queda roca y la mena vuelve al cabo del intervalo. Ver [Minas regenerables](#minas-regenerables). |
 
 Una dungeon puede tener tantos spawns como quieras. Cada spawn tiene:
@@ -226,6 +228,36 @@ Una **zona de boss** es un campamento de otro **Tipo**: tiene todo lo de un camp
 
 ---
 
+## Pisos y escalado
+
+La dungeon es un cúmulo de maná con muchos pisos. Cada **dungeon del mod es un piso** (o parte de uno: si un piso no cabe en una selección, varias dungeons llevan el mismo número).
+
+- **Piso** de una dungeon: se escribe en la cabecera de la vista de dungeon (campo **Piso** + **✓** o Intro). Vacío = sin piso. Las dungeons de antes de esta versión no tienen piso y sus mobs no escalan.
+- Los mobs del namespace `dungeonmanager` que aparecen en una dungeon con piso **multiplican al aparecer** su vida, su daño y su regeneración de forma **compuesta**: cada piso sube un porcentaje respecto al anterior.
+
+```
+multiplicador = (1 + % / 100) ^ (piso − 1)        (piso 1 = ×1)
+```
+
+| Piso | Vida (+6 %) | Daño (+3 %) | Regeneración (+3 %) |
+|---|---|---|---|
+| 1 | ×1 | ×1 | ×1 |
+| 10 | ×1,69 | ×1,30 | ×1,30 |
+| 20 | ×3,03 | ×1,75 | ×1,75 |
+| 50 | ×17,4 | ×4,26 | ×4,26 |
+| 100 | ×321 | ×18,7 | ×18,7 |
+
+- **Los porcentajes son globales** y se cambian sin reiniciar desde el botón **⚙** de la barra de título (vista *Escalado por piso*, con una vista previa de los multiplicadores en los pisos 10, 20, 50 y 100). Cada uno va de 0 a 50 %. Por defecto: vida 6 %, daño 3 % y regeneración 3 %.
+- **Encima de la pestaña Stats:** el valor de la pestaña Stats es la base del spawn, y el piso la multiplica. Un spawn con vida 400 en el piso 10 saca mobs de ~676 de vida. Así, un campamento copiado a otro piso escala solo.
+- Solo cambia el **valor base** de los atributos, así que los bonus de otros mods (por ejemplo el DAS de SimplySkills) no se multiplican. La armadura no escala.
+- Todo el daño de nuestros mobs (golpes, flechas, círculos del chamán, hacha del Berserker, taladro…) sale de su atributo de daño, así que escala entero.
+- Se aplica **al aparecer**: cambiar el piso o los porcentajes afecta a las siguientes oleadas, no a los mobs que ya están vivos. El reinicio de combate de un campamento los cura hasta su vida escalada.
+- Los **refuerzos del Berserker** heredan su piso y escalan igual.
+- Cada mob guarda en su NBT el piso donde apareció (`DungeonFloor`; no aparece si no tiene piso). De momento solo se guarda: lo usará el loot por piso.
+- Los mobs vanilla o de otros mods **nunca** se tocan.
+
+---
+
 ## Minas regenerables
 
 Una mina es una zona de la dungeon con menas que se regeneran. Se construye a mano, como cualquier otra parte de la dungeon, y el mod se encarga de reponer las menas.
@@ -327,7 +359,7 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 ```
 
 **Barra lateral: dungeons**
-- Lista desplazable con el número de spawns de cada dungeon. Haz clic en una para seleccionarla.
+- Lista desplazable con el número de spawns de cada dungeon y, si tiene piso, su etiqueta en cian (`P5`). Haz clic en una para seleccionarla.
 - **+ Nueva dungeon**: quita la selección y abre la vista de creación.
 
 **Vista "Nueva dungeon"** (cuando no hay ninguna dungeon seleccionada)
@@ -337,8 +369,13 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - **Nombre** + **Crear dungeon**: crea la dungeon y la selecciona automáticamente.
 - **Vista previa en el mundo:** mientras no haya ninguna dungeon seleccionada, la esquina 1 se marca en verde, la esquina 2 en rojo y el área entre las dos en blanco. Se ve aunque cierres la ventana, así puedes ir hasta la otra esquina viendo dónde está la primera.
 
+**Vista "Escalado por piso"** (botón **⚙** de la barra de título)
+- Porcentaje compuesto por piso de la vida, el daño y la regeneración de los mobs del mod (0–50 % cada uno). Ver [Pisos y escalado](#pisos-y-escalado).
+- Debajo, una **vista previa** de los multiplicadores en los pisos 10, 20, 50 y 100 con los valores escritos.
+- **Guardar** los aplica a los mobs que aparezcan a partir de ahora, sin reiniciar.
+
 **Vista de dungeon** (cuando hay una seleccionada)
-- Cabecera con el nombre, la dimensión, el tamaño y los límites.
+- Cabecera con el nombre, la dimensión, el tamaño y los límites, y el campo **Piso** (1–100, vacío = sin piso) con su botón **✓** (también vale Intro). En rojo si el valor no es válido.
 - **Spawns / Minas / Camp.**: el selector de encima de la lista cambia entre los spawns, las minas y los campamentos de la dungeon. El botón **+** crea un spawn, una mina o un campamento, según lo que se esté viendo.
 - **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn, el área de cada **mina** en dorado (más tenue si está pausada) y el área de cada **campamento** según su estado: **rojo** activo, **verde** limpio o listo, **gris** pausado. Las zonas de boss llevan además un contorno **morado** alrededor. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
@@ -375,11 +412,13 @@ Antes de guardar nada, el servidor valida la entidad, los rangos y que el spawn 
 
 ## Persistencia de datos
 
-Todo se guarda en un único archivo JSON dentro de la carpeta del mundo:
+Las dungeons se guardan en un archivo JSON dentro de la carpeta del mundo:
 
 ```text
 <mundo>/dungeon_manager.json
 ```
+
+El campo `floor` de cada dungeon es su piso; si no está, la dungeon no tiene piso. Los porcentajes globales de escalado van aparte, en `<mundo>/dungeon_manager_settings.json` (`healthPercent`, `damagePercent`, `regenPercent`). Si ese archivo no existe se usan los valores por defecto.
 
 Se guarda automáticamente al crear, editar o borrar algo, cuando cambia el seguimiento de mobs (como mucho una vez por segundo), cuando se descargan chunks y al apagar el servidor. Ejemplo:
 
@@ -486,6 +525,8 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Resistencia al empuje | 0 – 1 |
 | Regeneración | 0 – 10 000 vida/s |
 | Nombre visible | Hasta 48 caracteres, sin códigos de formato `§` |
+| Piso de una dungeon | Vacío (sin piso) o un número entero de 1 a 100 |
+| Escalado por piso | 0 – 50 % por piso (vida, daño y regeneración) |
 | ID de mina | 1–32 caracteres: letras, números, `_` o `-` |
 | Minas por dungeon | Hasta 32 |
 | Tamaño de una mina | Hasta 64×64×64 bloques, con las dos esquinas dentro de la dungeon |
@@ -616,7 +657,7 @@ Las texturas se generan con los scripts de `doc/tools/` (`generate_goblin_textur
 
 Cada spawn de un mob del mod puede cambiar sus stats desde la pestaña **Stats** de la GUI. Así, un spawn saca goblins normales y otro, en otra zona, un "Goblin Alfa" con más vida y daño.
 
-- Se aplican **al generar cada mob de la oleada**, encima de sus stats base, y la vida se rellena al máximo al aparecer.
+- Se aplican **al generar cada mob de la oleada**, encima de sus stats base, y la vida se rellena al máximo al aparecer. Si la dungeon tiene piso, el [escalado por piso](#pisos-y-escalado) multiplica después la vida, el daño y la regeneración resultantes.
 - Cambiar las stats de un spawn afecta a las **siguientes oleadas**, no a los mobs que ya están vivos.
 - Vida, daño, velocidad, detección, armadura, dureza y empuje son atributos vanilla (`generic.*`): se guardan en el NBT del mob y se conservan al descargar chunks o reiniciar el servidor. El nombre también.
 - La **regeneración** no es un atributo vanilla: la implementa la clase base `DungeonMobEntity`, que cura al mob en cada tick mientras está herido, y se guarda en su NBT (`DungeonRegen`).
@@ -643,12 +684,13 @@ src/main/java/gabriel/dgm/
 │   ├── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
 │   ├── CampDefinition.java    Datos y estado de un campamento o zona de boss (tipo, área, espera, activo, hora de reinicio)
 │   ├── MineDefinition.java    Datos de una mina (área, intervalo, relleno, bloques extra, menas)
+│   ├── FloorScaling.java      Porcentajes globales de escalado por piso y su multiplicador compuesto
 │   ├── MineOre.java           Una mena capturada: posición, estado del bloque y cuándo vuelve
 │   └── SpawnStats.java        Stats personalizadas opcionales de un spawn y sus rangos
 ├── mines/MineManager.java           Minas: captura de menas, agotado al picarlas y regeneración
 ├── camps/CampManager.java           Campamentos: limpieza, espera, reinicio conjunto, contención y barras de boss
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
-├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson)
+├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson): dungeons y ajustes de escalado
 ├── items/ModItems.java             Objetos del mod (mana shard)
 ├── items/ModItemGroup.java         Pestaña del creativo con todo el mod
 ├── blocks/                         Cristales de maná (pequeño/mediano, grande de 2 bloques), DepletableOre, cofre de campamento

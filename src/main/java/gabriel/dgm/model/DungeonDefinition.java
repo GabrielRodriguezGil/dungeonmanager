@@ -20,6 +20,8 @@ public class DungeonDefinition {
 	private final List<SpawnDefinition> spawns = new ArrayList<>();
 	private List<MineDefinition> mines = new ArrayList<>();
 	private List<CampDefinition> camps = new ArrayList<>();
+	/** Floor of the dungeon (mana cluster); null = no floor (saves from before phase 19), mobs do not scale. */
+	private Integer floor;
 
 	public DungeonDefinition() {
 	}
@@ -97,6 +99,20 @@ public class DungeonDefinition {
 
 	public void setMaxZ(int maxZ) {
 		this.maxZ = maxZ;
+	}
+
+	/** Floor number, or 0 when the dungeon has no floor. */
+	public int getFloor() {
+		return floor == null || floor < 1 ? 0 : floor;
+	}
+
+	public boolean hasFloor() {
+		return getFloor() > 0;
+	}
+
+	/** 0 (or less) removes the floor. */
+	public void setFloor(int floor) {
+		this.floor = floor > 0 ? floor : null;
 	}
 
 	public List<SpawnDefinition> getSpawns() {
