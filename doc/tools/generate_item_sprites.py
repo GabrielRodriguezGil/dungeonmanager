@@ -408,6 +408,27 @@ def miner_lamp(s):
     s.halo("#FFE08A", alpha=60)
 
 
+def eternal_ember(s):
+    rock = poly([(10, 9), (17, 6), (24, 10), (26, 18), (22, 25), (13, 26), (7, 20), (7, 13)])
+    cracks = [((12, 11), (15, 15)), ((15, 15), (17, 18)), ((17, 18), (22, 14)), ((17, 18), (16, 23)),
+              ((10, 19), (14, 21)), ((19, 21), (23, 20)), ((21, 9), (20, 11))]
+
+    def glow(x, y, i, rng):
+        best = min(abs(along(a, b, x, y)[1]) if 0 <= along(a, b, x, y)[0] <= 1 else 9 for a, b in cracks)
+        if best < 0.7:
+            return hexc("#FFE27A") if best < 0.35 else hexc("#FF9A2E")
+        if best < 1.4:
+            return hexc("#C8461C")
+        d = math.hypot(x - 16.5, y - 17)
+        return max(0, i - 2) if d > 6 else i - 1
+    s.part(rock, "#4A3630", detail=glow)
+    s.dot(16, 17, "#FFF6D0")
+    s.dot(15, 16, "#FFF6D0")
+    for p in [(18, 4), (21, 3), (14, 3)]:                                            # rising sparks
+        s.dot(*p, "#FFB040")
+    s.halo("#FF7A2A", alpha=70)
+
+
 def goblin_ear(s):
     ear = poly([(4, 23), (6, 17), (11, 12), (18, 7), (29, 2), (25, 9), (21, 15), (15, 21), (10, 26), (6, 28)])
     s.part(ear | ellipse(8, 23.5, 4.6, 4.8), SKIN, detail=noise(1, 0.12))
@@ -611,6 +632,9 @@ ITEMS = OrderedDict([
                     "Se partió en su último disparo.", "It snapped on its last shot.")),
     ("goblin_crossbow", (goblin_crossbow, "handheld", "Ballesta goblin", "Goblin Crossbow",
                          "Sus runas verdes aún guían el virote.", "Its green runes still guide the bolt.")),
+    ("eternal_ember", (eternal_ember, "generated", "Brasa eterna", "Eternal Ember",
+                       "Arde sin consumirse. El piromante sacaba de ella sus llamas.",
+                       "It burns without wasting away. The pyromancer drew its flames from it.")),
     ("chipped_pickaxe", (chipped_pickaxe, "handheld", "Pico mellado", "Chipped Pickaxe",
                          "Picó demasiado cristal de maná.", "It mined too much mana crystal.")),
     ("shaman_gem", (shaman_gem, "generated", "Gema del chamán", "Shaman Gem",
@@ -664,7 +688,7 @@ def update_lang(path, entries):
 def draw_item(item_id):
     s = Sprite(sum(map(ord, item_id)))
     ITEMS[item_id][0](s)
-    if item_id not in ("shaman_gem", "miner_lamp", "rough_gem", "goblin_crossbow"):
+    if item_id not in ("shaman_gem", "miner_lamp", "rough_gem", "goblin_crossbow", "eternal_ember"):
         s.outline()
     else:
         # outline under the halo: redo with the halo removed first

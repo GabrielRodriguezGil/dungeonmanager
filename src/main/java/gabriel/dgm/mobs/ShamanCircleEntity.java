@@ -51,6 +51,18 @@ import net.minecraft.world.World;
 public class ShamanCircleEntity extends Entity {
 	public static final RegistryKey<DamageType> ERUPTION_DAMAGE_TYPE =
 		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "goblin_shaman_eruption"));
+	/** Flame pool of the goblin pyromancer: the ground burns, hurting whoever stands inside every second. */
+	public static final RegistryKey<DamageType> FLAMES_DAMAGE_TYPE =
+		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "goblin_pyromancer_flames"));
+	/** One ember of the goblin pyromancer's ember rain. */
+	public static final RegistryKey<DamageType> EMBERS_DAMAGE_TYPE =
+		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "goblin_pyromancer_embers"));
+	/** Ticks a flame pool keeps burning after its charge. */
+	public static final int BURN_TICKS = 80;
+	/** Ticks between two hits of a burning flame pool. */
+	private static final int BURN_INTERVAL = 20;
+	/** Seconds a flame pool or an ember sets its victims on fire. */
+	private static final int FIRE_SECONDS = 2;
 	/** Ticks the circle stays after its spell, fading out. */
 	public static final int FADE_TICKS = 10;
 	/** Height of the cylinder above the circle where players are hit. */
@@ -63,6 +75,9 @@ public class ShamanCircleEntity extends Entity {
 	/** Red of the warning circles (RGB 0-1). */
 	public static final Vector3f WARNING_RED = new Vector3f(1.0F, 0.15F, 0.1F);
 	private static final DustParticleEffect RED_DUST = new DustParticleEffect(WARNING_RED, 1.2F);
+	/** Orange of the goblin pyromancer's fire (RGB 0-1). */
+	public static final Vector3f FIRE_ORANGE = new Vector3f(1.0F, 0.45F, 0.08F);
+	private static final DustParticleEffect ORANGE_DUST = new DustParticleEffect(FIRE_ORANGE, 1.2F);
 
 	private static final TrackedData<Byte> KIND =
 		DataTracker.registerData(ShamanCircleEntity.class, TrackedDataHandlerRegistry.BYTE);
@@ -78,7 +93,16 @@ public class ShamanCircleEntity extends Entity {
 		/** Roots burst out and hold whoever is inside ({@link ShamanRootEntity}). */
 		ROOTS,
 		/** Visual only, drawn red: marks where something will hit (e.g. the Goblin Berserker's leap). */
-		WARNING
+		WARNING,
+		/** Pyromancer: the ground burns for {@link #BURN_TICKS}, hurting whoever is inside every second. */
+		FLAME_POOL,
+		/** Pyromancer: one ember of the ember rain falls and bursts. */
+		EMBER;
+
+		/** Fire circles are drawn orange. */
+		public boolean isFire() {
+			return this == FLAME_POOL || this == EMBER;
+		}
 	}
 
 	private UUID ownerUuid;
@@ -152,21 +176,32 @@ public class ShamanCircleEntity extends Entity {
 			}
 			return;
 		}
+		int burn = getKind() == Kind.FLAME_POOL ? BURN_TICKS : 0;
 		if (age == warmup) {
 			resolve((ServerWorld) getWorld());
-		} else if (age >= warmup + FADE_TICKS) {
+		} else if (burn > 0 && age > warmup && age < warmup + burn) {
+			burn((ServerWorld) getWorld(), age - warmup);
+		} else if (age >= warmup + burn + FADE_TICKS) {
 			discard();
 		}
 	}
 
-	/** Client: mint sparks rising from the edge of the ring while it charges. */
+	/** Client: sparks rising from the edge of the ring while it charges (embers also fall from above). */
 	private void spawnChargeSparks() {
 		float radius = getRadius();
+		Kind kind = getKind();
+		DustParticleEffect dust = kind == Kind.WARNING ? RED_DUST : kind.isFire() ? ORANGE_DUST : MINT_DUST;
 		for (int i = 0; i < 2; i++) {
 			double angle = random.nextDouble() * Math.PI * 2.0D;
 			double r = radius * (0.85D + random.nextDouble() * 0.15D);
-			getWorld().addParticle(getKind() == Kind.WARNING ? RED_DUST : MINT_DUST, getX() + Math.cos(angle) * r, getY() + 0.1D,
+			getWorld().addParticle(dust, getX() + Math.cos(angle) * r, getY() + 0.1D,
 				getZ() + Math.sin(angle) * r, 0.0D, 0.0D, 0.0D);
+		}
+		if (kind == Kind.EMBER && age % 2 == 0) {
+			double r = random.nextDouble() * radius * 0.6D;
+			double angle = random.nextDouble() * Math.PI * 2.0D;
+			getWorld().addParticle(ParticleTypes.FLAME, getX() + Math.cos(angle) * r, getY() + 3.5D,
+				getZ() + Math.sin(angle) * r, 0.0D, -0.25D, 0.0D);
 		}
 	}
 
@@ -176,6 +211,67 @@ public class ShamanCircleEntity extends Entity {
 			case ROOTS -> spawnRoots(world);
 			case WARNING -> {
 				// Visual only: whoever cast it resolves the hit.
+			}
+			case FLAME_POOL -> {
+				world.playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.HOSTILE,
+					1.2F, 0.7F);
+				burn(world, 0);
+			}
+			case EMBER -> burstEmber(world);
+		}
+	}
+
+	/** One tick of a burning flame pool ({@code tick} counts from the end of the charge). */
+	private void burn(ServerWorld world, int tick) {
+		float radius = getRadius();
+		if (tick % 2 == 0) {
+			for (int i = 0; i < 6; i++) {
+				double angle = random.nextDouble() * Math.PI * 2.0D;
+				double r = Math.sqrt(random.nextDouble()) * radius;
+				world.spawnParticles(ParticleTypes.FLAME, getX() + Math.cos(angle) * r, getY() + 0.1D,
+					getZ() + Math.sin(angle) * r, 0, 0.0D, 1.0D, 0.0D, 0.04D + random.nextDouble() * 0.04D);
+			}
+			world.spawnParticles(ParticleTypes.SMOKE, getX(), getY() + 0.4D, getZ(), 2,
+				radius * 0.5D, 0.2D, radius * 0.5D, 0.01D);
+		}
+		if (tick % 20 == 10) {
+			world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_FIRE_AMBIENT, SoundCategory.HOSTILE,
+				1.0F, 0.9F);
+		}
+		if (tick % BURN_INTERVAL == 0) {
+			hitPlayersInside(world, FLAMES_DAMAGE_TYPE, damage, FIRE_SECONDS);
+		}
+	}
+
+	/** One ember of the ember rain bursts: a single hit and a small blast of fire. */
+	private void burstEmber(ServerWorld world) {
+		float radius = getRadius();
+		hitPlayersInside(world, EMBERS_DAMAGE_TYPE, damage, FIRE_SECONDS);
+		world.spawnParticles(ParticleTypes.FLAME, getX(), getY() + 0.3D, getZ(), 30,
+			radius * 0.4D, 0.3D, radius * 0.4D, 0.08D);
+		world.spawnParticles(ParticleTypes.LAVA, getX(), getY() + 0.2D, getZ(), 6,
+			radius * 0.3D, 0.1D, radius * 0.3D, 0.0D);
+		world.spawnParticles(ORANGE_DUST, getX(), getY() + 0.5D, getZ(), 15,
+			radius * 0.5D, 0.4D, radius * 0.5D, 0.0D);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE,
+			0.6F, 1.4F);
+	}
+
+	/** Damages every player inside the circle (players only, never the mod's mobs) and sets them on fire. */
+	private void hitPlayersInside(ServerWorld world, RegistryKey<DamageType> type, float amount, int fireSeconds) {
+		float radius = getRadius();
+		LivingEntity attacker = getOwner(world);
+		DamageSource source = new DamageSource(
+			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(type), this,
+			attacker != null ? attacker : this);
+		Box area = new Box(getX() - radius, getY() - 0.5D, getZ() - radius,
+			getX() + radius, getY() + HIT_HEIGHT, getZ() + radius);
+		for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, area,
+				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
+			double dx = player.getX() - getX();
+			double dz = player.getZ() - getZ();
+			if (dx * dx + dz * dz <= radius * radius && player.damage(source, amount)) {
+				player.setOnFireFor(fireSeconds);
 			}
 		}
 	}

@@ -13,6 +13,15 @@
   "entity.dungeonmanager.goblin_bolt": "Virote de goblin",
   "death.attack.dungeonmanager.goblin_crossbow_bolt": "%1$s fue atravesado por un virote de %2$s",
   "death.attack.dungeonmanager.goblin_crossbow_bolt.item": "%1$s fue atravesado por un virote de %2$s con %3$s",
+  "entity.dungeonmanager.goblin_pyromancer": "Goblin piromante",
+  "item.dungeonmanager.goblin_pyromancer_spawn_egg": "Huevo generador de goblin piromante",
+  "entity.dungeonmanager.pyromancer_fireball": "Bola de fuego de piromante",
+  "death.attack.dungeonmanager.goblin_pyromancer_fireball": "%1$s fue calcinado por %2$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_fireball.item": "%1$s fue calcinado por %2$s con %3$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_flames": "%1$s ardió en las llamas de %2$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_flames.item": "%1$s ardió en las llamas de %2$s con %3$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_embers": "%1$s cayó bajo la lluvia de brasas de %2$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_embers.item": "%1$s cayó bajo la lluvia de brasas de %2$s con %3$s",
   "entity.dungeonmanager.great_goblin": "Gran goblin",
   "item.dungeonmanager.great_goblin_spawn_egg": "Huevo generador de gran goblin",
   "death.attack.dungeonmanager.great_goblin_slam": "%1$s fue aplastado por %2$s",
@@ -294,5 +303,7 @@
   "item.dungeonmanager.golden_goblin_idol": "Ídolo goblin de oro",
   "item.dungeonmanager.golden_goblin_idol.lore": "El tesoro más preciado de una tribu goblin.",
   "item.dungeonmanager.goblin_crossbow": "Ballesta goblin",
-  "item.dungeonmanager.goblin_crossbow.lore": "Sus runas verdes aún guían el virote."
+  "item.dungeonmanager.goblin_crossbow.lore": "Sus runas verdes aún guían el virote.",
+  "item.dungeonmanager.eternal_ember": "Brasa eterna",
+  "item.dungeonmanager.eternal_ember.lore": "Arde sin consumirse. El piromante sacaba de ella sus llamas."
 }

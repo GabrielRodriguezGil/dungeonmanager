@@ -13,6 +13,15 @@
   "entity.dungeonmanager.goblin_bolt": "Goblin Bolt",
   "death.attack.dungeonmanager.goblin_crossbow_bolt": "%1$s was pierced by %2$s's bolt",
   "death.attack.dungeonmanager.goblin_crossbow_bolt.item": "%1$s was pierced by %2$s's bolt using %3$s",
+  "entity.dungeonmanager.goblin_pyromancer": "Goblin Pyromancer",
+  "item.dungeonmanager.goblin_pyromancer_spawn_egg": "Goblin Pyromancer Spawn Egg",
+  "entity.dungeonmanager.pyromancer_fireball": "Pyromancer Fireball",
+  "death.attack.dungeonmanager.goblin_pyromancer_fireball": "%1$s was incinerated by %2$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_fireball.item": "%1$s was incinerated by %2$s using %3$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_flames": "%1$s burned in the flames of %2$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_flames.item": "%1$s burned in the flames of %2$s using %3$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_embers": "%1$s fell under the ember rain of %2$s",
+  "death.attack.dungeonmanager.goblin_pyromancer_embers.item": "%1$s fell under the ember rain of %2$s using %3$s",
   "entity.dungeonmanager.great_goblin": "Great Goblin",
   "item.dungeonmanager.great_goblin_spawn_egg": "Great Goblin Spawn Egg",
   "death.attack.dungeonmanager.great_goblin_slam": "%1$s was crushed by %2$s",
@@ -294,5 +303,7 @@
   "item.dungeonmanager.golden_goblin_idol": "Golden Goblin Idol",
   "item.dungeonmanager.golden_goblin_idol.lore": "The most prized treasure of a goblin tribe.",
   "item.dungeonmanager.goblin_crossbow": "Goblin Crossbow",
-  "item.dungeonmanager.goblin_crossbow.lore": "Its green runes still guide the bolt."
+  "item.dungeonmanager.goblin_crossbow.lore": "Its green runes still guide the bolt.",
+  "item.dungeonmanager.eternal_ember": "Eternal Ember",
+  "item.dungeonmanager.eternal_ember.lore": "It burns without wasting away. The pyromancer drew its flames from it."
 }

@@ -76,6 +76,11 @@
           "type": "minecraft:item",
           "name": "dungeonmanager:goblin_crossbow",
           "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:eternal_ember",
+          "weight": 12
         }
       ]
     }

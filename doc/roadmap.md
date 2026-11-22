@@ -33,8 +33,9 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 20a | Loot del mod: núcleos de maná y fuera el loot vanilla de los mobs | ✅ |
 | 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ✅ |
 | 21a | Goblin ballestero | ✅ |
-| 21b | Goblin piromante | ⏳ |
-| 22+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 21b | Goblin piromante | 🔄 |
+| 22 | Autocompletado de loot tables en la GUI del campamento | ⏳ |
+| 23+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -897,6 +898,35 @@ Se hace en dos partes (decidido con el usuario): **21a** el ballestero (1.16.0) 
 - [x] Sale su mensaje de muerte. Suelta núcleo diminuto (grado según el piso), oreja y, a veces, la ballesta goblin. Los cofres del piso 2+ pueden dar la ballesta; los del piso 1, no.
 - [x] En el servidor dedicado arranca sin crash.
 
+### Parte 21b: goblin piromante 🔄 (1.17.0)
+
+**Decidido al planificar:**
+- **Arma:** la **brasa eterna** (`eternal_ember`), un carbón que nunca se apaga, con halo naranja. Cae al **8 %** (+1 % por Saqueo) y sale en los cofres de campamento y de boss del piso 2 al 5.
+- **Bola de fuego:** cada 4 s (la primera a 1,5 s), `× 1,0`. Lenta (0,6 bloques/tick), explota en 2,5 bloques y prende fuego 3 s. Sin romper bloques ni `createExplosion`.
+- **Charco de llamas:** cada 10 s (el primero a 4 s), círculo de 2,5 bloques, 1,2 s de carga. Arde 4 s y hace `× 0,4` y fuego 2 s cada segundo.
+- **Lluvia de brasas:** cada 15 s (la primera a 8 s), 4 círculos de 1,5 bloques (uno en los pies del objetivo y tres a 1,5–3 bloques). 1 s de carga y estallan cada 0,3 s, con `× 0,8` y fuego 2 s cada uno.
+- **Manotazo de fuego** (`KiteGoal`): `× 0,5`, empuje y fuego 2 s.
+- Stats: vida 260, daño 4, velocidad 0,27, armadura 2, detección 24 y 10 de XP. Inmune al fuego.
+- **Código:** `GoblinPyromancerEntity`, `GoblinPyromancerSpellGoal` y `PyromancerFireballEntity`.
+  - `ShamanCircleEntity` gana los tipos `FLAME_POOL` y `EMBER`, que se dibujan con texturas naranjas (`pyromancer_circle_*.png`).
+  - La bola de fuego tiene su propio modelo GeckoLib (`pyromancer_fireball.geo.json`, animación `spin`): núcleo al rojo blanco dentro de una corteza de fuego rota que gira y late. Se dibuja a plena luz.
+  - Sin mixins.
+- **Modelo:** capucha con punta (`hood_tip`), túnica gris rasgada con cordón dorado y una llama en cada mano (`right_flame` y `left_flame`).
+  - Las llamas se contrarrotan en las animaciones para que ardan siempre hacia arriba.
+  - Animaciones: `idle`, `walk`, `attack`, `cast_fireball`, `cast_pool` y `cast_embers`.
+  - Glowmask: los ojos y las llamas.
+  - Sale de `doc/tools/generate_goblin_pyromancer.py`, igual que el modelo y la textura de la bola de fuego.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [ ] El huevo tiene textura y está en las pestañas del creativo. El modelo se parece a la imagen. Los ojos rojos y las llamas de las manos brillan a oscuras y sueltan brasas.
+- [ ] Mantiene unos 12 bloques. Si lo arrinconas, te da el manotazo, te empuja y te prende fuego.
+- [ ] La bola de fuego es lenta y se esquiva. Al explotar hace daño en área y prende fuego 3 s, sin romper bloques ni herir a los goblins.
+- [ ] El charco naranja carga, arde 4 s y quema cada segundo. Si sales, dejas de recibir daño.
+- [ ] La lluvia de brasas pone 4 círculos que estallan en cadena y se puede esquivar moviéndose.
+- [ ] Salen sus 3 mensajes de muerte. Suelta núcleo diminuto, oreja y, a veces, la brasa eterna. Los cofres del piso 2 al 5 pueden darla.
+- [ ] El chamán sigue igual (círculos menta, erupción y raíces).
+- [ ] En el servidor dedicado arranca sin crash.
+
 ### Goblin piromante (`dungeonmanager:goblin_pyromancer`)
 - **Concepto (imagen):** capucha marrón puntiaguda y ojos rojos que brillan. Túnica gris rasgada con un cordón dorado en la cintura. **Sin bastón:** lanza **llamas con las manos**; en cada mano lleva una llama animada con glowmask que suelta brasas.
 - **Comportamiento / IA:** como el chamán. Mantiene la distancia (~12 bloques) y, si lo arrinconan, te aparta con un manotazo de fuego.
@@ -911,6 +941,20 @@ Se hace en dos partes (decidido con el usuario): **21a** el ballestero (1.16.0) 
 - **Loot:** núcleo **diminuto** (grado según el piso) y oreja de goblin. Con probabilidad baja, su arma: una **ballesta goblin**, y algo de fuego para el piromante (por decidir con el usuario). Las armas también van a los cofres de tesoro. Ítems en pixel art 32×32, como en la fase 20b.
 - Huevos en la pestaña del creativo, traducciones en `es_es` y `en_us`, animaciones GeckoLib (`idle`, `walk`, `attack` y las de las habilidades) y sonidos provisionales vanilla.
 - **Fuera de esta fase:** el mineral nuevo para las minas.
+
+---
+
+## Fase 22: Autocompletado de loot tables en la GUI del campamento ⏳
+
+Pedido por el usuario al terminar la 21a. Hoy, el campo **Loot** del formulario de campamento es un texto libre donde hay que escribir el id completo (`dungeonmanager:chests/goblin_camp_floor2`).
+
+- **Autocompletado** en el campo Loot, como el de **Entidad** en los spawns: una lista desplegable que se filtra al escribir y se elige con el ratón o el teclado.
+- **Nombres que se entiendan:** la lista muestra un nombre legible, no la ruta. Por ejemplo, "Cofre de campamento goblin · piso 2", "Cofre de campamento minero · piso 3" o "Cofre de boss goblin · piso 1". Al elegirlo, se guarda el id real.
+- **Por decidir al planificar:**
+  - Qué tablas se ofrecen: solo las `dungeonmanager:chests/*`, o también las de otros mods y datapacks (el servidor tendría que enviar la lista, porque el cliente no tiene los datos).
+  - De dónde sale el nombre legible: traducciones en `es_es`/`en_us` para las del mod y, para las demás, un nombre generado a partir de la ruta.
+  - Si el campo sigue aceptando un id escrito a mano que no esté en la lista.
+- Se mantiene la regla de siempre: el servidor valida que la loot table existe.
 
 ---
 

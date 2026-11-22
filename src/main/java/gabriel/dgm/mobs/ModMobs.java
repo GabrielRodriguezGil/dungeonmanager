@@ -50,6 +50,19 @@ public final class ModMobs {
 		id("goblin_crossbowman_spawn_egg"),
 		new SpawnEggItem(GOBLIN_CROSSBOWMAN, 0x6E9B3A, 0x3B2A1E, new FabricItemSettings()));
 
+	/** Fire mage goblin of floor 2+: fireballs, flame pools and a rare ember rain, thrown from its bare hands. */
+	public static final EntityType<GoblinPyromancerEntity> GOBLIN_PYROMANCER = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_pyromancer"),
+		EntityType.Builder.create(GoblinPyromancerEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(0.6F, 1.2F)
+			.makeFireImmune()
+			.maxTrackingRange(8)
+			.build("goblin_pyromancer"));
+
+	public static final Item GOBLIN_PYROMANCER_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("goblin_pyromancer_spawn_egg"),
+		new SpawnEggItem(GOBLIN_PYROMANCER, 0x6E9B3A, 0xE0601C, new FabricItemSettings()));
+
 	/** Mini boss of the goblin camps. */
 	public static final EntityType<GreatGoblinEntity> GREAT_GOBLIN = Registry.register(Registries.ENTITY_TYPE,
 		id("great_goblin"),
@@ -152,6 +165,17 @@ public final class ModMobs {
 			.trackingTickInterval(20)
 			.build("goblin_arrow"));
 
+	/** Slow fireball thrown by goblin pyromancers. Not summonable and without attributes. */
+	public static final EntityType<PyromancerFireballEntity> PYROMANCER_FIREBALL = Registry.register(Registries.ENTITY_TYPE,
+		id("pyromancer_fireball"),
+		EntityType.Builder.<PyromancerFireballEntity>create(PyromancerFireballEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.5F, 0.5F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("pyromancer_fireball"));
+
 	/** Armour-piercing bolt shot by goblin crossbowmen. Not summonable and without attributes. */
 	public static final EntityType<GoblinBoltEntity> GOBLIN_BOLT = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_bolt"),
@@ -193,6 +217,8 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GOBLIN_ARCHER, GoblinArcherEntity.createGoblinArcherAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_CROSSBOWMAN,
 			GoblinCrossbowmanEntity.createGoblinCrossbowmanAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_PYROMANCER,
+			GoblinPyromancerEntity.createGoblinPyromancerAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_BERSERKER,
 			GoblinBerserkerEntity.createGoblinBerserkerAttributes());
@@ -205,6 +231,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
 			entries.add(GOBLIN_CROSSBOWMAN_SPAWN_EGG);
+			entries.add(GOBLIN_PYROMANCER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_BERSERKER_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);

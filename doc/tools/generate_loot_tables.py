@@ -58,6 +58,7 @@ MOBS = {
     "goblin": ["tiny", EAR, ("rusty_dagger", 0.05)],
     "goblin_archer": ["tiny", EAR, ("broken_bow", 0.05)],
     "goblin_crossbowman": ["tiny", EAR, ("goblin_crossbow", 0.08)],  # floor 2+, rarer mob: weapon a bit more often
+    "goblin_pyromancer": ["tiny", EAR, ("eternal_ember", 0.08)],      # floor 2+
     "goblin_miner": ["tiny", EAR, ("chipped_pickaxe", 0.05)],
     "goblin_shaman": ["tiny", EAR, ("shaman_gem", 0.05)],
     "great_goblin": ["small", FANG, ("goblin_club", 0.10)],
@@ -104,8 +105,8 @@ def weapons(names_weights, floor):
 CAMP_WEAPONS = [("rusty_dagger", 30), ("broken_bow", 25), ("goblin_club", 10), ("shaman_gem", 8)]
 MINE_WEAPONS = [("chipped_pickaxe", 30), ("miner_lamp", 15), ("drill_bit", 12)]
 BOSS_WEAPONS = CAMP_WEAPONS + [("chipped_pickaxe", 10), ("miner_lamp", 5), ("drill_bit", 5)]
-# Weapons of the floor 2+ goblins (crossbowman): only in the chests from floor 2 on.
-FLOOR2_WEAPONS = [("goblin_crossbow", 15)]
+# Weapons of the floor 2+ goblins (crossbowman, pyromancer): only in the chests from floor 2 on.
+FLOOR2_WEAPONS = [("goblin_crossbow", 15), ("eternal_ember", 12)]
 MANA_SHARDS = {1: (1, 4), 2: (2, 6), 3: (3, 8), 4: (4, 10), 5: (5, 12)}
 
 

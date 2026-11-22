@@ -84,7 +84,7 @@ Como los monstruos están hechos de maná, **todos sueltan un núcleo** al morir
   - Cada grado tiene su color, del gris-marrón turbio al blanco primordial (el prismático va cambiando), y brilla más cuanto más profundo.
   - El grado lo elige la función de loot `dungeonmanager:mana_core_grade`.
   - **Tamaños:**
-    - Diminuto: goblin, arquero, minero, chamán y acólito; desde la fase 21a, también el ballestero.
+    - Diminuto: goblin, arquero, minero, chamán y acólito; desde la fase 21, también el ballestero y el piromante.
     - Pequeño: Great Goblin y gran minero.
     - Mediano: Berserker.
 
@@ -99,13 +99,13 @@ Además del núcleo, cada mob suelta **partes propias** de su cuerpo: de cada go
   - El color del nombre va por tipo: partes en blanco, armas en amarillo y tesoros en aguamarina.
   - Los pesos están en `doc/tools/generate_loot_tables.py`.
   - **Partes.** Saqueo suma +1.
-    - Oreja de goblin: goblin, arquero, minero y chamán; desde la fase 21a, también el ballestero.
+    - Oreja de goblin: goblin, arquero, minero y chamán; desde la fase 21, también el ballestero y el piromante.
     - Colmillo de gran goblin: Great Goblin y gran minero.
     - Trofeo de calaveras, más orejas: Berserker.
   - **Armas:** daga oxidada, arco roto, pico mellado, gema del chamán, garrote, lámpara, broca y hacha del Berserker.
     - El mob las suelta con un 5 % (normales), un 10 % (élite) o un 25 % (Berserker).
     - Saqueo suma +1 % por nivel.
-- **Fase 21a (1.16.0):** el ballestero, goblin menos común del piso 2 en adelante, suelta su **ballesta goblin** al **8 %**. La ballesta sale también en los cofres de campamento y de boss, **solo del piso 2 al 5**.
+- **Fase 21 (1.16.0 y 1.17.0):** los goblins menos comunes del piso 2 en adelante sueltan su arma al **8 %**: la **ballesta goblin** (ballestero) y la **brasa eterna** (piromante). Las dos salen también en los cofres de campamento y de boss, **solo del piso 2 al 5**.
 - **Por decidir:** las piezas de los mobs de los tramos siguientes.
 
 ### Cofres

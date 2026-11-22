@@ -3,6 +3,7 @@
   "values": [
     "dungeonmanager:goblin_arrow",
     "dungeonmanager:light_bolt",
-    "dungeonmanager:goblin_crossbow_bolt"
+    "dungeonmanager:goblin_crossbow_bolt",
+    "dungeonmanager:goblin_pyromancer_fireball"
   ]
 }

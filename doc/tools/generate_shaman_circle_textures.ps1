@@ -5,18 +5,29 @@
 # Usage (from the project root):
 #   powershell -ExecutionPolicy Bypass -File doc/tools/generate_shaman_circle_textures.ps1
 # Every line is drawn twice: a wide translucent stroke (glow) and a thin bright one (core).
+# -Palette fire draws the goblin pyromancer's orange circles instead (pyromancer_circle_outer/inner.png):
+#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_shaman_circle_textures.ps1 -Palette fire
 
 param(
-    [string]$OutputDir = "src/main/resources/assets/dungeonmanager/textures/effect"
+    [string]$OutputDir = "src/main/resources/assets/dungeonmanager/textures/effect",
+    [ValidateSet("mint", "fire")] [string]$Palette = "mint"
 )
 
 Add-Type -AssemblyName System.Drawing
 
 $size = 256
 $c = $size / 2
-$glow = [System.Drawing.Color]::FromArgb(90, 0x3F, 0xE0, 0xB0)
-$core = [System.Drawing.Color]::FromArgb(255, 0xC8, 0xFF, 0xEC)
-$mid  = [System.Drawing.Color]::FromArgb(230, 0x7F, 0xF5, 0xCF)
+if ($Palette -eq "fire") {
+    $prefix = "pyromancer_circle"
+    $glow = [System.Drawing.Color]::FromArgb(100, 0xFF, 0x5A, 0x10)
+    $core = [System.Drawing.Color]::FromArgb(255, 0xFF, 0xE6, 0x9A)
+    $mid  = [System.Drawing.Color]::FromArgb(230, 0xFF, 0x9A, 0x2E)
+} else {
+    $prefix = "shaman_circle"
+    $glow = [System.Drawing.Color]::FromArgb(90, 0x3F, 0xE0, 0xB0)
+    $core = [System.Drawing.Color]::FromArgb(255, 0xC8, 0xFF, 0xEC)
+    $mid  = [System.Drawing.Color]::FromArgb(230, 0x7F, 0xF5, 0xCF)
+}
 
 function New-Canvas {
     $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -96,7 +107,7 @@ for ($i = 0; $i -lt 6; $i++) {
     $p = Polar 117 ($i * 60 + 30)
     foreach ($pen in (Pens 1.4)) { $g.DrawEllipse($pen, $p[0] - 5, $p[1] - 5, 10, 10) }
 }
-$bmp.Save((Join-Path $OutputDir "shaman_circle_outer.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+$bmp.Save((Join-Path $OutputDir "$prefix`_outer.png"), [System.Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $bmp.Dispose()
 
 # ---------- Inner layer ----------
@@ -127,7 +138,7 @@ for ($i = 0; $i -lt 6; $i++) {
     $p2 = Polar 84 ($i * 60)
     Line $g $p1[0] $p1[1] $p2[0] $p2[1] 0.9
 }
-$bmp.Save((Join-Path $OutputDir "shaman_circle_inner.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+$bmp.Save((Join-Path $OutputDir "$prefix`_inner.png"), [System.Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $bmp.Dispose()
 
-Write-Host "Written shaman_circle_outer.png and shaman_circle_inner.png to $OutputDir"
+Write-Host "Written $prefix`_outer.png and $prefix`_inner.png to $OutputDir"
