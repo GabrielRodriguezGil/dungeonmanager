@@ -562,6 +562,7 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta un núcleo de maná diminuto, una oreja (90 %) y, a veces, su arco roto (5 %). |
 | Goblin ballestero (*Goblin Crossbowman*) | `dungeonmanager:goblin_crossbowman` | 300 | 5 por virote (escala vanilla, ver abajo) | 0,26 | 3 | Goblin **menos común del piso 2 en adelante**. Capucha de cuero con un mechón negro, ojos amarillos que brillan y una **ballesta con runas verdes**. Se planta a unos 18 bloques, **apunta 1 s** (línea roja y clic de ballesta) y dispara un **virote que atraviesa en parte las defensas**: un disparo cada ~4,5 s. Retrocede si te acercas. Suelta un núcleo de maná diminuto, una oreja (90 %) y, a veces, su ballesta goblin (8 %). |
 | Goblin piromante (*Goblin Pyromancer*) | `dungeonmanager:goblin_pyromancer` | 260 | 4 (escala vanilla) | 0,27 | 2 | Mago de fuego **menos común del piso 2 en adelante**. Capucha marrón puntiaguda, ojos rojos que brillan, túnica gris rasgada con cordón dorado y **una llama en cada mano** (sin bastón). Se queda a unos 12 bloques y lanza **bolas de fuego**, un **charco de llamas** y, de vez en cuando, una **lluvia de brasas**. Si lo arrinconas, te aparta con un manotazo de fuego. Inmune al fuego. Suelta un núcleo de maná diminuto, una oreja (90 %), a veces su brasa eterna (8 %) y 10 de experiencia. |
+| Goblin jinete de lobo (*Goblin Wolf Rider*) | `dungeonmanager:goblin_wolf_rider` | 450 | 6 (escala vanilla) | 0,36 | 5 | **Patrullero de pasillo del piso 3 al 5**: un goblin con lanza (banderolas rojas), hombrera de pinchos, capa roja rasgada y moño negro, montado en un **lobo gris grande** con la boca abierta. Es **una sola entidad** (goblin y lobo en el mismo modelo), sin monturas. Grande (1,3 × 2,0 bloques: necesita pasillos de **2 de ancho**) y **mucho más rápido** que un goblin a pie. Resiste algo el empuje (0,4) y sube escalones de 1 bloque sin saltar. **IA provisional:** persigue y da un lanzazo cuerpo a cuerpo; sus ataques propios llegan en la fase 23b y las rutas de patrulla en la 24. Suelta un núcleo de maná pequeño, una oreja (90 %), 1–2 colmillos de lobo, a veces su lanza goblin (8 %) y 10 de experiencia. |
 | Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 1000 | 3 (escala vanilla) | 0,25 | 8 | Tanque de los campamentos (2–3 por campamento; el jefe es uno con más vida y nombre visible, puesto desde la pestaña Stats): grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta un núcleo de maná pequeño, 1–2 colmillos, a veces su garrote (10 %) y 40 de experiencia. |
 | Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (en una [zona de boss](#zonas-de-boss), o como spawn suelto). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta un núcleo de maná mediano, su trofeo de calaveras, 2–3 orejas, a veces su hacha (25 %) y 100 de experiencia. |
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta un núcleo de maná diminuto, una oreja (90 %) y, a veces, su pico mellado (5 %). |
@@ -610,6 +611,13 @@ Las stats de todos los goblins están pensadas para jugadores de nivel 50–65.
 - Es **inmune al fuego y la lava**.
 - Sonidos provisionales: los del goblin, el del blaze al lanzar y disparar, la carga de fuego y una pequeña explosión.
 - Modelo y texturas (con la glowmask de los ojos y las llamas): `doc/tools/generate_goblin_pyromancer.py`. Los círculos naranjas: `generate_shaman_circle_textures.ps1 -Palette fire`. La bola de fuego tiene su propio modelo GeckoLib (núcleo al rojo blanco dentro de una corteza de fuego rota que gira y late), a plena luz y con estela de llamas; sale del mismo script.
+
+**Goblin jinete de lobo:**
+- Fase 23a: solo modelo, movimiento y una IA provisional (cuerpo a cuerpo simple). El `attack` es un lanzazo provisional y el lobo chasquea las fauces a la vez.
+- Animaciones: `idle` (el lobo jadea y mueve la cola; el goblin se balancea y la capa ondea), `walk` (trote en diagonal, el lobo cabecea y el goblin bota encima) y `attack`.
+- Los ojos del lobo brillan un poco en la oscuridad (glowmask). El hueso `head` es la cabeza del goblin, que mira hacia donde mira el mob.
+- Sonidos provisionales: los del lobo vanilla (gruñido, daño, muerte y pasos), algo más graves.
+- Modelo, textura, glowmask y animaciones: `doc/tools/generate_goblin_wolf_rider.py`.
 
 **Gran goblin:**
 - **Golpe en área:** si tiene a un jugador a 4 bloques o menos y han pasado 8 s desde el último (3 s al empezar el combate), se para, gruñe y levanta el garrote (0,75 s de aviso). Al golpear el suelo:
@@ -695,7 +703,7 @@ Los monstruos de la dungeon están hechos de maná: **todos los mobs del mod sue
 
 Hay **40 núcleos**, uno por cada **tamaño × grado** (`dungeonmanager:mana_core_<tamaño>_<grado>`, por ejemplo `mana_core_tiny_murky`), para que cada uno tenga su precio:
 
-- **Tamaño**, según el rango del mob: **diminuto** (`tiny`: goblin guerrero, arquero, ballestero, minero, chamán, piromante y acólito), **pequeño** (`small`: gran goblin y gran minero), **mediano** (`medium`: Berserker) y **grande** (`large`: para los bosses de final de tramo).
+- **Tamaño**, según el rango del mob: **diminuto** (`tiny`: goblin guerrero, arquero, ballestero, minero, chamán, piromante y acólito), **pequeño** (`small`: gran goblin, gran minero y goblin jinete de lobo), **mediano** (`medium`: Berserker) y **grande** (`large`: para los bosses de final de tramo).
 - **Grado**, según el **piso donde apareció el mob** (`DungeonFloor`), uno por cada 10 pisos. Un mob sin piso (o fuera de una dungeon con piso) da **Turbio**.
 
 | Pisos | Grado | ID |
@@ -728,13 +736,15 @@ El resto del loot de la dungeon, también del mod, con **sprites de pixel art de
 
 | Tipo | Ítem | ID | Quién lo da |
 |---|---|---|---|
-| Parte | Oreja de goblin | `goblin_ear` | Goblin, arquero, ballestero, minero, chamán y piromante (90 %); Berserker (2–3) |
+| Parte | Oreja de goblin | `goblin_ear` | Goblin, arquero, ballestero, minero, chamán, piromante y jinete de lobo (90 %); Berserker (2–3) |
 | Parte | Colmillo de gran goblin | `great_goblin_fang` | Gran goblin y gran minero (1–2) |
+| Parte | Colmillo de lobo | `wolf_fang` | Goblin jinete de lobo (1–2) |
 | Parte | Trofeo de calaveras | `skull_trophy` | Berserker (siempre) |
 | Arma | Daga oxidada | `rusty_dagger` | Goblin (5 %), cofres |
 | Arma | Arco roto | `broken_bow` | Arquero (5 %), cofres |
 | Arma | Ballesta goblin | `goblin_crossbow` | Ballestero (8 %), cofres de campamento y de boss desde el piso 2 |
 | Arma | Brasa eterna | `eternal_ember` | Piromante (8 %), cofres de campamento y de boss desde el piso 2 |
+| Arma | Lanza goblin | `goblin_spear` | Jinete de lobo (8 %), cofres de campamento y de boss desde el piso 3 |
 | Arma | Pico mellado | `chipped_pickaxe` | Minero (5 %), cofres de mineros y de boss |
 | Arma | Gema del chamán | `shaman_gem` | Chamán (5 %), cofres |
 | Arma | Garrote goblin | `goblin_club` | Gran goblin (10 %), cofres |

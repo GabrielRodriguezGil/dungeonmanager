@@ -35,7 +35,10 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 21a | Goblin ballestero | ✅ |
 | 21b | Goblin piromante | ✅ |
 | 22 | Autocompletado de loot tables en la GUI del campamento | ✅ |
-| 23+ | Boss del piso 5, bichos de pasillo | 💬 |
+| 23a | Goblin jinete de lobo: modelo y animaciones (idle, walk) | ✅ |
+| 23b | Goblin jinete de lobo: ataques y habilidades | 💬 |
+| 24 | Rutas de patrulla diseñadas a mano en la GUI | 💬 |
+| 25+ | Boss del piso 5 | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
 
@@ -966,6 +969,55 @@ Pedido por el usuario al terminar la 21a. Hoy, el campo **Loot** del formulario 
 - [x] Al editar un campamento guardado, el campo muestra el nombre de su tabla. Cambiar campamento ↔ zona de boss cambia la tabla por defecto como antes.
 - [x] El autocompletado del campo Entidad funciona igual que antes.
 - [x] En inglés, los nombres salen en inglés. En el servidor dedicado, la lista aparece.
+
+## Fase 23: Goblin jinete de lobo (patrullero de pasillo)
+
+Referencia: [references/goblin_wolf_rider.webp](references/goblin_wolf_rider.webp). Es un goblin con lanza montado sobre un lobo gris grande, con capa roja y hombrera de pinchos.
+
+- **Papel:** patrulla los pasillos entre campamentos. Aparece del **piso 3 al 5**.
+- **Dificultad base:** más alta que la del piromante y la del ballestero (ver "El escalado no basta" en [progresion.md](progresion.md)). Las stats exactas se fijan al planificar la 23a.
+- **Diseño técnico:** una sola entidad (goblin y lobo en un mismo modelo GeckoLib), no dos entidades montadas. Así se evitan problemas de monturas y desmontes.
+
+### Parte 23a: modelo y movimiento ✅ (1.19.0)
+- La entidad, el modelo y la textura en cubos, con las animaciones `idle` y `walk` (el lobo al trote y el goblin botando encima).
+- Stats base, huevo, traducciones y la pestaña del creativo.
+- La IA es provisional (cuerpo a cuerpo simple con un `attack` básico) hasta la 23b.
+
+**Decidido al planificar:**
+- `dungeonmanager:goblin_wolf_rider` (`GoblinWolfRiderEntity`): vida **450**, daño **6**, velocidad **0,36**, armadura **5**, empuje **0,4**, detección **32** y 10 de XP.
+  - El ballestero tiene 300 de vida, 5 de daño, velocidad 0,26 y 3 de armadura.
+  - El piromante tiene 260, 4, 0,27 y 2.
+- **Hitbox 1,3 × 2,0** (elegido por el usuario): ajusta al modelo, pero necesita pasillos de 2 de ancho.
+  - Con ese ancho, el alcance cuerpo a cuerpo vanilla ya es de ~2,7 bloques, suficiente para la lanza.
+  - Sube escalones de 1 bloque sin saltar.
+- **IA provisional:** como la del goblin guerrero (`MeleeAttackGoal`, deambular y buscar jugadores).
+- **Sonidos provisionales:** los del lobo vanilla.
+- **Modelo:** sale de `doc/tools/generate_goblin_wolf_rider.py`, igual que la textura de 128×128 y las animaciones. Los UV de caja usan el tamaño del cubo redondeado hacia abajo, como hace GeckoLib (`Math.floor`): con `ceil`, la textura no cuadraba en los cubos de medida decimal.
+  - Huesos del lobo: `wolf_body`, `wolf_neck`, `wolf_head`, `wolf_jaw`, `wolf_tail` > `wolf_tail_tip` y patas en dos piezas (`wolf_leg_fl/fr/bl/br` > `*_lower`), para que rodillas y corvejones se doblen al trotar.
+  - Detalle del lobo (pedido por el usuario tras la primera versión): melena en capas sobre la cruz y el cuello, gorguera en el pecho y la garganta, cejas marcadas, trufa, colmillos sueltos, lengua, orejas de dos piezas con el interior rosado, carrilleras, mechones en codos, caderas y cola, manta bajo la silla y pelaje con mechones claros y oscuros (lomo más oscuro, vientre claro).
+  - Huesos del goblin: `rider`, `head`, orejas, `right_arm` con la `spear`, `left_arm` con la `shoulder_pad`, `cape` y piernas.
+  - Glowmask: los ojos del lobo.
+  - Animaciones: `idle`, `walk` (trote en diagonal, con el goblin botando con desfase) y `attack` (lanzazo provisional y mordisco al aire).
+- **Loot** (sistema de la fase 20):
+  - Núcleo **pequeño**.
+  - Oreja (90 %) y **colmillo de lobo** (`wolf_fang`, 1–2, +Saqueo).
+  - **Lanza goblin** (`goblin_spear`) al 8 % (+1 % por Saqueo). También sale en los cofres de campamento y de boss **solo del piso 3 al 5**.
+  - Sprites de 32×32 en `generate_item_sprites.py`.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] El huevo sale en las pestañas del creativo con su nombre. El modelo se parece a la imagen y los ojos del lobo brillan un poco a oscuras.
+- [x] Quieto, el lobo jadea y mueve la cola, y el goblin se balancea. Andando, el lobo trota con las patas en diagonal y el goblin bota encima. La cabeza del goblin sigue al jugador.
+- [x] Persigue y pega con el lanzazo (y el lobo chasquea las fauces). Va claramente más rápido que un goblin a pie y sube escalones de 1 bloque.
+- [x] Cabe por un pasillo de 2 de ancho. Las stats de la pestaña Stats y el escalado por piso se le aplican.
+- [x] Suelta núcleo pequeño, oreja, 1–2 colmillos de lobo y, a veces, la lanza goblin. Los cofres de los pisos 3 a 5 pueden dar la lanza; los de los pisos 1 y 2, no.
+- [x] En el servidor dedicado arranca sin crash.
+
+### Parte 23b: ataques y habilidades 💬
+Por definir con el usuario. Ideas: lanzazo, embestida o carga del lobo, mordisco del lobo.
+
+## Fase 24: Rutas de patrulla 💬
+
+Diseñar a mano en la GUI un recorrido de puntos (de A a B, o en bucle) para que los patrulleros lo sigan. La implementación se decidirá cuando lleguemos a esta fase.
 
 ---
 

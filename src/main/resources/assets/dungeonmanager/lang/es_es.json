@@ -15,6 +15,8 @@
   "death.attack.dungeonmanager.goblin_crossbow_bolt.item": "%1$s fue atravesado por un virote de %2$s con %3$s",
   "entity.dungeonmanager.goblin_pyromancer": "Goblin piromante",
   "item.dungeonmanager.goblin_pyromancer_spawn_egg": "Huevo generador de goblin piromante",
+  "entity.dungeonmanager.goblin_wolf_rider": "Goblin jinete de lobo",
+  "item.dungeonmanager.goblin_wolf_rider_spawn_egg": "Huevo generador de goblin jinete de lobo",
   "entity.dungeonmanager.pyromancer_fireball": "Bola de fuego de piromante",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball": "%1$s fue calcinado por %2$s",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball.item": "%1$s fue calcinado por %2$s con %3$s",
@@ -321,5 +323,9 @@
   "loot_table.dungeonmanager.chests.goblin_boss_floor4": "Cofre de boss goblin · piso 4",
   "loot_table.dungeonmanager.chests.goblin_camp_floor5": "Cofre de campamento goblin · piso 5",
   "loot_table.dungeonmanager.chests.goblin_mine_camp_floor5": "Cofre de mineros goblin · piso 5",
-  "loot_table.dungeonmanager.chests.goblin_boss_floor5": "Cofre de boss goblin · piso 5"
+  "loot_table.dungeonmanager.chests.goblin_boss_floor5": "Cofre de boss goblin · piso 5",
+  "item.dungeonmanager.wolf_fang": "Colmillo de lobo",
+  "item.dungeonmanager.wolf_fang.lore": "Arrancado del lobo gris de un jinete goblin.",
+  "item.dungeonmanager.goblin_spear": "Lanza goblin",
+  "item.dungeonmanager.goblin_spear.lore": "Sus banderolas rojas anunciaban al jinete antes que el aullido."
 }

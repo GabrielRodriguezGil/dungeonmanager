@@ -1,5 +1,5 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
-# 16 items of fase 20b (body parts, mob weapons, chest treasures), plus their item models and lang entries.
+# items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python doc/tools/generate_item_sprites.py
@@ -241,6 +241,7 @@ BRASS, FLAME = "#C79A3E", "#FFD45A"
 GOLD, SILVER, BRONZE = "#E3B03A", "#C4C9D0", "#C8873E"
 RUBY, AMETHYST, MINT, CYAN = "#D63148", "#8A4BD6", "#5FD69A", "#4FD3E6"
 STONE = "#6E6A66"
+CLOTH_RED, CLOTH_RED_D = "#B02828", "#7A1A1A"
 
 
 # ------------------------------------------------------------------------------------------------- weapons
@@ -300,6 +301,19 @@ def goblin_crossbow(s):
         s.dot(*p, "#4DFF9A")
     s.dot(21, 7, "#C8FFE0")
     s.halo("#4DFF9A", alpha=55)
+
+
+def goblin_spear(s):
+    butt, tip = (3, 29), (25, 7)
+    s.part(seg(butt, tip, 2.2), WOOD, detail=grain(butt, tip))                          # shaft
+    s.part(seg((21, 11), (24, 8), 3.2), LEATHER, detail=bands((21, 11), (24, 8), 1))     # binding
+    s.part(poly([(22, 8), (26, 2), (30, 1), (29, 5), (24, 10)]), IRON, detail=combine(rust(0.12), noise()))  # head
+    s.part(seg((24, 7), (29, 2), 1), STEEL, edges=False)                                 # edge
+    s.part(poly([(19, 12), (21, 14), (17, 22), (14, 20)]), CLOTH_RED, detail=noise(1, 0.2))     # streamers
+    s.part(poly([(17, 14), (19, 16), (12, 23), (11, 20)]), CLOTH_RED_D, detail=noise(1, 0.2))
+    for p in [(15, 22), (12, 22)]:                                                      # torn ends
+        s.px[p[1]][p[0]] = None
+    s.part(ellipse(3.5, 28.5, 1.6, 1.6), IRON_D)                                        # butt cap
 
 
 def chipped_pickaxe(s):
@@ -450,6 +464,16 @@ def great_goblin_fang(s):
     for p in [(12, 15), (13, 14), (13, 13), (16, 11)]:                                # cracks
         s.dot(*p, "#9C8660")
     s.dot(23, 5, "#FFFFFF")
+
+
+def wolf_fang(s):
+    fang = curve([(8, 28), (7, 19), (11, 11), (19, 5)], lambda t: 6.5 * (1 - t) + 0.7)
+    s.part(fang, IVORY, detail=noise(1, 0.1))
+    s.part(ellipse(8.5, 27, 3.4, 2.6), IVORY_D)                                         # root
+    s.part(ellipse(8.5, 28.5, 3, 1.4), "#8A3A30", edges=False)                         # gum
+    for p in [(10, 16), (11, 15), (13, 12)]:                                           # cracks
+        s.dot(*p, "#9C8660")
+    s.dot(18, 6, "#FFFFFF")
 
 
 def skull(s, cx, cy, sc=1.0):
@@ -624,6 +648,9 @@ ITEMS = OrderedDict([
                     "Prueba de que un goblin no volverá a escuchar.", "Proof that a goblin will listen no more.")),
     ("great_goblin_fang", (great_goblin_fang, "generated", "Colmillo de gran goblin", "Great Goblin Fang",
                            "Marfil amarillento, arrancado de una mandíbula enorme.", "Yellowed ivory torn from a huge jaw.")),
+    ("wolf_fang", (wolf_fang, "generated", "Colmillo de lobo", "Wolf Fang",
+                   "Arrancado del lobo gris de un jinete goblin.",
+                   "Torn from a goblin rider's grey wolf.")),
     ("skull_trophy", (skull_trophy, "handheld", "Trofeo de calaveras", "Skull Trophy",
                       "El Berserker colgaba aquí a sus rivales.", "The Berserker hung its rivals here.")),
     ("rusty_dagger", (rusty_dagger, "handheld", "Daga oxidada", "Rusty Dagger",
@@ -635,6 +662,9 @@ ITEMS = OrderedDict([
     ("eternal_ember", (eternal_ember, "generated", "Brasa eterna", "Eternal Ember",
                        "Arde sin consumirse. El piromante sacaba de ella sus llamas.",
                        "It burns without wasting away. The pyromancer drew its flames from it.")),
+    ("goblin_spear", (goblin_spear, "handheld", "Lanza goblin", "Goblin Spear",
+                      "Sus banderolas rojas anunciaban al jinete antes que el aullido.",
+                      "Its red streamers heralded the rider before the howl did.")),
     ("chipped_pickaxe", (chipped_pickaxe, "handheld", "Pico mellado", "Chipped Pickaxe",
                          "Picó demasiado cristal de maná.", "It mined too much mana crystal.")),
     ("shaman_gem", (shaman_gem, "generated", "Gema del chamán", "Shaman Gem",

@@ -85,7 +85,7 @@ Como los monstruos están hechos de maná, **todos sueltan un núcleo** al morir
   - El grado lo elige la función de loot `dungeonmanager:mana_core_grade`.
   - **Tamaños:**
     - Diminuto: goblin, arquero, minero, chamán y acólito; desde la fase 21, también el ballestero y el piromante.
-    - Pequeño: Great Goblin y gran minero.
+    - Pequeño: Great Goblin y gran minero; desde la fase 23a, también el goblin jinete de lobo.
     - Mediano: Berserker.
 
 ### Piezas de cada mob
@@ -99,13 +99,15 @@ Además del núcleo, cada mob suelta **partes propias** de su cuerpo: de cada go
   - El color del nombre va por tipo: partes en blanco, armas en amarillo y tesoros en aguamarina.
   - Los pesos están en `doc/tools/generate_loot_tables.py`.
   - **Partes.** Saqueo suma +1.
-    - Oreja de goblin: goblin, arquero, minero y chamán; desde la fase 21, también el ballestero y el piromante.
+    - Oreja de goblin: goblin, arquero, minero y chamán; desde la fase 21, también el ballestero y el piromante, y desde la 23a, el jinete de lobo.
+    - Colmillo de lobo (1–2): goblin jinete de lobo (fase 23a).
     - Colmillo de gran goblin: Great Goblin y gran minero.
     - Trofeo de calaveras, más orejas: Berserker.
   - **Armas:** daga oxidada, arco roto, pico mellado, gema del chamán, garrote, lámpara, broca y hacha del Berserker.
     - El mob las suelta con un 5 % (normales), un 10 % (élite) o un 25 % (Berserker).
     - Saqueo suma +1 % por nivel.
 - **Fase 21 (1.16.0 y 1.17.0):** los goblins menos comunes del piso 2 en adelante sueltan su arma al **8 %**: la **ballesta goblin** (ballestero) y la **brasa eterna** (piromante). Las dos salen también en los cofres de campamento y de boss, **solo del piso 2 al 5**.
+- **Fase 23a (1.19.0):** el **goblin jinete de lobo** (patrullero de los pisos 3–5) suelta su **lanza goblin** al **8 %** (+1 % por Saqueo). La lanza sale también en los cofres de campamento y de boss, **solo del piso 3 al 5**.
 - **Por decidir:** las piezas de los mobs de los tramos siguientes.
 
 ### Cofres

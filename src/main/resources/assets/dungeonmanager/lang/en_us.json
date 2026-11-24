@@ -15,6 +15,8 @@
   "death.attack.dungeonmanager.goblin_crossbow_bolt.item": "%1$s was pierced by %2$s's bolt using %3$s",
   "entity.dungeonmanager.goblin_pyromancer": "Goblin Pyromancer",
   "item.dungeonmanager.goblin_pyromancer_spawn_egg": "Goblin Pyromancer Spawn Egg",
+  "entity.dungeonmanager.goblin_wolf_rider": "Goblin Wolf Rider",
+  "item.dungeonmanager.goblin_wolf_rider_spawn_egg": "Goblin Wolf Rider Spawn Egg",
   "entity.dungeonmanager.pyromancer_fireball": "Pyromancer Fireball",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball": "%1$s was incinerated by %2$s",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball.item": "%1$s was incinerated by %2$s using %3$s",
@@ -321,5 +323,9 @@
   "loot_table.dungeonmanager.chests.goblin_boss_floor4": "Goblin boss chest · floor 4",
   "loot_table.dungeonmanager.chests.goblin_camp_floor5": "Goblin camp chest · floor 5",
   "loot_table.dungeonmanager.chests.goblin_mine_camp_floor5": "Goblin miner camp chest · floor 5",
-  "loot_table.dungeonmanager.chests.goblin_boss_floor5": "Goblin boss chest · floor 5"
+  "loot_table.dungeonmanager.chests.goblin_boss_floor5": "Goblin boss chest · floor 5",
+  "item.dungeonmanager.wolf_fang": "Wolf Fang",
+  "item.dungeonmanager.wolf_fang.lore": "Torn from a goblin rider's grey wolf.",
+  "item.dungeonmanager.goblin_spear": "Goblin Spear",
+  "item.dungeonmanager.goblin_spear.lore": "Its red streamers heralded the rider before the howl did."
 }

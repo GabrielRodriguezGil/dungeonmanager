@@ -63,6 +63,18 @@ public final class ModMobs {
 		id("goblin_pyromancer_spawn_egg"),
 		new SpawnEggItem(GOBLIN_PYROMANCER, 0x6E9B3A, 0xE0601C, new FabricItemSettings()));
 
+	/** Corridor patroller of floors 3-5: a goblin with a spear riding a big wolf (one single entity and model). */
+	public static final EntityType<GoblinWolfRiderEntity> GOBLIN_WOLF_RIDER = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_wolf_rider"),
+		EntityType.Builder.create(GoblinWolfRiderEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(1.3F, 2.0F)
+			.maxTrackingRange(10)
+			.build("goblin_wolf_rider"));
+
+	public static final Item GOBLIN_WOLF_RIDER_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("goblin_wolf_rider_spawn_egg"),
+		new SpawnEggItem(GOBLIN_WOLF_RIDER, 0x8A8A8A, 0x6E9B3A, new FabricItemSettings()));
+
 	/** Mini boss of the goblin camps. */
 	public static final EntityType<GreatGoblinEntity> GREAT_GOBLIN = Registry.register(Registries.ENTITY_TYPE,
 		id("great_goblin"),
@@ -219,6 +231,8 @@ public final class ModMobs {
 			GoblinCrossbowmanEntity.createGoblinCrossbowmanAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_PYROMANCER,
 			GoblinPyromancerEntity.createGoblinPyromancerAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_WOLF_RIDER,
+			GoblinWolfRiderEntity.createGoblinWolfRiderAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_BERSERKER,
 			GoblinBerserkerEntity.createGoblinBerserkerAttributes());
@@ -232,6 +246,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
 			entries.add(GOBLIN_CROSSBOWMAN_SPAWN_EGG);
 			entries.add(GOBLIN_PYROMANCER_SPAWN_EGG);
+			entries.add(GOBLIN_WOLF_RIDER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_BERSERKER_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);

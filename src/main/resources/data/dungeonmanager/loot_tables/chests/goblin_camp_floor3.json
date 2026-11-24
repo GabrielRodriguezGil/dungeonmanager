@@ -81,6 +81,11 @@
           "type": "minecraft:item",
           "name": "dungeonmanager:eternal_ember",
           "weight": 12
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:goblin_spear",
+          "weight": 10
         }
       ]
     }

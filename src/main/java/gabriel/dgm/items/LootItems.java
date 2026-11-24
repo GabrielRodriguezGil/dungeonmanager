@@ -23,6 +23,7 @@ public final class LootItems {
 	// Body parts
 	public static final LoreItem GOBLIN_EAR = part("goblin_ear");
 	public static final LoreItem GREAT_GOBLIN_FANG = part("great_goblin_fang");
+	public static final LoreItem WOLF_FANG = part("wolf_fang");
 	public static final LoreItem SKULL_TROPHY = part("skull_trophy");
 
 	// Weapons and tools of the mobs
@@ -30,6 +31,7 @@ public final class LootItems {
 	public static final LoreItem BROKEN_BOW = weapon("broken_bow");
 	public static final LoreItem GOBLIN_CROSSBOW = weapon("goblin_crossbow");
 	public static final LoreItem ETERNAL_EMBER = weapon("eternal_ember");
+	public static final LoreItem GOBLIN_SPEAR = weapon("goblin_spear");
 	public static final LoreItem CHIPPED_PICKAXE = weapon("chipped_pickaxe");
 	public static final LoreItem SHAMAN_GEM = weapon("shaman_gem");
 	public static final LoreItem GOBLIN_CLUB = weapon("goblin_club");
