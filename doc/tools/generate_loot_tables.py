@@ -6,6 +6,7 @@
 # weapon (+1 % per Looting level). Chests: treasures and mob weapons; never cores or body parts. Only the mine camp
 # chests give mana shards. Nothing vanilla. The experience of the mobs is not in the loot tables.
 import json, os
+from collections import OrderedDict
 
 OUT = "src/main/resources/data/dungeonmanager/loot_tables"
 NS = "dungeonmanager:"
@@ -133,13 +134,39 @@ def boss(floor):
         treasures(floor, lerp(1, 3, floor), extra_rolls=2), weapons(camp_weapons(BOSS_WEAPONS, floor), floor), prize]}
 
 
+# Readable names of the chest tables for the Loot autocomplete of the camp form (fase 22):
+# lang key loot_table.dungeonmanager.chests.<name>, (es, en) with {floor}.
+CHEST_NAMES = {
+    "goblin_camp_floor": ("Cofre de campamento goblin · piso {floor}", "Goblin camp chest · floor {floor}"),
+    "goblin_mine_camp_floor": ("Cofre de mineros goblin · piso {floor}", "Goblin miner camp chest · floor {floor}"),
+    "goblin_boss_floor": ("Cofre de boss goblin · piso {floor}", "Goblin boss chest · floor {floor}"),
+}
+LANG = "src/main/resources/assets/dungeonmanager/lang"
+
+
+def update_lang(path, entries):
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f, object_pairs_hook=OrderedDict)
+    data.update(entries)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
 def main():
     for mob, spec in MOBS.items():
         write(f"entities/{mob}", mob_table(spec))
+    es = OrderedDict([("loot_table.dungeonmanager.none", "Sin loot (cofre vacío)")])
+    en = OrderedDict([("loot_table.dungeonmanager.none", "No loot (empty chest)")])
     for floor in range(1, 6):
         write(f"chests/goblin_camp_floor{floor}", camp(floor))
         write(f"chests/goblin_mine_camp_floor{floor}", mine_camp(floor))
         write(f"chests/goblin_boss_floor{floor}", boss(floor))
+        for name, (name_es, name_en) in CHEST_NAMES.items():
+            es[f"loot_table.dungeonmanager.chests.{name}{floor}"] = name_es.format(floor=floor)
+            en[f"loot_table.dungeonmanager.chests.{name}{floor}"] = name_en.format(floor=floor)
+    update_lang(f"{LANG}/es_es.json", es)
+    update_lang(f"{LANG}/en_us.json", en)
 
 
 if __name__ == "__main__":

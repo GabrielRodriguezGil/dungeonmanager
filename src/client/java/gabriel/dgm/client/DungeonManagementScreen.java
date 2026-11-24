@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import gabriel.dgm.client.ui.FlatButton;
 import gabriel.dgm.client.ui.ScrollList;
+import gabriel.dgm.client.ui.SuggestionDropdown;
 import gabriel.dgm.client.ui.UiTheme;
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
@@ -32,6 +33,7 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Language;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
 
@@ -88,6 +90,8 @@ public class DungeonManagementScreen extends Screen {
 	private static String pendingSpawnSelection = "";
 	/** Global per-floor scaling as last sent by the server. */
 	private static FloorScaling serverScaling = new FloorScaling();
+	/** Chest loot tables of the mod known to the server ({@code dungeonmanager:chests/...}), for the Loot field. */
+	private static List<Identifier> serverLootTables = List.of();
 	/** True while the right panel shows the floor scaling settings (no dungeon selected then). */
 	private static boolean settingsView;
 	/** Floors shown in the scaling preview. */
@@ -211,17 +215,23 @@ public class DungeonManagementScreen extends Screen {
 	private FlatButton scalingViewButton;
 	private boolean confirmSpawnDelete;
 
-	// Entity autocomplete (only the mod's own mobs are suggested)
-	private static final int SUGGESTION_ROW_HEIGHT = 12;
-	private static final int MAX_SUGGESTION_ROWS = 6;
-	private List<Identifier> entitySuggestions = List.of();
-	private int suggestionIndex;
-	private int suggestionScroll;
-	private boolean suggestionsDismissed;
-	private String lastEntityText = "";
+	// Autocomplete lists: the mob of a spawn (only the mod's own mobs) and the loot table of a camp (only the
+	// mod's chest tables, sent by the server).
+	private SuggestionDropdown<Identifier> entityDropdown;
+	private SuggestionDropdown<LootOption> lootDropdown;
+
+	/** One entry of the Loot autocomplete: a chest loot table of the mod, or none (the chests open empty). */
+	private record LootOption(Identifier id) {
+	}
+
+	private static final LootOption NO_LOOT = new LootOption(null);
 
 	public DungeonManagementScreen() {
 		super(Text.translatable(KEY + "title"));
+	}
+
+	public static void updateLootTables(List<Identifier> lootTables) {
+		serverLootTables = List.copyOf(lootTables);
 	}
 
 	public static void updateServerState(List<DungeonDefinition> dungeons, BlockPos pos1, BlockPos pos2,
@@ -592,6 +602,14 @@ public class DungeonManagementScreen extends Screen {
 		spawnIdField = generalField(fieldX, row, fieldWidth, 32);
 		row += ROW_STEP;
 		entityIdField = generalField(fieldX, row, fieldWidth, 256);
+		entityDropdown = new SuggestionDropdown<Identifier>(entityIdField, FIELD_HEIGHT, () -> bodyBottom,
+			() -> findSelectedDungeon().isPresent() && formTab == FormTab.GENERAL,
+			text -> computeEntitySuggestions(),
+			id -> Text.translatable(Registries.ENTITY_TYPE.get(id).getTranslationKey()),
+			Identifier::getPath,
+			(id, text) -> id.equals(Identifier.tryParse(text)),
+			id -> entityIdField.setText(id.toString()))
+			.withCompletion(Identifier::toString, () -> !isEntityIdValid());
 		row += ROW_STEP;
 		int hereWidth = 40;
 		int coordWidth = (fieldWidth - hereWidth - 12) / 3;
@@ -815,6 +833,13 @@ public class DungeonManagementScreen extends Screen {
 		campViewButtons.add(campTypeButton);
 		row += ROW_STEP;
 		campLootField = campField(fieldX, row, fieldWidth, 256);
+		lootDropdown = new SuggestionDropdown<LootOption>(campLootField, FIELD_HEIGHT, () -> bodyBottom, () -> true,
+			this::computeLootSuggestions,
+			option -> lootName(option.id()),
+			option -> option.id() == null ? "" : option.id().getPath().replaceFirst("^chests/", ""),
+			(option, text) -> lootName(option.id()).getString().equalsIgnoreCase(text)
+				|| (option.id() != null && option.id().toString().equals(text)),
+			option -> campLootField.setText(lootName(option.id()).getString()));
 		row += ROW_STEP + 2;
 
 		int buttonWidth = (formWidth - 8) / 3;
@@ -1019,7 +1044,7 @@ public class DungeonManagementScreen extends Screen {
 			boolean updating = findSelectedCamp().isPresent();
 			String campId = campIdField.getText().trim();
 			DungeonClientNetworking.sendCampAction(updating ? "update_camp" : "add_camp", selectedDungeonName, campId,
-				updating ? selectedCampId : "", corners[0], corners[1], cooldown, campLootField.getText().trim(),
+				updating ? selectedCampId : "", corners[0], corners[1], cooldown, resolveLootTable(),
 				campFormType);
 			pendingCampSelection = campId;
 			resetConfirmations();
@@ -1041,8 +1066,8 @@ public class DungeonManagementScreen extends Screen {
 	private void toggleCampFormType() {
 		CampDefinition.Type previous = campFormType;
 		setCampFormType(previous == CampDefinition.Type.BOSS ? CampDefinition.Type.CAMP : CampDefinition.Type.BOSS);
-		if (campLootField.getText().trim().equals(previous.defaultLootTable())) {
-			campLootField.setText(campFormType.defaultLootTable());
+		if (resolveLootTable().equals(previous.defaultLootTable())) {
+			setLootField(campFormType.defaultLootTable());
 		}
 	}
 
@@ -1063,7 +1088,7 @@ public class DungeonManagementScreen extends Screen {
 			campCornerFields[i].setText(Integer.toString(values[i]));
 		}
 		campCooldownField.setText(format(camp.getCooldownTicks() / 20.0D));
-		campLootField.setText(camp.getLootTable());
+		setLootField(camp.getLootTable());
 	}
 
 	private void clearCampFields() {
@@ -1073,7 +1098,7 @@ public class DungeonManagementScreen extends Screen {
 		}
 		campCooldownField.setText(format(CampDefinition.DEFAULT_COOLDOWN_TICKS / 20.0D));
 		setCampFormType(CampDefinition.Type.CAMP);
-		campLootField.setText(CampDefinition.DEFAULT_LOOT_TABLE);
+		setLootField(CampDefinition.DEFAULT_LOOT_TABLE);
 	}
 
 	/** True when a camp field holds a value the server would reject for sure. */
@@ -1083,7 +1108,8 @@ public class DungeonManagementScreen extends Screen {
 			return false;
 		}
 		if (field == campLootField) {
-			return Identifier.tryParse(text) == null;
+			String lootTable = resolveLootTable();
+			return !lootTable.isEmpty() && Identifier.tryParse(lootTable) == null;
 		}
 		try {
 			if (field == campCooldownField) {
@@ -1365,119 +1391,90 @@ public class DungeonManagementScreen extends Screen {
 		return matches;
 	}
 
-	private boolean areSuggestionsVisible() {
-		return findSelectedDungeon().isPresent() && formTab == FormTab.GENERAL && entityIdField.isVisible()
-			&& entityIdField.isFocused() && !suggestionsDismissed && !entitySuggestions.isEmpty();
+	// ------------------------------------------------------------------ loot table autocomplete
+
+	/** "No loot" first, then the mod's chest loot tables sent by the server. */
+	private static List<LootOption> lootOptions() {
+		List<LootOption> options = new ArrayList<>();
+		options.add(NO_LOOT);
+		for (Identifier id : serverLootTables) {
+			options.add(new LootOption(id));
+		}
+		return options;
 	}
 
-	/** Recomputes the suggestions when the entity text changes (typing reopens a closed list). */
-	private void updateEntitySuggestions() {
-		String text = entityIdField.getText();
-		if (!text.equals(lastEntityText)) {
-			lastEntityText = text;
-			suggestionsDismissed = false;
-			entitySuggestions = computeEntitySuggestions();
-			int current = entitySuggestions.indexOf(Identifier.tryParse(text.trim()));
-			suggestionIndex = Math.max(0, current);
-			suggestionScroll = 0;
+	/**
+	 * Readable name of a loot table: its translation ({@code loot_table.<namespace>.<path with dots>}) when there is
+	 * one, otherwise a name made from its path ({@code chests/goblin_camp_floor2} -> "Goblin camp floor 2").
+	 */
+	private static Text lootName(Identifier id) {
+		if (id == null) {
+			return Text.translatable("loot_table.dungeonmanager.none");
 		}
-		if (!entityIdField.isFocused()) {
-			// Leaving the field closes the list; it opens again the next time the field is focused.
-			suggestionsDismissed = false;
+		String key = "loot_table." + id.getNamespace() + "." + id.getPath().replace('/', '.');
+		if (Language.getInstance().hasTranslation(key)) {
+			return Text.translatable(key);
 		}
-		ensureSuggestionVisible();
-		// Grey completion of the highlighted id while typing its beginning.
-		String typed = text.trim();
-		String suggestion = null;
-		if (areSuggestionsVisible() && !typed.isEmpty() && !isEntityIdValid()) {
-			String id = entitySuggestions.get(suggestionIndex).toString();
-			if (id.startsWith(typed) && entityIdField.getCursor() == text.length()) {
-				suggestion = id.substring(typed.length());
+		String path = id.getPath().replaceFirst("^chests/", "").replace('/', ' ').replace('_', ' ')
+			.replaceAll("([a-zA-Z])(\\d)", "$1 $2").trim();
+		return Text.literal(path.isEmpty() ? id.toString() : Character.toUpperCase(path.charAt(0)) + path.substring(1));
+	}
+
+	/** The option whose name or id is exactly {@code text}, if any. */
+	private static Optional<LootOption> findLootOption(String text) {
+		String trimmed = text.trim();
+		for (LootOption option : lootOptions()) {
+			if (lootName(option.id()).getString().equalsIgnoreCase(trimmed)
+					|| (option.id() != null && option.id().toString().equals(trimmed))) {
+				return Optional.of(option);
 			}
 		}
-		entityIdField.setSuggestion(suggestion);
+		return Optional.empty();
 	}
 
-	private int suggestionRows() {
-		int listY = entityIdField.getY() - 4 + FIELD_HEIGHT;
-		int fit = (bodyBottom - 2 - listY) / SUGGESTION_ROW_HEIGHT;
-		return Math.max(1, Math.min(Math.min(MAX_SUGGESTION_ROWS, fit), entitySuggestions.size()));
-	}
-
-	private void ensureSuggestionVisible() {
-		int rows = suggestionRows();
-		if (suggestionIndex < suggestionScroll) {
-			suggestionScroll = suggestionIndex;
-		} else if (suggestionIndex >= suggestionScroll + rows) {
-			suggestionScroll = suggestionIndex - rows + 1;
+	/** Every option while the field is empty or holds a known table; otherwise those whose name or id contain it. */
+	private List<LootOption> computeLootSuggestions(String text) {
+		List<LootOption> all = lootOptions();
+		String typed = text.trim().toLowerCase(java.util.Locale.ROOT);
+		if (typed.isEmpty() || findLootOption(text).isPresent()) {
+			return all;
 		}
-		suggestionScroll = Math.max(0, Math.min(suggestionScroll, entitySuggestions.size() - rows));
-	}
-
-	private void acceptSuggestion(int index) {
-		if (index < 0 || index >= entitySuggestions.size()) {
-			return;
-		}
-		entityIdField.setText(entitySuggestions.get(index).toString());
-		entityIdField.setCursorToEnd();
-		lastEntityText = entityIdField.getText();
-		suggestionsDismissed = true;
-	}
-
-	/** Index of the suggestion row under the mouse, or -1. */
-	private int suggestionAt(double mouseX, double mouseY) {
-		if (!areSuggestionsVisible()) {
-			return -1;
-		}
-		int x = entityIdField.getX() - 4;
-		int y = entityIdField.getY() - 4 + FIELD_HEIGHT;
-		int width = entityIdField.getWidth() + 8;
-		int rows = suggestionRows();
-		if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + rows * SUGGESTION_ROW_HEIGHT) {
-			return -1;
-		}
-		return suggestionScroll + (int) ((mouseY - y) / SUGGESTION_ROW_HEIGHT);
-	}
-
-	private void renderEntitySuggestions(DrawContext context, int mouseX, int mouseY) {
-		if (!areSuggestionsVisible()) {
-			return;
-		}
-		int x = entityIdField.getX() - 4;
-		int y = entityIdField.getY() - 4 + FIELD_HEIGHT;
-		int width = entityIdField.getWidth() + 8;
-		int rows = suggestionRows();
-		context.getMatrices().push();
-		context.getMatrices().translate(0.0F, 0.0F, 300.0F);
-		UiTheme.panel(context, x, y - 1, width, rows * SUGGESTION_ROW_HEIGHT + 2, 0xFF17181C, UiTheme.ACCENT_DARK);
-		int hovered = suggestionAt(mouseX, mouseY);
-		for (int row = 0; row < rows; row++) {
-			int index = suggestionScroll + row;
-			Identifier id = entitySuggestions.get(index);
-			int rowY = y + row * SUGGESTION_ROW_HEIGHT;
-			if (index == suggestionIndex) {
-				context.fill(x + 1, rowY, x + width - 1, rowY + SUGGESTION_ROW_HEIGHT, UiTheme.ROW_SELECTED);
-			} else if (index == hovered) {
-				context.fill(x + 1, rowY, x + width - 1, rowY + SUGGESTION_ROW_HEIGHT, UiTheme.ROW_HOVER);
-			}
-			String path = id.getPath();
-			int pathWidth = textRenderer.getWidth(path);
-			Text name = Text.translatable(Registries.ENTITY_TYPE.get(id).getTranslationKey());
-			boolean showPath = pathWidth + 40 < width;
-			UiTheme.drawTrimmed(context, textRenderer, name, x + 4, rowY + 2,
-				width - 8 - (showPath ? pathWidth + 6 : 0), UiTheme.TEXT);
-			if (showPath) {
-				context.drawText(textRenderer, path, x + width - 4 - pathWidth, rowY + 2, UiTheme.TEXT_DIM, false);
+		List<LootOption> matches = new ArrayList<>();
+		for (LootOption option : all) {
+			if (lootName(option.id()).getString().toLowerCase(java.util.Locale.ROOT).contains(typed)
+					|| (option.id() != null && option.id().toString().contains(typed))) {
+				matches.add(option);
 			}
 		}
-		if (entitySuggestions.size() > rows) {
-			// Scroll indicator
-			int trackHeight = rows * SUGGESTION_ROW_HEIGHT;
-			int thumbHeight = Math.max(4, trackHeight * rows / entitySuggestions.size());
-			int thumbY = y + (trackHeight - thumbHeight) * suggestionScroll / (entitySuggestions.size() - rows);
-			context.fill(x + width - 3, thumbY, x + width - 1, thumbY + thumbHeight, UiTheme.BORDER_LIGHT);
+		return matches;
+	}
+
+	/**
+	 * Loot table id to send for the Loot field: a known table's name gives its id, empty or "No loot" gives "" (the
+	 * chests open empty) and anything else is sent as typed (an id written by hand; the server checks it exists).
+	 */
+	private String resolveLootTable() {
+		String text = campLootField.getText().trim();
+		if (text.isEmpty()) {
+			return "";
 		}
-		context.getMatrices().pop();
+		return findLootOption(text).map(option -> option.id() == null ? "" : option.id().toString()).orElse(text);
+	}
+
+	/** Shows a loot table in the Loot field by its readable name when it is a known one (its id otherwise). */
+	private void setLootField(String lootTable) {
+		Identifier id = lootTable == null || lootTable.isBlank() ? null : Identifier.tryParse(lootTable.trim());
+		if (lootTable == null || lootTable.isBlank()) {
+			campLootField.setText(lootName(null).getString());
+		} else if (id != null && serverLootTables.contains(id)) {
+			campLootField.setText(lootName(id).getString());
+		} else {
+			campLootField.setText(lootTable.trim());
+		}
+		campLootField.setCursorToStart();
+		if (lootDropdown != null) {
+			lootDropdown.refresh();
+		}
 	}
 
 	/** Base value of a stat for the entity in the form, or null when it cannot be read. */
@@ -1718,7 +1715,8 @@ public class DungeonManagementScreen extends Screen {
 		highlightButton.setHighlighted(SpawnHighlightRenderer.isEnabled());
 		highlightButton.setMessage(highlightText());
 		entityIdField.setEditableColor(isEntityIdValid() ? UiTheme.TEXT : UiTheme.ERROR);
-		updateEntitySuggestions();
+		entityDropdown.update();
+		lootDropdown.update();
 	}
 
 	// ------------------------------------------------------------------ rendering
@@ -1771,7 +1769,8 @@ public class DungeonManagementScreen extends Screen {
 		};
 		UiTheme.drawTrimmed(context, textRenderer, Text.literal(icon).append(statusText),
 			panelX + 8, bodyBottom + 5, panelWidth - 16, statusColor);
-		renderEntitySuggestions(context, mouseX, mouseY);
+		entityDropdown.render(context, textRenderer, mouseX, mouseY);
+		lootDropdown.render(context, textRenderer, mouseX, mouseY);
 		renderStatTooltip(context, mouseX, mouseY);
 	}
 
@@ -2074,12 +2073,8 @@ public class DungeonManagementScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		// The suggestion list is drawn over other widgets, so it gets the click first.
-		int suggestion = suggestionAt(mouseX, mouseY);
-		if (suggestion >= 0) {
-			if (button == 0) {
-				acceptSuggestion(suggestion);
-			}
+		// The suggestion lists are drawn over other widgets, so they get the click first.
+		if (entityDropdown.mouseClicked(mouseX, mouseY, button) || lootDropdown.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
 		if (super.mouseClicked(mouseX, mouseY, button)) {
@@ -2104,10 +2099,7 @@ public class DungeonManagementScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-		if (suggestionAt(mouseX, mouseY) >= 0) {
-			int maxScroll = Math.max(0, entitySuggestions.size() - suggestionRows());
-			suggestionScroll = Math.max(0, Math.min(maxScroll, suggestionScroll - (int) Math.signum(amount)));
-			suggestionIndex = Math.max(suggestionScroll, Math.min(suggestionIndex, suggestionScroll + suggestionRows() - 1));
+		if (entityDropdown.mouseScrolled(mouseX, mouseY, amount) || lootDropdown.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
 		if (dungeonList.mouseScrolled(mouseX, mouseY, amount)) {
@@ -2129,30 +2121,8 @@ public class DungeonManagementScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (areSuggestionsVisible()) {
-			switch (keyCode) {
-				case GLFW.GLFW_KEY_DOWN -> {
-					suggestionIndex = (suggestionIndex + 1) % entitySuggestions.size();
-					ensureSuggestionVisible();
-					return true;
-				}
-				case GLFW.GLFW_KEY_UP -> {
-					suggestionIndex = (suggestionIndex - 1 + entitySuggestions.size()) % entitySuggestions.size();
-					ensureSuggestionVisible();
-					return true;
-				}
-				case GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
-					acceptSuggestion(suggestionIndex);
-					return true;
-				}
-				case GLFW.GLFW_KEY_ESCAPE -> {
-					// Closes the list, not the screen.
-					suggestionsDismissed = true;
-					return true;
-				}
-				default -> {
-				}
-			}
+		if (entityDropdown.keyPressed(keyCode) || lootDropdown.keyPressed(keyCode)) {
+			return true;
 		}
 		if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && getFocused() == floorField
 				&& floorField.isVisible()) {

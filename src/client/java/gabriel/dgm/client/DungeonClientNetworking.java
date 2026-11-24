@@ -13,6 +13,7 @@ import gabriel.dgm.network.DungeonNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 public final class DungeonClientNetworking {
@@ -93,8 +94,15 @@ public final class DungeonClientNetworking {
 			BlockPos second = buf.readBoolean() ? readPos(buf) : null;
 			String dimension = buf.readString(256);
 			FloorScaling scaling = new FloorScaling(buf.readDouble(), buf.readDouble(), buf.readDouble());
-			client.execute(() -> DungeonManagementScreen.updateServerState(dungeons, first, second, dimension, scaling,
-				success, message));
+			int lootCount = Math.min(buf.readVarInt(), DungeonNetworking.MAX_LOOT_TABLES);
+			List<Identifier> lootTables = new ArrayList<>(lootCount);
+			for (int i = 0; i < lootCount; i++) {
+				lootTables.add(buf.readIdentifier());
+			}
+			client.execute(() -> {
+				DungeonManagementScreen.updateLootTables(lootTables);
+				DungeonManagementScreen.updateServerState(dungeons, first, second, dimension, scaling, success, message);
+			});
 		});
 	}
 

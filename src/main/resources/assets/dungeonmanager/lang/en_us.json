@@ -305,5 +305,21 @@
   "item.dungeonmanager.goblin_crossbow": "Goblin Crossbow",
   "item.dungeonmanager.goblin_crossbow.lore": "Its green runes still guide the bolt.",
   "item.dungeonmanager.eternal_ember": "Eternal Ember",
-  "item.dungeonmanager.eternal_ember.lore": "It burns without wasting away. The pyromancer drew its flames from it."
+  "item.dungeonmanager.eternal_ember.lore": "It burns without wasting away. The pyromancer drew its flames from it.",
+  "loot_table.dungeonmanager.none": "No loot (empty chest)",
+  "loot_table.dungeonmanager.chests.goblin_camp_floor1": "Goblin camp chest · floor 1",
+  "loot_table.dungeonmanager.chests.goblin_mine_camp_floor1": "Goblin miner camp chest · floor 1",
+  "loot_table.dungeonmanager.chests.goblin_boss_floor1": "Goblin boss chest · floor 1",
+  "loot_table.dungeonmanager.chests.goblin_camp_floor2": "Goblin camp chest · floor 2",
+  "loot_table.dungeonmanager.chests.goblin_mine_camp_floor2": "Goblin miner camp chest · floor 2",
+  "loot_table.dungeonmanager.chests.goblin_boss_floor2": "Goblin boss chest · floor 2",
+  "loot_table.dungeonmanager.chests.goblin_camp_floor3": "Goblin camp chest · floor 3",
+  "loot_table.dungeonmanager.chests.goblin_mine_camp_floor3": "Goblin miner camp chest · floor 3",
+  "loot_table.dungeonmanager.chests.goblin_boss_floor3": "Goblin boss chest · floor 3",
+  "loot_table.dungeonmanager.chests.goblin_camp_floor4": "Goblin camp chest · floor 4",
+  "loot_table.dungeonmanager.chests.goblin_mine_camp_floor4": "Goblin miner camp chest · floor 4",
+  "loot_table.dungeonmanager.chests.goblin_boss_floor4": "Goblin boss chest · floor 4",
+  "loot_table.dungeonmanager.chests.goblin_camp_floor5": "Goblin camp chest · floor 5",
+  "loot_table.dungeonmanager.chests.goblin_mine_camp_floor5": "Goblin miner camp chest · floor 5",
+  "loot_table.dungeonmanager.chests.goblin_boss_floor5": "Goblin boss chest · floor 5"
 }

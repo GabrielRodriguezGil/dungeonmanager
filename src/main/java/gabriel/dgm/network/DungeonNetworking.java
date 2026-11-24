@@ -1,5 +1,8 @@
 package gabriel.dgm.network;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.camps.CampManager;
 import gabriel.dgm.model.CampDefinition;
@@ -11,6 +14,7 @@ import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.loot.LootDataType;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -199,7 +203,31 @@ public final class DungeonNetworking {
 		buf.writeDouble(scaling.getDamagePercent());
 		buf.writeDouble(scaling.getRegenPercent());
 
+		writeChestLootTables(buf, player);
+
 		ServerPlayNetworking.send(player, GUI_STATE, buf);
+	}
+
+	/** Most loot tables sent for the camp form's autocomplete. */
+	public static final int MAX_LOOT_TABLES = 256;
+
+	/**
+	 * Chest loot tables of the mod ({@code dungeonmanager:chests/...}) known to the server, sorted, for the
+	 * autocomplete of the camp form's Loot field. The client of a dedicated server has no loot data of its own.
+	 */
+	private static void writeChestLootTables(PacketByteBuf buf, ServerPlayerEntity player) {
+		List<Identifier> ids = new ArrayList<>();
+		for (Identifier id : player.getServer().getLootManager().getIds(LootDataType.LOOT_TABLES)) {
+			if (DungeonManager.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("chests/")) {
+				ids.add(id);
+			}
+		}
+		ids.sort(Identifier::compareTo);
+		int count = Math.min(ids.size(), MAX_LOOT_TABLES);
+		buf.writeVarInt(count);
+		for (int i = 0; i < count; i++) {
+			buf.writeIdentifier(ids.get(i));
+		}
 	}
 
 	public static BlockPos readPos(PacketByteBuf buf) {

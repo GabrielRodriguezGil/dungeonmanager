@@ -34,7 +34,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 20b | Loot del mod: partes del cuerpo, armas de los mobs y tesoros de los cofres | ✅ |
 | 21a | Goblin ballestero | ✅ |
 | 21b | Goblin piromante | ✅ |
-| 22 | Autocompletado de loot tables en la GUI del campamento | ⏳ |
+| 22 | Autocompletado de loot tables en la GUI del campamento | ✅ |
 | 23+ | Boss del piso 5, bichos de pasillo | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -944,17 +944,28 @@ Se hace en dos partes (decidido con el usuario): **21a** el ballestero (1.16.0) 
 
 ---
 
-## Fase 22: Autocompletado de loot tables en la GUI del campamento ⏳
+## Fase 22: Autocompletado de loot tables en la GUI del campamento ✅ (1.18.0)
 
 Pedido por el usuario al terminar la 21a. Hoy, el campo **Loot** del formulario de campamento es un texto libre donde hay que escribir el id completo (`dungeonmanager:chests/goblin_camp_floor2`).
 
 - **Autocompletado** en el campo Loot, como el de **Entidad** en los spawns: una lista desplegable que se filtra al escribir y se elige con el ratón o el teclado.
 - **Nombres que se entiendan:** la lista muestra un nombre legible, no la ruta. Por ejemplo, "Cofre de campamento goblin · piso 2", "Cofre de campamento minero · piso 3" o "Cofre de boss goblin · piso 1". Al elegirlo, se guarda el id real.
-- **Por decidir al planificar:**
-  - Qué tablas se ofrecen: solo las `dungeonmanager:chests/*`, o también las de otros mods y datapacks (el servidor tendría que enviar la lista, porque el cliente no tiene los datos).
-  - De dónde sale el nombre legible: traducciones en `es_es`/`en_us` para las del mod y, para las demás, un nombre generado a partir de la ruta.
-  - Si el campo sigue aceptando un id escrito a mano que no esté en la lista.
 - Se mantiene la regla de siempre: el servidor valida que la loot table existe.
+
+**Decidido al planificar:**
+- La lista ofrece **solo las tablas de cofres del mod** (`dungeonmanager:chests/*`), más **"Sin loot (cofre vacío)"**.
+- El **servidor envía la lista** al final del paquete del estado de la GUI, porque el cliente de un servidor dedicado no tiene los datos de loot. Una tabla nueva del mod, o de un datapack en ese namespace, sale sola.
+- **Nombres:** traducción `loot_table.dungeonmanager.chests.<ruta>` en `es_es`/`en_us` (la escribe `generate_loot_tables.py`); sin traducción, un nombre sacado de la ruta.
+- El campo **muestra el nombre**, también al editar. Al guardar, el nombre se convierte en su id; vacío o "Sin loot" se guarda vacío; cualquier otro texto se envía tal cual, como id escrito a mano.
+- La lista desplegable se extrae a `client/ui/SuggestionDropdown`, que usan el campo Entidad y el campo Loot.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [x] Al enfocar el campo Loot sale la lista con "Sin loot" y las 15 tablas con su nombre, y la ruta en gris. Escribir "boss" o "piso 3" la filtra. Se elige con el ratón o con flechas y Enter/Tab.
+- [x] Al elegir una, el campo muestra su nombre y, al guardar, el cofre usa esa tabla (un cofre de mineros da *mana shards*).
+- [x] "Sin loot" deja el cofre vacío. Un id escrito a mano que existe se guarda; uno que no existe da el error de siempre.
+- [x] Al editar un campamento guardado, el campo muestra el nombre de su tabla. Cambiar campamento ↔ zona de boss cambia la tabla por defecto como antes.
+- [x] El autocompletado del campo Entidad funciona igual que antes.
+- [x] En inglés, los nombres salen en inglés. En el servidor dedicado, la lista aparece.
 
 ---
 

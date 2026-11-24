@@ -188,7 +188,7 @@ El **Cofre de campamento** (`dungeonmanager:camp_chest`, en la pestaña *Dungeon
 - **Solo lootean los que participaron:** los jugadores que estuvieron dentro del área del campamento **o a menos de 8 bloques** en algún momento mientras la oleada estaba fuera. Los demás ven "No participaste en la limpieza de este campamento".
 - **Al reiniciarse** el campamento (al salir la oleada otra vez o con el botón Reiniciar), el cofre se vuelve a bloquear y el loot de todos se renueva.
 - **No se puede romper en supervivencia** (como la roca madre), ni con explosiones, ni con el Wither. Las tolvas no sacan nada. En **creativo** se rompe, y se abre aunque esté bloqueado o no hayas participado (para montar y probar).
-- La *loot table* se elige en el campo **Loot** del campamento. El mod trae, para los pisos 1–5, las de los campamentos goblin (`dungeonmanager:chests/goblin_camp_floor1` … `floor5`) y las de los **campamentos de mineros** (`dungeonmanager:chests/goblin_mine_camp_floor1` … `floor5`, las únicas con *mana shards*). Dan [tesoros y armas de los goblins](#partes-armas-y-tesoros), nada vanilla. Se pueden cambiar con un datapack o usar cualquier otra que exista (por ejemplo `minecraft:chests/simple_dungeon`). Vacío = el cofre se abre vacío.
+- La *loot table* se elige en el campo **Loot** del campamento, con un autocompletado (ver *Vista de campamentos* en [Interfaz gráfica](#interfaz-gráfica)) que muestra cada tabla con un nombre legible ("Cofre de campamento goblin · piso 2"). El mod trae, para los pisos 1–5, las de los campamentos goblin (`dungeonmanager:chests/goblin_camp_floor1` … `floor5`) y las de los **campamentos de mineros** (`dungeonmanager:chests/goblin_mine_camp_floor1` … `floor5`, las únicas con *mana shards*). Dan [tesoros y armas de los goblins](#partes-armas-y-tesoros), nada vanilla. Se pueden cambiar con un datapack o usar cualquier otra que exista (por ejemplo `minecraft:chests/simple_dungeon`). Vacío = el cofre se abre vacío.
 
 ### Reloj holográfico
 
@@ -399,7 +399,13 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 
 **Vista de campamentos** (selector en *Camp.*)
 - **Lista**: punto rojo si está activo, verde si está limpio o listo y ○ gris si está pausado. A la derecha, el número de spawns del campamento, con la etiqueta morada **Boss** si es una zona de boss.
-- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás), Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min"), el botón **Tipo** a su derecha (*Campamento* / *Zona de boss*; ver [Zonas de boss](#zonas-de-boss)) y **Loot**: la *loot table* de sus cofres (por defecto `dungeonmanager:chests/goblin_camp_floor1`; vacío = cofres vacíos). El servidor comprueba que exista.
+- **Formulario**: ID, Esquina 1 y Esquina 2 (**Aquí** usa el bloque donde estás), Espera en segundos (a partir de 60 muestra su equivalencia, por ejemplo "s = 30 min"), el botón **Tipo** a su derecha (*Campamento* / *Zona de boss*; ver [Zonas de boss](#zonas-de-boss)) y **Loot**: la *loot table* de sus cofres (por defecto el cofre de campamento goblin del piso 1; vacío = cofres vacíos). El servidor comprueba que exista.
+- **Autocompletado del Loot:** al enfocar el campo sale una lista con **"Sin loot (cofre vacío)"** y las *loot tables* de cofres del mod (`dungeonmanager:chests/*`) con un **nombre legible**: "Cofre de campamento goblin · piso 2", "Cofre de mineros goblin · piso 3", "Cofre de boss goblin · piso 1"… La ruta sale en gris a la derecha.
+  - Se filtra al escribir, por nombre o por ID ("boss", "piso 3"), y se elige con el ratón o con las flechas y Enter/Tab. Escape la cierra.
+  - El campo muestra el **nombre** de la tabla, no su ruta, también al editar un campamento ya guardado. Al guardar se envía el ID real.
+  - La lista la envía el servidor al abrir la GUI, así que una tabla nueva del mod (o de un datapack en el namespace `dungeonmanager`) sale sola. Si no tiene traducción, su nombre sale de la ruta.
+  - Se puede seguir escribiendo a mano cualquier otra *loot table* (por ejemplo `minecraft:chests/simple_dungeon`); el servidor comprueba que exista.
+  - Los nombres se traducen en `lang/` (claves `loot_table.dungeonmanager.chests.*`), que escribe `doc/tools/generate_loot_tables.py`.
 - Debajo se ven los spawns del campamento y su estado: "activo · 12 vivos", "limpio · reinicio en 23 min", "listo: sale cuando no haya nadie dentro" o "pausado". El estado se actualiza con cada acción y con **↻**; la cuenta atrás avanza sola.
 - Mientras escribes las esquinas, el área se ve en el mundo en amarillo, aunque el resaltado esté apagado.
 - Botones: **Añadir / Guardar**, **Reiniciar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Campamentos](#campamentos).
@@ -745,7 +751,7 @@ El resto del loot de la dungeon, también del mod, con **sprites de pixel art de
 - **Saqueo:** +0–1 parte por nivel y +1 % de probabilidad del arma por nivel.
 - **Las armas no son armas:** son trofeos rotos para vender o forjar. No pegan más que el puño y se apilan de 16 en 16. En la mano se llevan como una herramienta (en diagonal).
 - Del piso 1 al 5, los cofres dan más tiradas, más monedas y más probabilidad de lo raro.
-- **Campamentos de mineros:** si ya existían con `goblin_camp_floorN`, cámbiales el campo **Loot** a `dungeonmanager:chests/goblin_mine_camp_floorN` desde la GUI para que den picos, lámparas, brocas y *mana shards*.
+- **Campamentos de mineros:** si ya existían con `goblin_camp_floorN`, cámbiales el campo **Loot** a "Cofre de mineros goblin · piso N" (`dungeonmanager:chests/goblin_mine_camp_floorN`) desde la GUI para que den picos, lámparas, brocas y *mana shards*.
 - Los sprites salen de `doc/tools/generate_item_sprites.py` y las *loot tables* (mobs y cofres) de `doc/tools/generate_loot_tables.py`, donde están todos los pesos y cantidades: se retocan allí y se vuelve a ejecutar. También se pueden cambiar con un datapack.
 
 ### Stats por spawn
