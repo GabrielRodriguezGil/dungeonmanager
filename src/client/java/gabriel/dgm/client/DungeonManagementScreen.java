@@ -19,6 +19,8 @@ import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
+import gabriel.dgm.model.PatrolPoint;
+import gabriel.dgm.model.PatrolRoute;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.client.MinecraftClient;
@@ -66,8 +68,8 @@ public class DungeonManagementScreen extends Screen {
 
 	private static FormTab formTab = FormTab.GENERAL;
 
-	/** What the dungeon view lists: its spawns, its mines or its camps. */
-	private enum Section { SPAWNS, MINES, CAMPS }
+	/** What the dungeon view lists: its spawns, its mines, its camps or its patrol routes. */
+	private enum Section { SPAWNS, MINES, CAMPS, ROUTES }
 
 	private static Section section = Section.SPAWNS;
 	private static String selectedMineId = "";
@@ -76,6 +78,16 @@ public class DungeonManagementScreen extends Screen {
 	/** Purple of the boss zones (list tag; the highlight uses the same hue). */
 	private static final int BOSS_TAG_COLOR = 0xFFC77DFF;
 	private static String pendingCampSelection = "";
+	private static String selectedRouteId = "";
+	private static String pendingRouteSelection = "";
+	/**
+	 * Route being edited (phase 24). Static, like the rest of the UI state, so it survives closing the GUI to walk to
+	 * the next point; it only reaches the server with Add / Save.
+	 */
+	private static final List<PatrolPoint> routeDraft = new ArrayList<>();
+	private static int routeDraftIndex = -1;
+	private static PatrolRoute.Mode routeDraftMode = PatrolRoute.Mode.PING_PONG;
+	private static String routeDraftId = "";
 
 	// Server state and UI selection are static so they survive closing and reopening the screen.
 	private static List<DungeonDefinition> serverDungeons = List.of();
@@ -144,6 +156,29 @@ public class DungeonManagementScreen extends Screen {
 	private final List<TextFieldWidget> mineViewFields = new ArrayList<>();
 	private final List<FlatButton> campViewButtons = new ArrayList<>();
 	private final List<TextFieldWidget> campViewFields = new ArrayList<>();
+	private FlatButton routesSectionButton;
+	private final List<FlatButton> routeViewButtons = new ArrayList<>();
+	private final List<TextFieldWidget> routeViewFields = new ArrayList<>();
+
+	// Route view
+	private ScrollList<PatrolRoute> routeList;
+	private ScrollList<Integer> pointList;
+	private TextFieldWidget routeIdField;
+	private FlatButton routeModeButton;
+	/** X, Y, Z and pause (seconds) of the selected point. */
+	private final TextFieldWidget[] routePointFields = new TextFieldWidget[4];
+	/** True while the point fields are filled from the draft (their change listeners must not write back). */
+	private boolean loadingPointFields;
+	private FlatButton addPointButton;
+	private FlatButton movePointUpButton;
+	private FlatButton movePointDownButton;
+	private FlatButton removePointButton;
+	private FlatButton saveRouteButton;
+	private FlatButton removeRouteButton;
+	private boolean confirmRouteDelete;
+	private int routeButtonsBottom;
+	private int pointListTop;
+	private int pointFieldsRow;
 
 	// Camp view
 	private TextFieldWidget campIdField;
@@ -193,6 +228,8 @@ public class DungeonManagementScreen extends Screen {
 	private TextFieldWidget amountField;
 	/** Camp of the spawn (empty = standalone spawn). */
 	private TextFieldWidget spawnCampField;
+	/** Patrol route of the spawn (empty = no route). */
+	private TextFieldWidget spawnRouteField;
 	private FlatButton highlightButton;
 	private FlatButton deleteDungeonButton;
 	private FlatButton saveSpawnButton;
@@ -219,6 +256,8 @@ public class DungeonManagementScreen extends Screen {
 	// mod's chest tables, sent by the server).
 	private SuggestionDropdown<Identifier> entityDropdown;
 	private SuggestionDropdown<LootOption> lootDropdown;
+	/** Routes of the dungeon for the spawn's Route field ("" = no route). */
+	private SuggestionDropdown<String> routeDropdown;
 
 	/** One entry of the Loot autocomplete: a chest loot table of the mod, or none (the chests open empty). */
 	private record LootOption(Identifier id) {
@@ -265,6 +304,13 @@ public class DungeonManagementScreen extends Screen {
 			selectedCampId = pendingCampSelection;
 		}
 		pendingCampSelection = "";
+		if (!pendingRouteSelection.isEmpty()
+				&& findDungeon(selectedDungeonName).flatMap(d -> d.getRoute(pendingRouteSelection)).isPresent()) {
+			selectedRouteId = findDungeon(selectedDungeonName).flatMap(d -> d.getRoute(pendingRouteSelection))
+				.map(PatrolRoute::getId).orElse(pendingRouteSelection);
+			routeDraftId = selectedRouteId;
+		}
+		pendingRouteSelection = "";
 		if (findDungeon(selectedDungeonName).isEmpty()) {
 			selectDungeonStatic("");
 		} else {
@@ -277,6 +323,9 @@ public class DungeonManagementScreen extends Screen {
 			if (findSelectedCamp().isEmpty()) {
 				selectedCampId = "";
 			}
+			if (findSelectedRoute().isEmpty()) {
+				selectedRouteId = "";
+			}
 		}
 	}
 
@@ -284,10 +333,16 @@ public class DungeonManagementScreen extends Screen {
 		if (!name.isEmpty()) {
 			settingsView = false;
 		}
+		boolean otherDungeon = !name.equalsIgnoreCase(selectedDungeonName);
 		selectedDungeonName = name;
 		selectedSpawnId = "";
 		selectedMineId = "";
 		selectedCampId = "";
+		if (otherDungeon) {
+			// The route being edited belongs to the previous dungeon.
+			selectedRouteId = "";
+			clearRouteDraft();
+		}
 		SpawnHighlightRenderer.selectDungeon(name);
 	}
 
@@ -309,6 +364,8 @@ public class DungeonManagementScreen extends Screen {
 		mineViewFields.clear();
 		campViewButtons.clear();
 		campViewFields.clear();
+		routeViewButtons.clear();
+		routeViewFields.clear();
 		scalingFields.clear();
 		floorFieldDungeon = null;
 		floorFieldValue = -1;
@@ -330,6 +387,7 @@ public class DungeonManagementScreen extends Screen {
 		initSpawnView();
 		initMineView();
 		initCampView();
+		initRouteView();
 		initCreateView();
 		initScalingView();
 
@@ -337,6 +395,7 @@ public class DungeonManagementScreen extends Screen {
 		findSelectedSpawn().ifPresentOrElse(this::populateSpawnFields, this::clearSpawnFields);
 		findSelectedMine().ifPresentOrElse(this::populateMineFields, this::clearMineFields);
 		findSelectedCamp().ifPresentOrElse(this::populateCampFields, this::clearCampFields);
+		loadRouteDraftIntoFields();
 		DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0);
 	}
 
@@ -393,10 +452,13 @@ public class DungeonManagementScreen extends Screen {
 				spawnList.resetScroll();
 				mineList.resetScroll();
 				campList.resetScroll();
+				routeList.resetScroll();
+				pointList.resetScroll();
 				resetConfirmations();
 				clearSpawnFields();
 				clearMineFields();
 				clearCampFields();
+				loadRouteDraftIntoFields();
 				setFocused(null);
 			},
 			Text.translatable(KEY + "no_dungeons"));
@@ -471,7 +533,7 @@ public class DungeonManagementScreen extends Screen {
 			Text.translatable(KEY + "scaling.save"), button -> {
 				DungeonClientNetworking.sendAction("save_scaling", "", scalingHealthField.getText().trim().replace(',', '.'),
 					scalingDamageField.getText().trim().replace(',', '.'), scalingRegenField.getText().trim().replace(',', '.'),
-					"", 0, 0, 0, 0, 0, null);
+					"", "", 0, 0, 0, 0, 0, null);
 				setFocused(null);
 			}, FlatButton.Style.PRIMARY));
 		if (settingsView) {
@@ -526,6 +588,12 @@ public class DungeonManagementScreen extends Screen {
 					selectedCampId = "";
 					clearCampFields();
 					setFocused(campIdField);
+				} else if (section == Section.ROUTES) {
+					selectedRouteId = "";
+					clearRouteDraft();
+					loadRouteDraftIntoFields();
+					pointList.resetScroll();
+					setFocused(routeIdField);
 				} else {
 					selectedSpawnId = "";
 					clearSpawnFields();
@@ -534,8 +602,9 @@ public class DungeonManagementScreen extends Screen {
 			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(newSpawn);
 
-		// Spawns / Mines / Camps switch, where the list caption used to be
-		int switchWidth = (spawnListWidth - 20) / 3;
+		// Spawns / Mines / Camps / Routes switch, where the list caption used to be: two rows of two
+		int switchWidth = (spawnListWidth - 18) / 2;
+		int switchRow2 = contentY - 2 + TAB_HEIGHT + 2;
 		spawnsSectionButton = addDrawableChild(new FlatButton(spawnListX, contentY - 2, switchWidth, TAB_HEIGHT,
 			Text.translatable(KEY + "section.spawns"), button -> {
 				section = Section.SPAWNS;
@@ -546,11 +615,17 @@ public class DungeonManagementScreen extends Screen {
 				section = Section.MINES;
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
-		campsSectionButton = addDrawableChild(new FlatButton(spawnListX + 2 * (switchWidth + 2), contentY - 2, switchWidth,
+		campsSectionButton = addDrawableChild(new FlatButton(spawnListX, switchRow2, switchWidth,
 			TAB_HEIGHT, Text.translatable(KEY + "section.camps"), button -> {
 				section = Section.CAMPS;
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
+		routesSectionButton = addDrawableChild(new FlatButton(spawnListX + switchWidth + 2, switchRow2, switchWidth,
+			TAB_HEIGHT, Text.translatable(KEY + "section.routes"), button -> {
+				section = Section.ROUTES;
+				resetConfirmations();
+			}, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(routesSectionButton);
 		spawnViewButtons.add(spawnsSectionButton);
 		spawnViewButtons.add(minesSectionButton);
 		spawnViewButtons.add(campsSectionButton);
@@ -562,8 +637,9 @@ public class DungeonManagementScreen extends Screen {
 					enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
 				int statsMarker = spawn.hasCustomStats() ? 10 : 0;
 				int campMarker = spawn.hasCamp() ? 10 : 0;
+				int routeMarker = spawn.hasRoute() ? 10 : 0;
 				UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3,
-					rowWidth - 20 - statsMarker - campMarker,
+					rowWidth - 20 - statsMarker - campMarker - routeMarker,
 					enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
 				if (statsMarker > 0) {
 					// Spawn with custom stats
@@ -575,6 +651,11 @@ public class DungeonManagementScreen extends Screen {
 					context.drawText(textRenderer, "⌂", rowX + rowWidth - 10 - statsMarker, rowY + 3,
 						enabled ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
 				}
+				if (routeMarker > 0) {
+					// Spawn whose mobs patrol a route
+					context.drawText(textRenderer, "⇄", rowX + rowWidth - 10 - statsMarker - campMarker, rowY + 3,
+						enabled ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
+				}
 			},
 			spawn -> spawn.getId().equalsIgnoreCase(selectedSpawnId),
 			spawn -> {
@@ -584,7 +665,7 @@ public class DungeonManagementScreen extends Screen {
 				setFocused(null);
 			},
 			Text.translatable(KEY + "no_spawns"));
-		spawnList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
+		spawnList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
 
 		// General / Stats tabs
 		int tabWidth = Math.min(70, (formWidth - 4) / 2);
@@ -623,10 +704,24 @@ public class DungeonManagementScreen extends Screen {
 		generalTabButtons.add(hereButton);
 		row += ROW_STEP;
 		intervalField = generalField(fieldX, row, 48, 8);
+		int intervalRow = row;
 		row += ROW_STEP;
 		amountField = generalField(fieldX, row, 48, 2);
-		int campLabelWidth = textRenderer.getWidth(Text.translatable(KEY + "spawn.camp")) + 6;
+		int campLabelWidth = Math.max(textRenderer.getWidth(Text.translatable(KEY + "spawn.camp")),
+			textRenderer.getWidth(Text.translatable(KEY + "spawn.route"))) + 6;
 		int campX = fieldX + 48 + 12 + campLabelWidth;
+		// The route shares the interval's row: the interval's hint is trimmed to the space before it.
+		int routeX = Math.max(campX, fieldX + fieldWidth / 2);
+		spawnRouteField = generalField(routeX, intervalRow, Math.max(30, fieldX + fieldWidth - routeX), 32);
+		routeDropdown = new SuggestionDropdown<String>(spawnRouteField, FIELD_HEIGHT, () -> bodyBottom,
+			() -> findSelectedDungeon().isPresent() && formTab == FormTab.GENERAL && section == Section.SPAWNS,
+			this::computeRouteSuggestions,
+			id -> id.isEmpty() ? Text.translatable(KEY + "spawn.route_none") : Text.literal(id),
+			id -> findSelectedDungeon().flatMap(d -> d.getRoute(id))
+				.map(route -> Text.translatable(KEY + "route.points_count", route.getPoints().size()).getString())
+				.orElse(""),
+			(id, text) -> id.equalsIgnoreCase(text.trim()),
+			id -> spawnRouteField.setText(id));
 		spawnCampField = generalField(campX, row, Math.max(30, fieldX + fieldWidth - campX), 32);
 
 		// Stats tab: two columns of four numeric stats, then the custom name on its own row.
@@ -706,7 +801,7 @@ public class DungeonManagementScreen extends Screen {
 				setFocused(null);
 			},
 			Text.translatable(KEY + "no_mines"));
-		mineList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
+		mineList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
 
 		int fieldX = formX + labelWidth;
 		int fieldWidth = formWidth - labelWidth;
@@ -806,7 +901,7 @@ public class DungeonManagementScreen extends Screen {
 				setFocused(null);
 			},
 			Text.translatable(KEY + "no_camps"));
-		campList.setBounds(spawnListX, contentY + 14, spawnListWidth, bodyBottom - PAD - (contentY + 14));
+		campList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
 
 		int fieldX = formX + labelWidth;
 		int fieldWidth = formWidth - labelWidth;
@@ -877,6 +972,416 @@ public class DungeonManagementScreen extends Screen {
 		TextFieldWidget field = field(x, y, width, maxLength);
 		campViewFields.add(field);
 		return field;
+	}
+
+	// ------------------------------------------------------------------ patrol routes (phase 24)
+
+	/**
+	 * Route form: ID and mode, the list of points, the fields of the selected point and the point tools. Every edit
+	 * changes the static draft; Add / Save sends the whole route.
+	 */
+	private void initRouteView() {
+		routeList = new ScrollList<>(
+			(context, route, rowX, rowY, rowWidth, selected, hovered) -> {
+				context.drawText(textRenderer, route.isLoop() ? "↻" : "⇄", rowX + 5, rowY + 3, UiTheme.ACCENT, false);
+				int users = findSelectedDungeon().map(dungeon -> dungeon.getRouteSpawns(route.getId()).size()).orElse(0);
+				String count = route.getPoints().size() + " · " + users;
+				int countWidth = textRenderer.getWidth(count);
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(route.getId()), rowX + 16, rowY + 3,
+					rowWidth - 24 - countWidth, selected ? UiTheme.TEXT : 0xFFC8CBD2);
+				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
+			},
+			route -> route.getId().equalsIgnoreCase(selectedRouteId),
+			route -> {
+				selectedRouteId = route.getId();
+				resetConfirmations();
+				loadRouteDraft(route);
+				loadRouteDraftIntoFields();
+				pointList.resetScroll();
+				setFocused(null);
+			},
+			Text.translatable(KEY + "no_routes"));
+		routeList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
+
+		int fieldX = formX + labelWidth;
+		int fieldWidth = formWidth - labelWidth;
+		int row = contentY - 2;
+		int modeWidth = Math.min(90, Math.max(50, fieldWidth / 3));
+		routeIdField = routeField(fieldX, row, fieldWidth - modeWidth - 4, 32);
+		routeIdField.setChangedListener(text -> routeDraftId = text);
+		routeModeButton = routeButton(fieldX + fieldWidth - modeWidth, row, modeWidth, routeModeText(routeDraftMode),
+			() -> {
+				routeDraftMode = routeDraftMode == PatrolRoute.Mode.LOOP ? PatrolRoute.Mode.PING_PONG : PatrolRoute.Mode.LOOP;
+				routeModeButton.setMessage(routeModeText(routeDraftMode));
+			}, FlatButton.Style.NORMAL);
+
+		// Space under the point list: point fields, point tools, Add/Remove and one info line.
+		row += ROW_STEP;
+		pointListTop = row;
+		int reserved = 3 * ROW_STEP + 2 + 14;
+		int listHeight = Math.max(3 * ScrollList.ROW_HEIGHT, bodyBottom - PAD - reserved - pointListTop);
+		pointList = new ScrollList<>(
+			(context, index, rowX, rowY, rowWidth, selected, hovered) -> {
+				if (index >= routeDraft.size()) {
+					return;
+				}
+				PatrolPoint point = routeDraft.get(index);
+				boolean tooFar = isSegmentTooLong(index);
+				String number = (index + 1) + ".";
+				context.drawText(textRenderer, number, rowX + 4, rowY + 3, UiTheme.TEXT_DIM, false);
+				String pause = point.getPauseTicks() > 0 ? "⏸ " + format(point.getPauseTicks() / 20.0D) + " s" : "";
+				int pauseWidth = textRenderer.getWidth(pause);
+				Text coords = Text.literal(format(point.getX()) + ", " + format(point.getY()) + ", " + format(point.getZ()));
+				UiTheme.drawTrimmed(context, textRenderer, coords, rowX + 22, rowY + 3, rowWidth - 30 - pauseWidth,
+					tooFar ? UiTheme.ERROR : (selected ? UiTheme.TEXT : 0xFFC8CBD2));
+				if (!pause.isEmpty()) {
+					context.drawText(textRenderer, pause, rowX + rowWidth - pauseWidth - 4, rowY + 3, UiTheme.ACCENT, false);
+				}
+			},
+			index -> index == routeDraftIndex,
+			index -> {
+				routeDraftIndex = index;
+				loadPointFields();
+				setFocused(null);
+			},
+			Text.translatable(KEY + "route.no_points"));
+		pointList.setBounds(fieldX, pointListTop, fieldWidth, listHeight);
+
+		row = pointListTop + listHeight + 6;
+		pointFieldsRow = row;
+		int pauseWidth = 40;
+		int coordWidth = (fieldWidth - pauseWidth - 3 * 4 - 12) / 3;
+		for (int axis = 0; axis < 3; axis++) {
+			routePointFields[axis] = routeField(fieldX + axis * (coordWidth + 4), row, coordWidth, 16);
+		}
+		routePointFields[3] = routeField(fieldX + fieldWidth - pauseWidth, row, pauseWidth, 6);
+		for (TextFieldWidget field : routePointFields) {
+			field.setChangedListener(text -> applyPointFields());
+		}
+
+		row += ROW_STEP;
+		int toolWidth = (formWidth - 12) / 4;
+		addPointButton = routeButton(formX, row, toolWidth, Text.translatable(KEY + "route.add_point"),
+			this::addPointAtPlayer, FlatButton.Style.NORMAL);
+		movePointUpButton = routeButton(formX + toolWidth + 4, row, toolWidth, Text.translatable(KEY + "route.up"),
+			() -> movePoint(-1), FlatButton.Style.NORMAL);
+		movePointDownButton = routeButton(formX + 2 * (toolWidth + 4), row, toolWidth, Text.translatable(KEY + "route.down"),
+			() -> movePoint(1), FlatButton.Style.NORMAL);
+		removePointButton = routeButton(formX + 3 * (toolWidth + 4), row, toolWidth,
+			Text.translatable(KEY + "route.remove_point"), this::removePoint, FlatButton.Style.NORMAL);
+
+		row += ROW_STEP + 2;
+		int buttonWidth = (formWidth - 8) / 3;
+		saveRouteButton = routeButton(formX, row, buttonWidth, Text.translatable(KEY + "route.add"), this::sendRouteUpdate,
+			FlatButton.Style.PRIMARY);
+		removeRouteButton = routeButton(formX + buttonWidth + 4, row, buttonWidth, Text.translatable(KEY + "route.remove"),
+			() -> {
+				if (selectedRouteId.isEmpty() || selectedDungeonName.isEmpty()) {
+					return;
+				}
+				if (confirmRouteDelete) {
+					DungeonClientNetworking.sendRouteAction("remove_route", selectedDungeonName, selectedRouteId, "",
+						PatrolRoute.Mode.PING_PONG, List.of());
+					selectedRouteId = "";
+					clearRouteDraft();
+					loadRouteDraftIntoFields();
+					resetConfirmations();
+				} else {
+					confirmRouteDelete = true;
+					setLocalStatus(Text.translatable(KEY + "confirm.remove_route"), StatusKind.NEUTRAL);
+				}
+			}, FlatButton.Style.NORMAL);
+		routeButtonsBottom = row + FIELD_HEIGHT;
+	}
+
+	private FlatButton routeButton(int x, int y, int width, Text text, Runnable action, FlatButton.Style style) {
+		FlatButton button = addDrawableChild(new FlatButton(x, y, width, FIELD_HEIGHT, text, pressed -> action.run(), style));
+		routeViewButtons.add(button);
+		return button;
+	}
+
+	private TextFieldWidget routeField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = field(x, y, width, maxLength);
+		routeViewFields.add(field);
+		return field;
+	}
+
+	private static Text routeModeText(PatrolRoute.Mode mode) {
+		return Text.translatable(KEY + (mode == PatrolRoute.Mode.LOOP ? "route.mode.loop" : "route.mode.ping_pong"));
+	}
+
+	private static void clearRouteDraft() {
+		routeDraft.clear();
+		routeDraftIndex = -1;
+		routeDraftMode = PatrolRoute.Mode.PING_PONG;
+		routeDraftId = "";
+	}
+
+	private static void loadRouteDraft(PatrolRoute route) {
+		routeDraft.clear();
+		for (PatrolPoint point : route.getPoints()) {
+			routeDraft.add(point.copy());
+		}
+		routeDraftIndex = routeDraft.isEmpty() ? -1 : 0;
+		routeDraftMode = route.getMode();
+		routeDraftId = route.getId();
+	}
+
+	/** Fills the ID, the mode and the point fields from the draft. */
+	private void loadRouteDraftIntoFields() {
+		routeIdField.setText(routeDraftId);
+		routeModeButton.setMessage(routeModeText(routeDraftMode));
+		loadPointFields();
+	}
+
+	private void loadPointFields() {
+		loadingPointFields = true;
+		try {
+			boolean hasPoint = routeDraftIndex >= 0 && routeDraftIndex < routeDraft.size();
+			PatrolPoint point = hasPoint ? routeDraft.get(routeDraftIndex) : null;
+			routePointFields[0].setText(point == null ? "" : format(point.getX()));
+			routePointFields[1].setText(point == null ? "" : format(point.getY()));
+			routePointFields[2].setText(point == null ? "" : format(point.getZ()));
+			routePointFields[3].setText(point == null ? "" : format(point.getPauseTicks() / 20.0D));
+			for (TextFieldWidget field : routePointFields) {
+				field.setEditable(hasPoint);
+				field.setCursorToStart();
+			}
+		} finally {
+			loadingPointFields = false;
+		}
+	}
+
+	/** Writes the point fields into the selected point of the draft, when they hold valid numbers. */
+	private void applyPointFields() {
+		if (loadingPointFields || routeDraftIndex < 0 || routeDraftIndex >= routeDraft.size()) {
+			return;
+		}
+		try {
+			double x = parseNumber(routePointFields[0].getText());
+			double y = parseNumber(routePointFields[1].getText());
+			double z = parseNumber(routePointFields[2].getText());
+			String pauseText = routePointFields[3].getText().trim();
+			double pause = pauseText.isEmpty() ? 0.0D : parseSeconds(pauseText);
+			if (pause < 0.0D || pause > PatrolPoint.MAX_PAUSE_TICKS / 20.0D) {
+				return;
+			}
+			PatrolPoint point = routeDraft.get(routeDraftIndex);
+			point.setPosition(x, y, z);
+			point.setPauseTicks((int) Math.round(pause * 20.0D));
+		} catch (NumberFormatException ignored) {
+			// The field turns red; the draft keeps the last valid value.
+		}
+	}
+
+	private static List<Integer> pointIndices() {
+		List<Integer> indices = new ArrayList<>(routeDraft.size());
+		for (int i = 0; i < routeDraft.size(); i++) {
+			indices.add(i);
+		}
+		return indices;
+	}
+
+	/** Adds the player's position (block centre) after the selected point, or at the end. */
+	private void addPointAtPlayer() {
+		if (client == null || client.player == null) {
+			return;
+		}
+		if (routeDraft.size() >= PatrolRoute.MAX_POINTS) {
+			setLocalStatus(Text.translatable(KEY + "error.route_max_points", PatrolRoute.MAX_POINTS), StatusKind.ERROR);
+			return;
+		}
+		BlockPos position = client.player.getBlockPos();
+		PatrolPoint point = new PatrolPoint(position.getX() + 0.5D, position.getY(), position.getZ() + 0.5D, 0);
+		int insertAt = routeDraftIndex >= 0 && routeDraftIndex < routeDraft.size() ? routeDraftIndex + 1 : routeDraft.size();
+		routeDraft.add(insertAt, point);
+		routeDraftIndex = insertAt;
+		loadPointFields();
+		setLocalStatus(Text.translatable(KEY + "route.point_added", insertAt + 1), StatusKind.NEUTRAL);
+	}
+
+	private void movePoint(int offset) {
+		int target = routeDraftIndex + offset;
+		if (routeDraftIndex < 0 || target < 0 || target >= routeDraft.size()) {
+			return;
+		}
+		PatrolPoint point = routeDraft.remove(routeDraftIndex);
+		routeDraft.add(target, point);
+		routeDraftIndex = target;
+		loadPointFields();
+	}
+
+	private void removePoint() {
+		if (routeDraftIndex < 0 || routeDraftIndex >= routeDraft.size()) {
+			return;
+		}
+		routeDraft.remove(routeDraftIndex);
+		routeDraftIndex = Math.min(routeDraftIndex, routeDraft.size() - 1);
+		loadPointFields();
+	}
+
+	private void sendRouteUpdate() {
+		if (selectedDungeonName.isEmpty()) {
+			setLocalStatus(Text.translatable(KEY + "error.select_dungeon"), StatusKind.ERROR);
+			return;
+		}
+		for (TextFieldWidget field : routePointFields) {
+			if (isRouteFieldInvalid(field)) {
+				setLocalStatus(Text.translatable(KEY + "error.route_numbers"), StatusKind.ERROR);
+				return;
+			}
+		}
+		boolean updating = findSelectedRoute().isPresent();
+		String routeId = routeIdField.getText().trim();
+		DungeonClientNetworking.sendRouteAction(updating ? "update_route" : "add_route", selectedDungeonName, routeId,
+			updating ? selectedRouteId : "", routeDraftMode, routeDraft);
+		pendingRouteSelection = routeId;
+		resetConfirmations();
+	}
+
+	/** True when the point is more than the allowed distance from the previous one (the server rejects it). */
+	private static boolean isSegmentTooLong(int index) {
+		if (index <= 0 || index >= routeDraft.size()) {
+			return false;
+		}
+		PatrolPoint point = routeDraft.get(index);
+		PatrolPoint previous = routeDraft.get(index - 1);
+		double dx = point.getX() - previous.getX();
+		double dy = point.getY() - previous.getY();
+		double dz = point.getZ() - previous.getZ();
+		return Math.sqrt(dx * dx + dy * dy + dz * dz) > PatrolRoute.MAX_SEGMENT_LENGTH;
+	}
+
+	private boolean isRouteFieldInvalid(TextFieldWidget field) {
+		if (field == routeIdField) {
+			return false;
+		}
+		String text = field.getText().trim();
+		boolean hasPoint = routeDraftIndex >= 0 && routeDraftIndex < routeDraft.size();
+		if (text.isEmpty()) {
+			// An empty pause is 0; an empty coordinate of the selected point cannot be saved.
+			return hasPoint && field != routePointFields[3];
+		}
+		try {
+			double value = parseNumber(text);
+			return field == routePointFields[3] && (value < 0.0D || value > PatrolPoint.MAX_PAUSE_TICKS / 20.0D);
+		} catch (NumberFormatException exception) {
+			return true;
+		}
+	}
+
+	/** True when the draft has changes that the saved route does not have. */
+	private static boolean isRouteDraftDirty() {
+		Optional<PatrolRoute> saved = findSelectedRoute();
+		if (saved.isEmpty()) {
+			return !routeDraft.isEmpty();
+		}
+		PatrolRoute route = saved.get();
+		if (route.getMode() != routeDraftMode || !route.getId().equals(routeDraftId.trim())
+				|| route.getPoints().size() != routeDraft.size()) {
+			return true;
+		}
+		for (int i = 0; i < routeDraft.size(); i++) {
+			PatrolPoint a = route.getPoints().get(i);
+			PatrolPoint b = routeDraft.get(i);
+			if (a.getX() != b.getX() || a.getY() != b.getY() || a.getZ() != b.getZ() || a.getPauseTicks() != b.getPauseTicks()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void updateRouteWidgetStates(boolean routesSection) {
+		for (FlatButton button : routeViewButtons) {
+			button.visible = routesSection;
+		}
+		for (TextFieldWidget field : routeViewFields) {
+			field.setVisible(routesSection);
+			field.setEditableColor(isRouteFieldInvalid(field) ? UiTheme.ERROR : UiTheme.TEXT);
+		}
+		boolean hasPoint = routeDraftIndex >= 0 && routeDraftIndex < routeDraft.size();
+		movePointUpButton.active = hasPoint && routeDraftIndex > 0;
+		movePointDownButton.active = hasPoint && routeDraftIndex < routeDraft.size() - 1;
+		removePointButton.active = hasPoint;
+		addPointButton.active = routeDraft.size() < PatrolRoute.MAX_POINTS;
+		Optional<PatrolRoute> route = findSelectedRoute();
+		saveRouteButton.setMessage(Text.translatable(KEY + (route.isPresent() ? "route.save" : "route.add")));
+		removeRouteButton.active = route.isPresent();
+		removeRouteButton.setStyle(confirmRouteDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
+		removeRouteButton.setMessage(Text.translatable(KEY + (confirmRouteDelete ? "confirm" : "route.remove")));
+		routePointFields[3].setSuggestion(routePointFields[3].getText().isEmpty() && hasPoint ? "0" : null);
+		SpawnHighlightRenderer.setRouteDraft(routesSection ? routeDraft : null, routeDraftIndex,
+			routeDraftMode == PatrolRoute.Mode.LOOP, selectedRouteId);
+	}
+
+	private void renderRouteForm(DrawContext context) {
+		label(context, "route.id", formX, contentY + 2);
+		label(context, "route.points", formX, pointListTop + 4);
+		context.drawText(textRenderer, Text.literal(routeDraft.size() + "/" + PatrolRoute.MAX_POINTS), formX,
+			pointListTop + 16, UiTheme.TEXT_DISABLED, false);
+		UiTheme.panel(context, formX + labelWidth - 1, pointListTop - 1, formWidth - labelWidth + 2,
+			pointFieldsRow - 6 - pointListTop + 2, 0x00000000, UiTheme.BORDER);
+		label(context, "route.point", formX, pointFieldsRow + 4);
+		TextFieldWidget pauseField = routePointFields[3];
+		context.drawText(textRenderer, Text.literal("⏸"), pauseField.getX() - 4 - 10, pointFieldsRow + 4,
+			UiTheme.TEXT_DIM, false);
+
+		int infoY = routeButtonsBottom + 6;
+		if (infoY + 9 > bodyBottom - 2) {
+			return;
+		}
+		Text info;
+		int color = UiTheme.TEXT_DIM;
+		boolean tooFar = false;
+		for (int i = 1; i < routeDraft.size(); i++) {
+			tooFar |= isSegmentTooLong(i);
+		}
+		if (tooFar) {
+			info = Text.translatable(KEY + "route.too_far", (int) PatrolRoute.MAX_SEGMENT_LENGTH);
+			color = UiTheme.ERROR;
+		} else if (isRouteDraftDirty() && findSelectedRoute().isPresent()) {
+			info = Text.translatable(KEY + "route.unsaved");
+			color = UiTheme.ACCENT;
+		} else if (findSelectedRoute().isPresent()) {
+			int users = findSelectedDungeon().map(d -> d.getRouteSpawns(selectedRouteId).size()).orElse(0);
+			info = Text.translatable(KEY + (users == 0 ? "route.no_spawns" : "route.info"), users);
+		} else {
+			info = Text.translatable(KEY + "route.hint");
+		}
+		UiTheme.drawTrimmed(context, textRenderer, info, formX, infoY, formWidth, color);
+	}
+
+	/** True when the spawn's route field names a route that does not exist in the selected dungeon. */
+	private boolean isSpawnRouteInvalid() {
+		String text = spawnRouteField.getText().trim();
+		return !text.isEmpty() && findSelectedDungeon().flatMap(dungeon -> dungeon.getRoute(text)).isEmpty();
+	}
+
+	/** "No route" first, then the routes of the dungeon, filtered by the typed text unless it names one. */
+	private List<String> computeRouteSuggestions(String text) {
+		List<String> all = new ArrayList<>();
+		all.add("");
+		findSelectedDungeon().ifPresent(dungeon -> {
+			for (PatrolRoute route : dungeon.getRoutes()) {
+				all.add(route.getId());
+			}
+		});
+		String typed = text.trim().toLowerCase(Locale.ROOT);
+		if (typed.isEmpty() || all.stream().anyMatch(id -> id.equalsIgnoreCase(typed))) {
+			return all;
+		}
+		List<String> matches = new ArrayList<>();
+		for (String id : all) {
+			if (!id.isEmpty() && id.toLowerCase(Locale.ROOT).contains(typed)) {
+				matches.add(id);
+			}
+		}
+		return matches;
+	}
+
+	/** Top of the left lists (below the two rows of the section switch). */
+	private int listTop() {
+		return contentY + 2 * TAB_HEIGHT + 4;
 	}
 
 	private void initCreateView() {
@@ -989,7 +1494,7 @@ public class DungeonManagementScreen extends Screen {
 			String spawnId = spawnIdField.getText().trim();
 			DungeonClientNetworking.sendAction(updating ? "update_spawn" : "add_spawn", selectedDungeonName, spawnId,
 				entityIdField.getText().trim(), updating ? selectedSpawnId : "", spawnCampField.getText().trim(),
-				x, y, z, interval, amount, stats);
+				spawnRouteField.getText().trim(), x, y, z, interval, amount, stats);
 			pendingSpawnSelection = spawnId;
 			resetConfirmations();
 		} catch (NumberFormatException exception) {
@@ -1267,6 +1772,7 @@ public class DungeonManagementScreen extends Screen {
 		intervalField.setText(format(spawn.getIntervalTicks() / 20.0D));
 		amountField.setText(Integer.toString(spawn.getBatchSize()));
 		spawnCampField.setText(spawn.getCamp());
+		spawnRouteField.setText(spawn.getRoute());
 		SpawnStats stats = spawn.getStats();
 		for (Map.Entry<SpawnStats.Stat, TextFieldWidget> entry : statFields.entrySet()) {
 			Double value = stats.get(entry.getKey());
@@ -1286,6 +1792,7 @@ public class DungeonManagementScreen extends Screen {
 		intervalField.setText("10");
 		amountField.setText("1");
 		spawnCampField.setText("");
+		spawnRouteField.setText("");
 		for (TextFieldWidget field : statFields.values()) {
 			field.setText("");
 		}
@@ -1297,6 +1804,7 @@ public class DungeonManagementScreen extends Screen {
 		confirmSpawnDelete = false;
 		confirmMineDelete = false;
 		confirmCampDelete = false;
+		confirmRouteDelete = false;
 	}
 
 	private static void setLocalStatus(Text text, StatusKind kind) {
@@ -1329,6 +1837,13 @@ public class DungeonManagementScreen extends Screen {
 			return Optional.empty();
 		}
 		return findSelectedDungeon().flatMap(dungeon -> dungeon.getMine(selectedMineId));
+	}
+
+	private static Optional<PatrolRoute> findSelectedRoute() {
+		if (selectedRouteId.isEmpty()) {
+			return Optional.empty();
+		}
+		return findSelectedDungeon().flatMap(dungeon -> dungeon.getRoute(selectedRouteId));
 	}
 
 	private static Optional<CampDefinition> findSelectedCamp() {
@@ -1563,6 +2078,7 @@ public class DungeonManagementScreen extends Screen {
 	@Override
 	public void removed() {
 		SpawnHighlightRenderer.setAreaPreview(null, null);
+		SpawnHighlightRenderer.setRouteDraft(null, -1, false, "");
 		super.removed();
 	}
 
@@ -1612,7 +2128,8 @@ public class DungeonManagementScreen extends Screen {
 		// Spawns / Mines / Camps section: hide the widgets of the others.
 		boolean minesSection = spawnView && section == Section.MINES;
 		boolean campsSection = spawnView && section == Section.CAMPS;
-		if (minesSection || campsSection) {
+		boolean routesSection = spawnView && section == Section.ROUTES;
+		if (minesSection || campsSection || routesSection) {
 			for (FlatButton button : spawnSectionButtons) {
 				button.visible = false;
 			}
@@ -1631,7 +2148,10 @@ public class DungeonManagementScreen extends Screen {
 			spawnsSectionButton.setMessage(sectionLabel("section.spawns", dungeon.getSpawns().size(), spawnsSectionButton));
 			minesSectionButton.setMessage(sectionLabel("section.mines", dungeon.getMines().size(), minesSectionButton));
 			campsSectionButton.setMessage(sectionLabel("section.camps", dungeon.getCamps().size(), campsSectionButton));
+			routesSectionButton.setMessage(sectionLabel("section.routes", dungeon.getRoutes().size(), routesSectionButton));
 		});
+		routesSectionButton.setHighlighted(section == Section.ROUTES);
+		updateRouteWidgetStates(routesSection);
 		spawnsSectionButton.setHighlighted(section == Section.SPAWNS);
 		minesSectionButton.setHighlighted(section == Section.MINES);
 		campsSectionButton.setHighlighted(section == Section.CAMPS);
@@ -1652,6 +2172,9 @@ public class DungeonManagementScreen extends Screen {
 		removeCampButton.setStyle(confirmCampDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
 		removeCampButton.setMessage(Text.translatable(KEY + (confirmCampDelete ? "confirm" : "camp.remove")));
 		spawnCampField.setEditableColor(isSpawnCampInvalid() ? UiTheme.ERROR : UiTheme.TEXT);
+		spawnRouteField.setEditableColor(isSpawnRouteInvalid() ? UiTheme.ERROR : UiTheme.TEXT);
+		spawnRouteField.setSuggestion(spawnRouteField.getText().isEmpty()
+			? Text.translatable(KEY + "spawn.route_none").getString() : null);
 		spawnCampField.setSuggestion(spawnCampField.getText().isEmpty()
 			? Text.translatable(KEY + "spawn.camp_none").getString() : null);
 		// In a camp the spawn's own interval does not count.
@@ -1717,6 +2240,7 @@ public class DungeonManagementScreen extends Screen {
 		entityIdField.setEditableColor(isEntityIdValid() ? UiTheme.TEXT : UiTheme.ERROR);
 		entityDropdown.update();
 		lootDropdown.update();
+		routeDropdown.update();
 	}
 
 	// ------------------------------------------------------------------ rendering
@@ -1771,6 +2295,7 @@ public class DungeonManagementScreen extends Screen {
 			panelX + 8, bodyBottom + 5, panelWidth - 16, statusColor);
 		entityDropdown.render(context, textRenderer, mouseX, mouseY);
 		lootDropdown.render(context, textRenderer, mouseX, mouseY);
+		routeDropdown.render(context, textRenderer, mouseX, mouseY);
 		renderStatTooltip(context, mouseX, mouseY);
 	}
 
@@ -1791,7 +2316,7 @@ public class DungeonManagementScreen extends Screen {
 		context.fill(detailX, bodyY + HEADER_HEIGHT, detailX + detailWidth, bodyY + HEADER_HEIGHT + 1, UiTheme.BORDER);
 
 		// Spawn or mine list (the Spawns / Mines switch sits above it)
-		UiTheme.panel(context, spawnListX - 1, contentY + 13, spawnListWidth + 2, bodyBottom - PAD - contentY - 12,
+		UiTheme.panel(context, spawnListX - 1, listTop() - 1, spawnListWidth + 2, bodyBottom - PAD - listTop() + 2,
 			UiTheme.PANEL_DARK, UiTheme.BORDER);
 		context.fill(formX - 5, contentY, formX - 4, bodyBottom - PAD, UiTheme.BORDER);
 		if (section == Section.MINES) {
@@ -1804,6 +2329,14 @@ public class DungeonManagementScreen extends Screen {
 			campList.setItems(dungeon.getCamps());
 			campList.render(context, textRenderer, mouseX, mouseY);
 			renderCampForm(context);
+			return;
+		}
+		if (section == Section.ROUTES) {
+			routeList.setItems(dungeon.getRoutes());
+			routeList.render(context, textRenderer, mouseX, mouseY);
+			pointList.setItems(pointIndices());
+			pointList.render(context, textRenderer, mouseX, mouseY);
+			renderRouteForm(context);
 			return;
 		}
 		spawnList.setItems(dungeon.getSpawns());
@@ -1832,8 +2365,11 @@ public class DungeonManagementScreen extends Screen {
 		} catch (NumberFormatException ignored) {
 			// Invalid input is reported on save.
 		}
+		Text routeLabel = Text.translatable(KEY + "spawn.route");
+		int routeLabelX = spawnRouteField.getX() - 4 - textRenderer.getWidth(routeLabel) - 2;
 		UiTheme.drawTrimmed(context, textRenderer, intervalHint, formX + labelWidth + 54, row + 3 * ROW_STEP,
-			formWidth - labelWidth - 54, UiTheme.TEXT_DIM);
+			routeLabelX - 6 - (formX + labelWidth + 54), UiTheme.TEXT_DIM);
+		context.drawText(textRenderer, routeLabel, routeLabelX, row + 3 * ROW_STEP, UiTheme.TEXT_DIM, false);
 		Text campLabel = Text.translatable(KEY + "spawn.camp");
 		context.drawText(textRenderer, campLabel, spawnCampField.getX() - 4 - textRenderer.getWidth(campLabel) - 2,
 			row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
@@ -2062,7 +2598,9 @@ public class DungeonManagementScreen extends Screen {
 				border = UiTheme.ERROR;
 			}
 			if ((campViewFields.contains(field) && isCampFieldInvalid(field))
-					|| (field == spawnCampField && isSpawnCampInvalid())) {
+					|| (field == spawnCampField && isSpawnCampInvalid())
+				|| (field == spawnRouteField && isSpawnRouteInvalid())
+				|| (routeViewFields.contains(field) && isRouteFieldInvalid(field))) {
 				border = UiTheme.ERROR;
 			}
 			UiTheme.panel(context, x, y, width, FIELD_HEIGHT, 0xFF121317, border);
@@ -2074,7 +2612,8 @@ public class DungeonManagementScreen extends Screen {
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		// The suggestion lists are drawn over other widgets, so they get the click first.
-		if (entityDropdown.mouseClicked(mouseX, mouseY, button) || lootDropdown.mouseClicked(mouseX, mouseY, button)) {
+		if (entityDropdown.mouseClicked(mouseX, mouseY, button) || lootDropdown.mouseClicked(mouseX, mouseY, button)
+				|| routeDropdown.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
 		if (super.mouseClicked(mouseX, mouseY, button)) {
@@ -2094,15 +2633,23 @@ public class DungeonManagementScreen extends Screen {
 		if (dungeonList.mouseClicked(mouseX, mouseY)) {
 			return true;
 		}
+		if (findSelectedDungeon().isPresent() && section == Section.ROUTES && pointList.mouseClicked(mouseX, mouseY)) {
+			return true;
+		}
 		return findSelectedDungeon().isPresent() && currentList().mouseClicked(mouseX, mouseY);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-		if (entityDropdown.mouseScrolled(mouseX, mouseY, amount) || lootDropdown.mouseScrolled(mouseX, mouseY, amount)) {
+		if (entityDropdown.mouseScrolled(mouseX, mouseY, amount) || lootDropdown.mouseScrolled(mouseX, mouseY, amount)
+				|| routeDropdown.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
 		if (dungeonList.mouseScrolled(mouseX, mouseY, amount)) {
+			return true;
+		}
+		if (findSelectedDungeon().isPresent() && section == Section.ROUTES
+				&& pointList.mouseScrolled(mouseX, mouseY, amount)) {
 			return true;
 		}
 		if (findSelectedDungeon().isPresent() && currentList().mouseScrolled(mouseX, mouseY, amount)) {
@@ -2115,13 +2662,14 @@ public class DungeonManagementScreen extends Screen {
 		return switch (section) {
 			case MINES -> mineList;
 			case CAMPS -> campList;
+			case ROUTES -> routeList;
 			default -> spawnList;
 		};
 	}
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (entityDropdown.keyPressed(keyCode) || lootDropdown.keyPressed(keyCode)) {
+		if (entityDropdown.keyPressed(keyCode) || lootDropdown.keyPressed(keyCode) || routeDropdown.keyPressed(keyCode)) {
 			return true;
 		}
 		if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && getFocused() == floorField

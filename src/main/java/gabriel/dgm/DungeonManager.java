@@ -18,6 +18,9 @@ import gabriel.dgm.items.ModItems;
 import gabriel.dgm.mines.MineManager;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.MineDefinition;
+import gabriel.dgm.model.PatrolPoint;
+import gabriel.dgm.model.PatrolRoute;
+import gabriel.dgm.patrols.PatrolManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.mobs.ModEffects;
 import gabriel.dgm.mobs.ModMobs;
@@ -76,6 +79,7 @@ public class DungeonManager implements ModInitializer {
 	private boolean storageDirty;
 	private final MineManager mineManager = new MineManager();
 	private final CampManager campManager = new CampManager();
+	private final PatrolManager patrolManager = new PatrolManager();
 	private final CampManager.WaveSpawner waveSpawner = new CampManager.WaveSpawner() {
 		@Override
 		public boolean canSpawn(DungeonDefinition dungeon, SpawnDefinition spawn) {
@@ -192,8 +196,8 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	public void handleGuiAction(net.minecraft.server.network.ServerPlayerEntity player, String action,
-			String dungeonName, String value1, String value2, String value3, String camp, double x, double y, double z,
-			int interval, int batchSize, SpawnStats stats) {
+			String dungeonName, String value1, String value2, String value3, String camp, String route, double x, double y,
+			double z, int interval, int batchSize, SpawnStats stats) {
 		if (!player.getCommandSource().hasPermissionLevel(2)) {
 			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
 			return;
@@ -259,7 +263,7 @@ public class DungeonManager implements ModInitializer {
 					break;
 				case "add_spawn":
 				case "update_spawn":
-					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, camp, x, y, z, interval, batchSize, stats);
+					response = updateGuiSpawn(action, dungeonName, value1, value2, value3, camp, route, x, y, z, interval, batchSize, stats);
 					break;
 				case "toggle_spawn":
 					response = toggleGuiSpawn(dungeonName, value1);
@@ -344,7 +348,7 @@ public class DungeonManager implements ModInitializer {
 	}
 
 	private GuiResult updateGuiSpawn(String action, String dungeonName, String spawnId, String entityId, String previousSpawnId,
-			String campId, double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
+			String campId, String routeId, double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
 		if (!SAFE_NAME.matcher(spawnId).matches()) {
 			return GuiResult.error("Spawn ID must use 1-32 letters, numbers, underscores, or hyphens.");
 		}
@@ -386,6 +390,20 @@ public class DungeonManager implements ModInitializer {
 			}
 			camp = targetCamp.get().getId();
 		}
+		String route = routeId == null ? "" : routeId.trim();
+		if (!route.isEmpty()) {
+			Optional<PatrolRoute> targetRoute = dungeon.getRoute(route);
+			if (targetRoute.isEmpty()) {
+				return GuiResult.error("Route '" + route + "' does not exist in this dungeon.");
+			}
+			if (!camp.isEmpty()) {
+				return GuiResult.error("A camp spawn cannot patrol: leave either the camp or the route empty.");
+			}
+			if (!ModMobs.isModEntity(entityIdentifier)) {
+				return GuiResult.error("Only " + MOD_ID + " mobs can patrol a route.");
+			}
+			route = targetRoute.get().getId();
+		}
 
 		Optional<SpawnDefinition> existing = action.equals("update_spawn")
 			? dungeon.getSpawn(previousSpawnId)
@@ -403,6 +421,9 @@ public class DungeonManager implements ModInitializer {
 		}
 
 		SpawnDefinition spawn = existing.orElseGet(SpawnDefinition::new);
+		// Mobs of the previous entity are still the spawn's wave: the new mob only comes once they are gone.
+		boolean entityChanged = existing.isPresent() && !spawn.getEntityId().equals(entityIdentifier.toString());
+		int previousAlive = entityChanged ? spawn.getTrackedEntities().size() : 0;
 		spawn.setId(spawnId);
 		spawn.setEntityId(entityIdentifier.toString());
 		spawn.setDimension(dungeon.getDimension());
@@ -413,10 +434,15 @@ public class DungeonManager implements ModInitializer {
 		spawn.setBatchSize(batchSize);
 		spawn.setStats(stats);
 		spawn.setCamp(camp);
+		spawn.setRoute(route);
 		if (existing.isEmpty()) {
 			dungeon.addSpawn(spawn);
 		}
 		save();
+		if (previousAlive > 0) {
+			return GuiResult.ok("Spawn '" + spawnId + "' updated. " + previousAlive + " mob(s) of the previous entity are"
+				+ " still alive: the new one appears once they die.");
+		}
 		return GuiResult.ok(action.equals("add_spawn") ? "Spawn '" + spawnId + "' added." : "Spawn '" + spawnId + "' updated.");
 	}
 
@@ -727,6 +753,104 @@ public class DungeonManager implements ModInitializer {
 			: kind + " '" + campId + "' updated.");
 	}
 
+	/** Patrol route actions from the GUI (separate packet: a route carries its whole point list). */
+	public void handleRouteAction(net.minecraft.server.network.ServerPlayerEntity player, String action, String dungeonName,
+			String routeId, String previousRouteId, PatrolRoute.Mode mode, List<PatrolPoint> points) {
+		if (!player.getCommandSource().hasPermissionLevel(2)) {
+			DungeonNetworking.sendState(player, false, "You need operator permission to manage dungeons.");
+			return;
+		}
+		GuiResult response;
+		try {
+			Optional<DungeonDefinition> dungeon = getDungeon(dungeonName);
+			if (dungeon.isEmpty()) {
+				response = GuiResult.error("Dungeon '" + dungeonName + "' does not exist.");
+			} else {
+				response = switch (action) {
+					case "add_route", "update_route" -> updateGuiRoute(dungeon.get(), action, routeId, previousRouteId,
+						mode, points);
+					case "remove_route" -> {
+						Optional<PatrolRoute> route = dungeon.get().getRoute(routeId);
+						if (route.isEmpty()) {
+							yield GuiResult.error("Route '" + routeId + "' does not exist.");
+						}
+						List<SpawnDefinition> users = dungeon.get().getRouteSpawns(route.get().getId());
+						for (SpawnDefinition spawn : users) {
+							spawn.setRoute("");
+						}
+						dungeon.get().removeRoute(route.get().getId());
+						yield GuiResult.ok("Route '" + route.get().getId() + "' removed; " + users.size()
+							+ " spawns no longer patrol.");
+					}
+					default -> GuiResult.error("Unknown GUI action.");
+				};
+				if (response.success()) {
+					save();
+				}
+			}
+		} catch (RuntimeException exception) {
+			LOGGER.warn("Rejected invalid route GUI request '{}'.", action, exception);
+			response = GuiResult.error("The request could not be processed. Check the entered values.");
+		}
+		DungeonNetworking.sendState(player, response.success(), response.message());
+	}
+
+	private GuiResult updateGuiRoute(DungeonDefinition dungeon, String action, String routeId, String previousRouteId,
+			PatrolRoute.Mode mode, List<PatrolPoint> points) {
+		if (!SAFE_NAME.matcher(routeId).matches()) {
+			return GuiResult.error("Route ID must use 1-32 letters, numbers, underscores, or hyphens.");
+		}
+		if (points == null || points.size() < PatrolRoute.MIN_POINTS || points.size() > PatrolRoute.MAX_POINTS) {
+			return GuiResult.error("A route needs between " + PatrolRoute.MIN_POINTS + " and " + PatrolRoute.MAX_POINTS
+				+ " points.");
+		}
+		for (int i = 0; i < points.size(); i++) {
+			PatrolPoint point = points.get(i);
+			if (!Double.isFinite(point.getX()) || !Double.isFinite(point.getY()) || !Double.isFinite(point.getZ())
+					|| !dungeon.contains(BlockPos.ofFloored(point.getX(), point.getY(), point.getZ()))) {
+				return GuiResult.error("Point " + (i + 1) + " must be inside the dungeon bounds.");
+			}
+			if (i > 0) {
+				PatrolPoint previous = points.get(i - 1);
+				double dx = point.getX() - previous.getX();
+				double dy = point.getY() - previous.getY();
+				double dz = point.getZ() - previous.getZ();
+				if (Math.sqrt(dx * dx + dy * dy + dz * dz) > PatrolRoute.MAX_SEGMENT_LENGTH) {
+					return GuiResult.error("Points " + i + " and " + (i + 1) + " are more than "
+						+ (int) PatrolRoute.MAX_SEGMENT_LENGTH + " blocks apart: add points in between.");
+				}
+			}
+		}
+		boolean adding = action.equals("add_route");
+		Optional<PatrolRoute> existing = adding ? Optional.empty() : dungeon.getRoute(previousRouteId);
+		Optional<PatrolRoute> conflicting = dungeon.getRoute(routeId);
+		if (adding && conflicting.isPresent()) {
+			return GuiResult.error("That route ID already exists.");
+		}
+		if (!adding && existing.isEmpty()) {
+			return GuiResult.error("The selected route no longer exists.");
+		}
+		if (!adding && conflicting.isPresent() && conflicting.get() != existing.get()) {
+			return GuiResult.error("Another route already uses that ID.");
+		}
+		if (adding && dungeon.getRoutes().size() >= PatrolRoute.MAX_ROUTES_PER_DUNGEON) {
+			return GuiResult.error("A dungeon can have at most " + PatrolRoute.MAX_ROUTES_PER_DUNGEON + " routes.");
+		}
+		PatrolRoute route = existing.orElseGet(PatrolRoute::new);
+		List<SpawnDefinition> users = adding ? List.of() : dungeon.getRouteSpawns(route.getId());
+		route.setId(routeId);
+		route.setMode(mode);
+		route.setPoints(points);
+		for (SpawnDefinition spawn : users) {
+			spawn.setRoute(routeId);
+		}
+		if (adding) {
+			dungeon.addRoute(route);
+		}
+		return GuiResult.ok(adding ? "Route '" + routeId + "' added. Assign it to a spawn from the spawn form."
+			: "Route '" + routeId + "' updated.");
+	}
+
 	/** A dungeon and one of its camps. */
 	public record CampAt(DungeonDefinition dungeon, CampDefinition camp) {
 	}
@@ -872,6 +996,7 @@ public class DungeonManager implements ModInitializer {
 			if (campManager.tick(world, dungeon, now, tick, waveSpawner)) {
 				storageDirty = true;
 			}
+			patrolManager.tick(world, dungeon, tick);
 		}
 		campManager.finishTick(tick);
 	}

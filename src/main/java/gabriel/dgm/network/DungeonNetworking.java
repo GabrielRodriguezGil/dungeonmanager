@@ -10,6 +10,8 @@ import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.DungeonSelection;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
+import gabriel.dgm.model.PatrolPoint;
+import gabriel.dgm.model.PatrolRoute;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -26,6 +28,7 @@ public final class DungeonNetworking {
 	public static final Identifier OPEN_GUI = new Identifier(DungeonManager.MOD_ID, "open_gui");
 	public static final Identifier MINE_ACTION = new Identifier(DungeonManager.MOD_ID, "mine_action");
 	public static final Identifier CAMP_ACTION = new Identifier(DungeonManager.MOD_ID, "camp_action");
+	public static final Identifier ROUTE_ACTION = new Identifier(DungeonManager.MOD_ID, "route_action");
 	public static final int EXTRA_BLOCKS_PACKET_LIMIT = 1024;
 	/** Wire limit for custom names; the server validates the real limit ({@link SpawnStats#MAX_NAME_LENGTH}). */
 	private static final int NAME_PACKET_LIMIT = 64;
@@ -45,6 +48,7 @@ public final class DungeonNetworking {
 			String value2 = buf.readString(256);
 			String value3 = buf.readString(256);
 			String camp = buf.readString(64);
+			String route = buf.readString(64);
 			double x = buf.readDouble();
 			double y = buf.readDouble();
 			double z = buf.readDouble();
@@ -53,7 +57,7 @@ public final class DungeonNetworking {
 			SpawnStats stats = readStats(buf);
 
 			server.execute(() -> DungeonManager.getInstance().handleGuiAction(
-				player, action, dungeonName, value1, value2, value3, camp, x, y, z, interval, batchSize, stats));
+				player, action, dungeonName, value1, value2, value3, camp, route, x, y, z, interval, batchSize, stats));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(MINE_ACTION, (server, player, handler, buf, responseSender) -> {
 			String action = buf.readString(32);
@@ -83,6 +87,46 @@ public final class DungeonNetworking {
 			server.execute(() -> DungeonManager.getInstance().handleCampAction(
 				player, action, dungeonName, campId, previousCampId, first, second, cooldown, lootTable, type));
 		});
+		ServerPlayNetworking.registerGlobalReceiver(ROUTE_ACTION, (server, player, handler, buf, responseSender) -> {
+			String action = buf.readString(32);
+			String dungeonName = buf.readString(64);
+			String routeId = buf.readString(64);
+			String previousRouteId = buf.readString(64);
+			PatrolRoute.Mode mode = PatrolRoute.Mode.byOrdinal(buf.readVarInt());
+			List<PatrolPoint> points = readPoints(buf);
+
+			server.execute(() -> DungeonManager.getInstance().handleRouteAction(
+				player, action, dungeonName, routeId, previousRouteId, mode, points));
+		});
+	}
+
+	/** Point count, then x, y, z (doubles) and the pause (ticks) of each point. */
+	public static void writePoints(PacketByteBuf buf, List<PatrolPoint> points) {
+		int count = Math.min(points.size(), PatrolRoute.MAX_POINTS);
+		buf.writeVarInt(count);
+		for (int i = 0; i < count; i++) {
+			PatrolPoint point = points.get(i);
+			buf.writeDouble(point.getX());
+			buf.writeDouble(point.getY());
+			buf.writeDouble(point.getZ());
+			buf.writeVarInt(point.getPauseTicks());
+		}
+	}
+
+	/** Reads at most {@link PatrolRoute#MAX_POINTS} points; a longer list is rejected (the rest would be misread). */
+	public static List<PatrolPoint> readPoints(PacketByteBuf buf) {
+		int count = buf.readVarInt();
+		if (count < 0 || count > PatrolRoute.MAX_POINTS) {
+			throw new IllegalArgumentException("Too many patrol points: " + count);
+		}
+		List<PatrolPoint> points = new ArrayList<>(count);
+		for (int i = 0; i < count; i++) {
+			double x = buf.readDouble();
+			double y = buf.readDouble();
+			double z = buf.readDouble();
+			points.add(new PatrolPoint(x, y, z, buf.readVarInt()));
+		}
+		return points;
 	}
 
 	/** Bit mask of present fields, one double per present numeric stat, then the name if present. */
@@ -154,6 +198,7 @@ public final class DungeonNetworking {
 				buf.writeBoolean(spawn.isEnabled());
 				writeStats(buf, spawn.getStats());
 				buf.writeString(spawn.getCamp(), 64);
+				buf.writeString(spawn.getRoute(), 64);
 			}
 			int mineCount = Math.min(dungeon.getMines().size(), 64);
 			buf.writeVarInt(mineCount);
@@ -184,6 +229,14 @@ public final class DungeonNetworking {
 				buf.writeVarLong(Math.max(0L, camp.getResetAt() - now));
 				buf.writeString(camp.getLootTable(), 256);
 				buf.writeVarInt(camp.getType().ordinal());
+			}
+			int routeCount = Math.min(dungeon.getRoutes().size(), PatrolRoute.MAX_ROUTES_PER_DUNGEON);
+			buf.writeVarInt(routeCount);
+			for (int routeIndex = 0; routeIndex < routeCount; routeIndex++) {
+				PatrolRoute route = dungeon.getRoutes().get(routeIndex);
+				buf.writeString(route.getId(), 64);
+				buf.writeVarInt(route.getMode().ordinal());
+				writePoints(buf, route.getPoints());
 			}
 		}
 

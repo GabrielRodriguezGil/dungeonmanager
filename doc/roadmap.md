@@ -37,7 +37,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 22 | Autocompletado de loot tables en la GUI del campamento | ✅ |
 | 23a | Goblin jinete de lobo: modelo y animaciones (idle, walk) | ✅ |
 | 23b | Goblin jinete de lobo: ataques y habilidades | ✅ |
-| 24 | Rutas de patrulla diseñadas a mano en la GUI | 💬 |
+| 24 | Rutas de patrulla diseñadas a mano en la GUI | 🔄 (implementada, falta probar en el juego) |
 | 25+ | Boss del piso 5 | 💬 |
 
 > **Orden:** la fase 2 va antes que la 3 porque, para personalizar las stats de "nuestros mobs", primero tiene que existir al menos uno con el que probar.
@@ -1053,9 +1053,45 @@ Referencia: [references/goblin_wolf_rider.webp](references/goblin_wolf_rider.web
 - [x] Salen los mensajes de muerte de la lanza y de la carga. No hiere a otros goblins.
 - [x] En el servidor dedicado arranca sin crash.
 
-## Fase 24: Rutas de patrulla 💬
+## Fase 24: Rutas de patrulla 🔄 (1.21.0, implementada, falta probar en el juego)
 
-Diseñar a mano en la GUI un recorrido de puntos (de A a B, o en bucle) para que los patrulleros lo sigan. La implementación se decidirá cuando lleguemos a esta fase.
+Diseñar a mano en la GUI un recorrido de puntos (de A a B, o en bucle) para que los patrulleros lo sigan.
+
+**Decidido con el usuario:**
+- **Puntos:** botón **+ Mi posición** (centro del bloque, detrás del punto seleccionado). Además, cada punto se edita a mano (X/Y/Z), se reordena (↑/↓) y se quita.
+- **Modelo:** las rutas son una **entidad de la dungeon** (`routes`: id, modo y puntos) que se asigna a un spawn con su campo **Ruta** (`route`). Varios spawns pueden compartir una ruta.
+- **Modo** por ruta: **Ida y vuelta** (por defecto) o **Bucle**.
+- **Pausa propia en cada punto**, en segundos (0–600).
+- **Combate:** persigue con su IA normal y luego vuelve andando al punto más cercano. No hay teletransporte.
+  - **Correa:** a más de 32 bloques de la ruta suelta al objetivo y vuelve hasta estar a 6.
+  - **Reinicio:** herido, 10 s sin objetivo y sin perder vida → se cura del todo, pierde los efectos dañinos y el fuego, y se llama a `onCampCombatReset()`. Lleva corazones y tintineo.
+- **Visualización** con el resaltado del cliente:
+  - La ruta que se edita se ve siempre, aunque el resaltado esté apagado.
+  - Las demás rutas, con **Resaltar** activado.
+  - Cubos en los puntos (el primero en verde), líneas entre ellos y el punto seleccionado parpadeando.
+- Vale para **cualquier mob del mod** de un spawn **suelto**. Ni en campamentos ni en mobs vanilla o de otros mods: el servidor lo rechaza.
+
+**Decidido al planificar:**
+- **Límites:**
+  - 32 rutas por dungeon, de 2 a 32 puntos por ruta y todos los puntos dentro de la dungeon.
+  - Como mucho **32 bloques entre puntos consecutivos**, porque el pathfinding no llega más lejos. La GUI marca en rojo el punto que se pasa.
+- **Borrador estático en la GUI:** sobrevive a cerrar la ventana para ir andando al siguiente punto. Solo se envía al servidor con Añadir / Guardar, y el paquete `route_action` lleva la ruta entera.
+- **Sin mixins:** `PatrolManager` (cada 5 ticks) da a cada mob una copia de la ruta (`PatrolPath`), que no se guarda en NBT.
+- **Goals:**
+  - `PatrolGoal`, prioridad 4, por encima de deambular (5) y solo sin objetivo. Si en 10 s no llega a un punto, lo salta.
+  - `ReturnToPatrolGoal`, prioridad 0.
+- El punto por el que va cada mob no se guarda: al aparecer, tras un combate o tras recargar, sigue desde el más cercano.
+- **Refactor:** la curación del reinicio de combate se saca de `CampManager` a `CombatReset`, que comparten campamentos y patrullas.
+- **Cambio visible en la GUI:** el selector de secciones pasa a dos filas (Spawns / Minas, Camp. / Rutas). El campo Ruta del spawn va a la derecha del Intervalo, con autocompletado.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [ ] Un mundo con un `dungeon_manager.json` anterior carga sin errores, y sus spawns y campamentos siguen igual.
+- [ ] Crear una ruta con varios puntos usando "+ Mi posición", cerrando y abriendo la GUI entre punto y punto. Editar, reordenar y quitar puntos. En el mundo se ven los cubos y las líneas.
+- [ ] Un spawn de `goblin_wolf_rider` con la ruta recorre los puntos, hace las pausas y respeta el modo (ida y vuelta / bucle).
+- [ ] Persigue a un jugador. Al perderlo, o al alejarse 32 bloques de la ruta, vuelve andando. A los 10 s sin daño se cura (corazones).
+- [ ] El servidor rechaza: ruta en un spawn de campamento, ruta en un mob vanilla, puntos fuera de la dungeon y puntos a más de 32 bloques.
+- [ ] Renombrar o eliminar una ruta actualiza o suelta sus spawns.
+- [ ] En el servidor dedicado arranca sin crash.
 
 ---
 

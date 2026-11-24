@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
+import gabriel.dgm.mobs.CombatReset;
 import gabriel.dgm.mobs.DungeonMobEntity;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
@@ -18,10 +19,6 @@ import net.minecraft.entity.boss.ServerBossBar;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.mob.Angerable;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -231,47 +228,17 @@ public final class CampManager {
 	 * the mobs that got hurt again, so a player shooting from outside never wears the camp down.
 	 */
 	private void resetFight(ServerWorld world, LivingEntity mob, DungeonMobEntity dungeonMob, Vec3d home, boolean all) {
-		boolean hurt = mob.getHealth() < mob.getMaxHealth() || mob.isOnFire() || hasHarmfulEffect(mob);
+		boolean hurt = CombatReset.isHurt(mob);
 		if (!all && !hurt) {
 			return;
 		}
 		if (mob.squaredDistanceTo(home) > HOME_RADIUS * HOME_RADIUS) {
 			teleportHome(world, mob, home);
 		}
-		for (StatusEffectInstance effect : new ArrayList<>(mob.getStatusEffects())) {
-			StatusEffect type = effect.getEffectType();
-			if (type.getCategory() == StatusEffectCategory.HARMFUL) {
-				mob.removeStatusEffect(type);
-			}
-		}
-		mob.extinguish();
-		mob.setHealth(mob.getMaxHealth());
-		mob.setAttacker(null);
-		if (mob instanceof MobEntity mobEntity) {
-			mobEntity.setTarget(null);
-		}
-		if (mob instanceof Angerable angerable) {
-			angerable.stopAnger();
-		}
 		if (dungeonMob != null) {
 			dungeonMob.setReturningToCamp(false);
-			dungeonMob.onCampCombatReset();
 		}
-		if (hurt) {
-			world.spawnParticles(ParticleTypes.HEART, mob.getX(), mob.getBodyY(1.0D) + 0.3D, mob.getZ(), 5,
-				0.4D, 0.3D, 0.4D, 0.0D);
-			world.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
-				SoundCategory.HOSTILE, 1.0F, 1.2F);
-		}
-	}
-
-	private static boolean hasHarmfulEffect(LivingEntity mob) {
-		for (StatusEffectInstance effect : mob.getStatusEffects()) {
-			if (effect.getEffectType().getCategory() == StatusEffectCategory.HARMFUL) {
-				return true;
-			}
-		}
-		return false;
+		CombatReset.restore(world, mob, dungeonMob, hurt);
 	}
 
 	private static void teleportHome(ServerWorld world, LivingEntity mob, Vec3d home) {

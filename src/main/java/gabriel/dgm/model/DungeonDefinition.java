@@ -20,6 +20,8 @@ public class DungeonDefinition {
 	private final List<SpawnDefinition> spawns = new ArrayList<>();
 	private List<MineDefinition> mines = new ArrayList<>();
 	private List<CampDefinition> camps = new ArrayList<>();
+	/** Patrol routes (phase 24); missing in older saves. */
+	private List<PatrolRoute> routes = new ArrayList<>();
 	/** Floor of the dungeon (mana cluster); null = no floor (saves from before phase 19), mobs do not scale. */
 	private Integer floor;
 
@@ -188,6 +190,43 @@ public class DungeonDefinition {
 		List<SpawnDefinition> result = new ArrayList<>();
 		for (SpawnDefinition spawn : spawns) {
 			if (spawn.getCamp().equalsIgnoreCase(campId)) {
+				result.add(spawn);
+			}
+		}
+		return result;
+	}
+
+	public List<PatrolRoute> getRoutes() {
+		if (routes == null) {
+			// Files saved before routes existed.
+			routes = new ArrayList<>();
+		}
+		return routes;
+	}
+
+	public void addRoute(PatrolRoute route) {
+		Objects.requireNonNull(route, "route");
+		getRoutes().add(route);
+	}
+
+	public void removeRoute(String routeId) {
+		getRoutes().removeIf(route -> route.getId().equalsIgnoreCase(routeId));
+	}
+
+	public Optional<PatrolRoute> getRoute(String routeId) {
+		if (routeId == null || routeId.isEmpty()) {
+			return Optional.empty();
+		}
+		return getRoutes().stream()
+				.filter(route -> route.getId().equalsIgnoreCase(routeId))
+				.findFirst();
+	}
+
+	/** The spawns that patrol that route. */
+	public List<SpawnDefinition> getRouteSpawns(String routeId) {
+		List<SpawnDefinition> result = new ArrayList<>();
+		for (SpawnDefinition spawn : spawns) {
+			if (spawn.getRoute().equalsIgnoreCase(routeId)) {
 				result.add(spawn);
 			}
 		}

@@ -36,6 +36,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   <li>Camp leash: while it belongs to a camp ({@code CampManager} sets the area every few ticks, it is not
  *       saved), it never paths out of the area ({@link CampAreaNavigation}) and walks back in when pushed out
  *       ({@link ReturnToCampGoal}).</li>
+ *   <li>Patrol (phase 24): while its spawn has a route ({@code PatrolManager} sets it every few ticks, it is not
+ *       saved), it walks the points without a target ({@link PatrolGoal}) and walks back to the route after chasing
+ *       too far ({@link ReturnToPatrolGoal}).</li>
  * </ul>
  */
 public abstract class DungeonMobEntity extends HostileEntity implements GeoEntity {
@@ -56,12 +59,19 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	private Vec3d campHome;
 	/** True while the mob is outside its camp area and has to walk back. */
 	private boolean returningToCamp;
+	/** Patrol route of the mob's spawn; null = no patrol. Set by the patrol manager, not saved. */
+	private PatrolPath patrolPath;
+	/** True while the patroller chased too far and walks back to its route. */
+	private boolean returningToPatrol;
 
 	protected DungeonMobEntity(EntityType<? extends HostileEntity> type, World world) {
 		super(type, world);
 		setPersistent();
 		// Added here (after initGoals) so no subclass has to register it.
 		goalSelector.add(0, new ReturnToCampGoal(this));
+		goalSelector.add(0, new ReturnToPatrolGoal(this));
+		// Above wandering (5 in every mob), below the attacks; only runs without a target.
+		goalSelector.add(4, new PatrolGoal(this));
 	}
 
 	@Override
@@ -132,8 +142,37 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		return MathHelper.clamp(value, min + half, max - half);
 	}
 
+	// ------------------------------------------------------------------ patrol (phase 24)
+
+	public PatrolPath getPatrolPath() {
+		return patrolPath;
+	}
+
+	/** The same route (by value) is not replaced, so the patrol goal keeps its progress. */
+	public void setPatrolPath(PatrolPath path) {
+		if (path == null) {
+			clearPatrol();
+		} else if (!path.equals(patrolPath)) {
+			patrolPath = path;
+		}
+	}
+
+	public void clearPatrol() {
+		patrolPath = null;
+		returningToPatrol = false;
+	}
+
+	public boolean isReturningToPatrol() {
+		return returningToPatrol && patrolPath != null;
+	}
+
+	public void setReturningToPatrol(boolean returningToPatrol) {
+		this.returningToPatrol = returningToPatrol;
+	}
+
 	/**
 	 * Called by the camp manager when the camp resets the fight (nobody inside for a while), after healing the mob.
+	 * Also called by the patrol manager when a patroller resets its fight (phase 24).
 	 * Subclasses drop their fight state here (rage, summons...).
 	 */
 	public void onCampCombatReset() {

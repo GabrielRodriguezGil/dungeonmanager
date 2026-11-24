@@ -7,6 +7,8 @@ import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
+import gabriel.dgm.model.PatrolPoint;
+import gabriel.dgm.model.PatrolRoute;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import gabriel.dgm.network.DungeonNetworking;
@@ -56,6 +58,7 @@ public final class DungeonClientNetworking {
 					spawn.setEnabled(buf.readBoolean());
 					spawn.setStats(DungeonNetworking.readStats(buf));
 					spawn.setCamp(buf.readString(64));
+					spawn.setRoute(buf.readString(64));
 					dungeon.addSpawn(spawn);
 				}
 				int mineCount = Math.min(buf.readVarInt(), 64);
@@ -87,6 +90,14 @@ public final class DungeonClientNetworking {
 					camp.setType(CampDefinition.Type.byOrdinal(buf.readVarInt()));
 					dungeon.addCamp(camp);
 				}
+				int routeCount = Math.min(buf.readVarInt(), PatrolRoute.MAX_ROUTES_PER_DUNGEON);
+				for (int j = 0; j < routeCount; j++) {
+					PatrolRoute route = new PatrolRoute();
+					route.setId(buf.readString(64));
+					route.setMode(PatrolRoute.Mode.byOrdinal(buf.readVarInt()));
+					route.setPoints(DungeonNetworking.readPoints(buf));
+					dungeon.addRoute(route);
+				}
 				dungeons.add(dungeon);
 			}
 
@@ -108,11 +119,11 @@ public final class DungeonClientNetworking {
 
 	public static void sendAction(String action, String dungeonName, String value1, String value2,
 			double x, double y, double z, int interval, int batchSize) {
-		sendAction(action, dungeonName, value1, value2, "", "", x, y, z, interval, batchSize, new SpawnStats());
+		sendAction(action, dungeonName, value1, value2, "", "", "", x, y, z, interval, batchSize, new SpawnStats());
 	}
 
 	public static void sendAction(String action, String dungeonName, String value1, String value2, String value3,
-			String camp, double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
+			String camp, String route, double x, double y, double z, int interval, int batchSize, SpawnStats stats) {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeString(action, 32);
 		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
@@ -120,6 +131,7 @@ public final class DungeonClientNetworking {
 		buf.writeString(value2 == null ? "" : value2, 256);
 		buf.writeString(value3 == null ? "" : value3, 256);
 		buf.writeString(camp == null ? "" : camp, 64);
+		buf.writeString(route == null ? "" : route, 64);
 		buf.writeDouble(x);
 		buf.writeDouble(y);
 		buf.writeDouble(z);
@@ -157,6 +169,18 @@ public final class DungeonClientNetworking {
 		buf.writeString(lootTable == null ? "" : lootTable, 256);
 		buf.writeVarInt((type == null ? CampDefinition.Type.CAMP : type).ordinal());
 		ClientPlayNetworking.send(DungeonNetworking.CAMP_ACTION, buf);
+	}
+
+	public static void sendRouteAction(String action, String dungeonName, String routeId, String previousRouteId,
+			PatrolRoute.Mode mode, List<PatrolPoint> points) {
+		PacketByteBuf buf = PacketByteBufs.create();
+		buf.writeString(action, 32);
+		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
+		buf.writeString(routeId == null ? "" : routeId, 64);
+		buf.writeString(previousRouteId == null ? "" : previousRouteId, 64);
+		buf.writeVarInt((mode == null ? PatrolRoute.Mode.PING_PONG : mode).ordinal());
+		DungeonNetworking.writePoints(buf, points == null ? List.of() : points);
+		ClientPlayNetworking.send(DungeonNetworking.ROUTE_ACTION, buf);
 	}
 
 	private static BlockPos readPos(PacketByteBuf buf) {

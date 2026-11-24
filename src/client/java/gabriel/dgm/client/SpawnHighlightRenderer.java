@@ -5,10 +5,14 @@ import java.util.List;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.MineDefinition;
+import gabriel.dgm.model.PatrolPoint;
+import gabriel.dgm.model.PatrolRoute;
 import gabriel.dgm.model.SpawnDefinition;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -23,6 +27,11 @@ public final class SpawnHighlightRenderer {
 	private static String selectionDimension = "";
 	private static BlockPos minePreviewFirst;
 	private static BlockPos minePreviewSecond;
+	/** Route being edited in the GUI (null = none), its selected point, its mode and the saved route it replaces. */
+	private static List<PatrolPoint> routeDraft;
+	private static int routeDraftSelected = -1;
+	private static boolean routeDraftLoop;
+	private static String routeDraftReplaces = "";
 
 	private SpawnHighlightRenderer() {
 	}
@@ -61,6 +70,14 @@ public final class SpawnHighlightRenderer {
 		minePreviewSecond = second;
 	}
 
+	/** Route being edited in the routes section of the GUI (shown even with the highlight off); null hides it. */
+	public static void setRouteDraft(List<PatrolPoint> points, int selected, boolean loop, String replacesRouteId) {
+		routeDraft = points;
+		routeDraftSelected = selected;
+		routeDraftLoop = loop;
+		routeDraftReplaces = replacesRouteId == null ? "" : replacesRouteId;
+	}
+
 	private static boolean isCurrentDimension(WorldRenderContext context, String dimensionId) {
 		Identifier dimension = Identifier.tryParse(dimensionId);
 		return dimension != null && context.world().getRegistryKey().getValue().equals(dimension);
@@ -95,8 +112,18 @@ public final class SpawnHighlightRenderer {
 			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
 				preview.expand(0.02D), 1.0F, 0.95F, 0.6F, pulse(context));
 		}
+		if (routeDraft != null) {
+			// Route being edited: shown even with the highlight off, instead of its saved version.
+			renderRoute(context, routeDraft, routeDraftLoop, routeDraftSelected, true);
+		}
 		if (!enabled) {
 			return;
+		}
+		for (PatrolRoute route : selectedDungeon.getRoutes()) {
+			if (routeDraft != null && route.getId().equalsIgnoreCase(routeDraftReplaces)) {
+				continue;
+			}
+			renderRoute(context, route.getPoints(), route.isLoop(), -1, false);
 		}
 
 		double cameraX = context.camera().getPos().x;
@@ -196,6 +223,67 @@ public final class SpawnHighlightRenderer {
 			Box corner = new Box(selectionSecond).offset(-cameraX, -cameraY, -cameraZ);
 			WorldRenderer.drawBox(context.matrixStack(), lines, corner.expand(0.03D), 0.95F, 0.35F, 0.35F, pulse);
 		}
+	}
+
+	/**
+	 * A patrol route: a small cube on every point (the first one green), lines between consecutive points and, in a
+	 * loop, the closing line. The route being edited is brighter and its selected point blinks in white.
+	 */
+	private static void renderRoute(WorldRenderContext context, List<PatrolPoint> points, boolean loop, int selected,
+			boolean editing) {
+		if (points.isEmpty()) {
+			return;
+		}
+		double cameraX = context.camera().getPos().x;
+		double cameraY = context.camera().getPos().y;
+		double cameraZ = context.camera().getPos().z;
+		float pulse = pulse(context);
+		VertexConsumer lines = context.consumers().getBuffer(RenderLayer.getLines());
+		MatrixStack matrices = context.matrixStack();
+		float alpha = editing ? 0.95F : 0.6F;
+		for (int i = 0; i < points.size(); i++) {
+			PatrolPoint point = points.get(i);
+			Box box = new Box(point.getX() - 0.2D, point.getY(), point.getZ() - 0.2D,
+				point.getX() + 0.2D, point.getY() + 0.4D, point.getZ() + 0.2D)
+				.offset(-cameraX, -cameraY, -cameraZ);
+			if (i == selected) {
+				WorldRenderer.drawBox(matrices, lines, box.expand(0.12D), 1.0F, 1.0F, 1.0F, pulse);
+			}
+			if (i == 0) {
+				WorldRenderer.drawBox(matrices, lines, box, 0.3F, 0.95F, 0.4F, alpha);
+			} else {
+				WorldRenderer.drawBox(matrices, lines, box, 0.35F, 0.8F, 1.0F, alpha);
+			}
+		}
+		int segments = loop && points.size() > 2 ? points.size() : points.size() - 1;
+		for (int i = 0; i < segments; i++) {
+			PatrolPoint from = points.get(i);
+			PatrolPoint to = points.get((i + 1) % points.size());
+			boolean closing = i == points.size() - 1;
+			drawLine(matrices, lines,
+				(float) (from.getX() - cameraX), (float) (from.getY() + 0.2D - cameraY), (float) (from.getZ() - cameraZ),
+				(float) (to.getX() - cameraX), (float) (to.getY() + 0.2D - cameraY), (float) (to.getZ() - cameraZ),
+				closing ? 0.6F : 0.35F, closing ? 0.6F : 0.8F, 1.0F, closing ? alpha * 0.6F : alpha);
+		}
+	}
+
+	private static void drawLine(MatrixStack matrices, VertexConsumer lines, float x1, float y1, float z1,
+			float x2, float y2, float z2, float red, float green, float blue, float alpha) {
+		float dx = x2 - x1;
+		float dy = y2 - y1;
+		float dz = z2 - z1;
+		float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (length < 1.0E-4F) {
+			return;
+		}
+		dx /= length;
+		dy /= length;
+		dz /= length;
+		MatrixStack.Entry entry = matrices.peek();
+		lines.vertex(entry.getPositionMatrix(), x1, y1, z1).color(red, green, blue, alpha)
+			.normal(entry.getNormalMatrix(), dx, dy, dz).next();
+		lines.vertex(entry.getPositionMatrix(), x2, y2, z2).color(red, green, blue, alpha)
+			.normal(entry.getNormalMatrix(), dx, dy, dz).next();
 	}
 
 	private static float pulse(WorldRenderContext context) {

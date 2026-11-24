@@ -1,6 +1,6 @@
 # Dungeon Manager
 
-Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos (con un **cofre de recompensa** que se abre al limpiarlos y un **reloj holográfico** que dice cuánto falta para que reaparezcan), y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
+Mod para **Minecraft 1.20.1 (Fabric)** que permite definir *dungeons* (zonas rectangulares del mundo) y colocar dentro de ellas **puntos de aparición de mobs** (*spawns*) que se regeneran solos siguiendo unas reglas fijas, **campamentos** que agrupan spawns para que salgan y se reinicien juntos (con un **cofre de recompensa** que se abre al limpiarlos y un **reloj holográfico** que dice cuánto falta para que reaparezcan), **rutas de patrulla** que los mobs patrulleros recorren punto a punto, y **minas** cuyas menas vuelven a salir un tiempo después de picarlas.
 
 Está pensado para un servidor dedicado multijugador (modpack objetivo: *Prominence II RPG: Hasturian Era 3.9.12*). El servidor es quien manda: guarda los datos, decide cuándo aparece cada mob y valida todo lo que llega desde el cliente.
 
@@ -17,16 +17,17 @@ La dungeon se inspira en *DanMachi*: es un **cúmulo de maná** que crece cuanto
 3. [Flujo de trabajo rápido](#flujo-de-trabajo-rápido)
 4. [Reglas de los spawns](#reglas-de-los-spawns)
 5. [Campamentos](#campamentos) (y [zonas de boss](#zonas-de-boss))
-6. [Pisos y escalado](#pisos-y-escalado)
-7. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
-8. [Abrir la interfaz](#abrir-la-interfaz)
-9. [Interfaz gráfica](#interfaz-gráfica)
-10. [Persistencia de datos](#persistencia-de-datos)
-11. [Validaciones y límites](#validaciones-y-límites)
-12. [Mobs del mod](#mobs-del-mod) (y [núcleos de maná](#núcleos-de-maná) y [partes, armas y tesoros](#partes-armas-y-tesoros))
-13. [Extras](#extras)
-14. [Estructura del código](#estructura-del-código)
-15. [Compilar](#compilar)
+6. [Rutas de patrulla](#rutas-de-patrulla)
+7. [Pisos y escalado](#pisos-y-escalado)
+8. [Minas regenerables](#minas-regenerables) (y [cristales de maná](#cristales-de-maná))
+9. [Abrir la interfaz](#abrir-la-interfaz)
+10. [Interfaz gráfica](#interfaz-gráfica)
+11. [Persistencia de datos](#persistencia-de-datos)
+12. [Validaciones y límites](#validaciones-y-límites)
+13. [Mobs del mod](#mobs-del-mod) (y [núcleos de maná](#núcleos-de-maná) y [partes, armas y tesoros](#partes-armas-y-tesoros))
+14. [Extras](#extras)
+15. [Estructura del código](#estructura-del-código)
+16. [Compilar](#compilar)
 
 ---
 
@@ -228,6 +229,36 @@ Una **zona de boss** es un campamento de otro **Tipo**: tiene todo lo de un camp
 
 ---
 
+## Rutas de patrulla
+
+Una **ruta de patrulla** es una serie de puntos de una dungeon, colocados a mano desde la GUI, que recorren los mobs de los spawns que la usan. Está pensada para los patrulleros de pasillo, como el [Goblin jinete de lobo](#mobs-del-mod) de los pisos 3 a 5, pero sirve para **cualquier mob del mod** (`dungeonmanager:*`).
+
+```text
+1. /dungeon → selecciona la dungeon → selector Rutas → +.
+2. Escribe un ID. Ve al primer sitio de la ruta, abre la GUI y pulsa "+ Mi posición". Cierra la GUI, camina hasta el
+   siguiente sitio, vuelve a abrirla y pulsa otra vez "+ Mi posición". Repite (mínimo 2 puntos, máximo 32).
+3. Elige el modo (Ida y vuelta / Bucle) y, si quieres, una pausa en algún punto. Pulsa Añadir.
+4. En la pestaña General de un spawn suelto, escribe o elige la ruta en el campo Ruta y pulsa Guardar.
+```
+
+- **Recorrido:** al aparecer (o al acabar un combate, o al recargar el mundo) el mob va al **punto más cercano** de la ruta y sigue desde ahí:
+  - **Ida y vuelta** (por defecto): A → B → C → B → A… Va bien en pasillos sin salida.
+  - **Bucle:** A → B → C → A… Al llegar al último vuelve al primero.
+- **Pausas:** cada punto tiene su propia pausa en segundos (0 = pasa de largo). Durante la pausa se queda quieto mirando hacia el siguiente punto.
+- **Camino:** entre punto y punto usa el pathfinding normal del mob, a paso de patrulla. Los puntos consecutivos no pueden estar a más de **32 bloques** (el pathfinding no llega más lejos): en las esquinas y los pasillos largos, añade puntos intermedios. Si en 10 s no consigue llegar a un punto (pasillo tapado, punto dentro de un muro…), lo salta y va al siguiente.
+- **En combate:** si ve a un jugador, lo **persigue** con su IA normal (el jinete de lobo sigue con sus lanzazos, retiradas y cargas). Cuando pierde al objetivo, vuelve andando al punto más cercano y sigue la ruta.
+  - **Correa:** si se aleja más de **32 bloques** de la ruta, suelta al objetivo y vuelve andando, sin teletransporte, hasta estar a 6 bloques de la ruta.
+  - **Reinicio de combate:** si está herido y pasa **10 s sin objetivo y sin perder vida**, se cura del todo y pierde los efectos dañinos y el fuego, con corazones y un tintineo (como en los [campamentos cerrados](#campamentos-cerrados)). El jinete de lobo, además, olvida la carga y puede volver a aullar.
+- **Limitaciones:**
+  - Solo spawns **sueltos**: un spawn de un campamento no puede tener ruta.
+  - Solo mobs del mod: un mob vanilla o de otro mod no puede tener ruta, porque no se toca su IA.
+  - Varios spawns pueden compartir la misma ruta. Cada mob la recorre por su cuenta.
+- **Editar y borrar:** al guardar los cambios de una ruta, los mobs que ya la patrullan siguen la versión nueva en menos de un segundo. Al **renombrar** una ruta, sus spawns se actualizan solos. Al **eliminarla**, o al vaciar el campo Ruta de un spawn, sus mobs dejan de patrullar y vuelven a deambular. Un spawn sin ruta es válido: el jinete de lobo simplemente deambula.
+- **Cambiar la entidad de un spawn** no quita sus mobs vivos: siguen contando como su oleada, así que el mob nuevo no sale hasta que mueren (la barra de estado lo avisa al guardar).
+- **En el mundo:** mientras editas una ruta en la GUI, sus puntos se ven aunque el resaltado esté apagado. Cada punto es un cubo pequeño (el primero en verde), con líneas entre los puntos y una línea más tenue que cierra el bucle. El punto seleccionado parpadea en blanco. Con **Resaltar** activado se ven también las demás rutas guardadas de la dungeon.
+
+---
+
 ## Pisos y escalado
 
 La dungeon es un cúmulo de maná con muchos pisos. Cada **dungeon del mod es un piso** (o parte de uno: si un piso no cabe en una selección, varias dungeons llevan el mismo número).
@@ -376,12 +407,12 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 
 **Vista de dungeon** (cuando hay una seleccionada)
 - Cabecera con el nombre, la dimensión, el tamaño y los límites, y el campo **Piso** (1–100, vacío = sin piso) con su botón **✓** (también vale Intro). En rojo si el valor no es válido.
-- **Spawns / Minas / Camp.**: el selector de encima de la lista cambia entre los spawns, las minas y los campamentos de la dungeon. El botón **+** crea un spawn, una mina o un campamento, según lo que se esté viendo.
+- **Spawns / Minas / Camp. / Rutas**: el selector de encima de la lista (dos filas de dos botones) cambia entre los spawns, las minas, los campamentos y las rutas de patrulla de la dungeon. El botón **+** crea un spawn, una mina, un campamento o una ruta, según lo que se esté viendo.
 - **Resaltar**: dibuja en el mundo el **área de la dungeon** (contorno azul claro), un contorno naranja parpadeante alrededor del bloque de cada spawn, el área de cada **mina** en dorado (más tenue si está pausada) y el área de cada **campamento** según su estado: **rojo** activo, **verde** limpio o listo, **gris** pausado. Las zonas de boss llevan además un contorno **morado** alrededor. Solo se ve si estás en la misma dimensión que la dungeon.
 - **Borrar**: elimina la dungeon y todos sus spawns. Hay que pulsarlo **dos veces**: la segunda vez se pone rojo y dice "¿Seguro?".
-- **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas, ⌂ pertenece a un campamento. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
+- **Lista de spawns**: ● activo, ○ pausado, ✦ con stats personalizadas, ⌂ pertenece a un campamento, ⇄ patrulla una ruta. Al hacer clic en uno, sus datos se cargan en el formulario. **+** vacía el formulario para crear uno nuevo.
 - El formulario tiene dos pestañas, **General** y **Stats**. Los botones de abajo son comunes a las dos, y **Guardar** guarda las dos a la vez.
-- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe; ver el autocompletado justo debajo), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") Cantidad y **Camp.** (ID del campamento; vacío = spawn suelto). El campo Camp. se pone en rojo si ese campamento no existe en la dungeon, y con un campamento puesto el Intervalo sale en gris porque no cuenta.
+- **Pestaña General**: ID, Entidad (el campo se pone en rojo si el ID no existe; ver el autocompletado justo debajo), Posición (**Aquí** pone el centro del bloque donde estás), Intervalo en **segundos** (admite decimales, como 2,5; a partir de 60 muestra también su equivalencia, por ejemplo "s = 30 min") Cantidad y **Camp.** (ID del campamento; vacío = spawn suelto). El campo Camp. se pone en rojo si ese campamento no existe en la dungeon, y con un campamento puesto el Intervalo sale en gris porque no cuenta. A la derecha del Intervalo está **Ruta**: la ruta de patrulla de sus mobs (vacío = ninguna). Al enfocarlo sale una lista con "ninguna" y las rutas de la dungeon (con su número de puntos); se pone en rojo si la ruta no existe. Ver [Rutas de patrulla](#rutas-de-patrulla).
 - **Autocompletado de la entidad:** al escribir en el campo Entidad aparece una lista con los **mobs del mod** (`dungeonmanager:*`) que coinciden con el texto, por ID o por nombre traducido (por ejemplo, "minero" encuentra los dos goblins mineros). Si el campo ya tiene un ID completo (por ejemplo, el `minecraft:zombie` por defecto), la lista muestra todos los mobs del mod para poder cambiarlo.
   - **↑/↓** para moverte, **Tab** o **Intro** para elegir, **Esc** para cerrar la lista (no cierra la pantalla). También se puede hacer clic o usar la rueda del ratón.
   - La lista solo **sugiere** mobs del mod (la flecha del arquero no sale porque no es un mob). Se puede seguir escribiendo a mano cualquier entidad vanilla o de otro mod.
@@ -409,6 +440,13 @@ Se abre con `/dungeon`. Es una ventana con tema oscuro que se adapta al tamaño 
 - Debajo se ven los spawns del campamento y su estado: "activo · 12 vivos", "limpio · reinicio en 23 min", "listo: sale cuando no haya nadie dentro" o "pausado". El estado se actualiza con cada acción y con **↻**; la cuenta atrás avanza sola.
 - Mientras escribes las esquinas, el área se ve en el mundo en amarillo, aunque el resaltado esté apagado.
 - Botones: **Añadir / Guardar**, **Reiniciar**, **Pausar / Reanudar** y **Eliminar** (con doble confirmación). Ver [Campamentos](#campamentos).
+
+**Vista de rutas** (selector en *Rutas*)
+- **Lista**: ⇄ ida y vuelta o ↻ bucle, el ID y, a la derecha, el número de puntos · el número de spawns que la usan.
+- **Formulario**: ID y el botón de **modo** (*Ida y vuelta* / *Bucle*). Debajo, la **lista de puntos** (número, coordenadas y ⏸ pausa si tiene). Un punto en **rojo** está a más de 32 bloques del anterior.
+- **Punto**: X, Y, Z y ⏸ pausa en segundos del punto seleccionado. Se editan directamente.
+- **+ Mi posición** añade un punto en el centro del bloque donde estás, detrás del seleccionado (o al final). **↑ Subir** / **↓ Bajar** cambian su orden y **Quitar** lo borra.
+- Lo que editas es un **borrador** que se recuerda al cerrar la GUI, así puedes ir andando de punto en punto. No llega al servidor hasta que pulsas **Añadir / Guardar**. Si hay cambios sin guardar en una ruta existente, lo avisa la línea de abajo. **Eliminar** pide doble confirmación.
 
 **Barra de estado:** muestra el resultado de cada acción, en verde (✔) si ha ido bien y en rojo (✖) si ha fallado. **↻** recarga los datos del servidor y **✕** cierra la ventana.
 
@@ -503,9 +541,26 @@ Y sus campamentos en `camps` (los spawns indican el suyo en `camp`):
 
 `type` es `CAMP` (campamento) o `BOSS` (zona de boss); sin el campo, es un campamento. `active` indica que la oleada del campamento está fuera y `resetAt` es la hora real (en milisegundos) a la que puede reiniciarse; `0` = listo. `cycle` sube cada vez que sale la oleada (o con Reiniciar) y `clearedCycle` es el último ciclo limpiado: los cofres están abiertos cuando son iguales y no hay oleada fuera. `participants` son los jugadores que pueden lootear los cofres de este ciclo. El loot de cada jugador se guarda en el propio cofre (en el mundo), no en este archivo. Un JSON sin estos campos usa la loot table del piso 1 y deja los cofres abiertos si el campamento ya estaba limpio (pero sin participantes: nadie lo lootea hasta la siguiente limpieza, salvo en creativo).
 
+Y sus rutas de patrulla en `routes` (los spawns indican la suya en `route`):
+
+```json
+"routes": [
+  {
+    "id": "pasillo_norte",
+    "mode": "PING_PONG",
+    "points": [
+      { "x": 120.5, "y": 61.0, "z": 210.5, "pauseTicks": 0 },
+      { "x": 120.5, "y": 61.0, "z": 238.5, "pauseTicks": 60 }
+    ]
+  }
+]
+```
+
+`mode` es `PING_PONG` (ida y vuelta) o `LOOP` (bucle); sin el campo, ida y vuelta. `pauseTicks` es la pausa en ticks (20 = 1 s). El punto por el que va cada mob no se guarda: tras reiniciar el servidor sigue desde el más cercano.
+
 `depletedUntil` es la hora real (en milisegundos) a la que vuelve una mena agotada; `0` significa que la mena está puesta.
 
-`stats` es opcional y solo contiene los valores cambiados. Lo mismo pasa con `mines`, `camps` y `camp`. Los archivos de versiones anteriores, que no los tienen, se cargan igual (el spawn usa las stats base del mob).
+`stats` es opcional y solo contiene los valores cambiados. Lo mismo pasa con `mines`, `camps`, `camp`, `routes` y `route`. Los archivos de versiones anteriores, que no los tienen, se cargan igual (el spawn usa las stats base del mob).
 
 Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` ni `trackedEntities` salvo que quieras "liberar" un spawn bloqueado (en ese caso, deja `trackedEntities` como `{}`).
 
@@ -545,6 +600,12 @@ Se puede editar a mano **con el servidor apagado**. No modifiques `trackingTag` 
 | Espera de un campamento | 1 s – 24 horas (por defecto, 30 min) |
 | Loot de un campamento | Vacío o el ID de una *loot table* que exista en el servidor |
 | Tipo de un campamento | Campamento o Zona de boss (un valor desconocido se trata como campamento) |
+| ID de ruta | 1–32 caracteres: letras, números, `_` o `-` |
+| Rutas por dungeon | Hasta 32 |
+| Puntos de una ruta | 2–32, todos dentro de la dungeon |
+| Distancia entre puntos consecutivos | Hasta 32 bloques |
+| Pausa en un punto | 0 – 600 s |
+| Ruta de un spawn | Una ruta que exista en la dungeon; solo spawns sueltos (sin campamento) de mobs `dungeonmanager:*` |
 
 ---
 
@@ -562,7 +623,7 @@ Los mobs propios se usan en los spawns igual que cualquier otro: en el campo **E
 | Goblin arquero | `dungeonmanager:goblin_archer` | 250 | 2 por flecha (escala vanilla, ver abajo) | 0,28 | 2 | Con capucha, carcaj y arco. Dispara desde unos 15 bloques (un disparo cada ~2 s), se mueve de lado como un esqueleto y retrocede si te acercas. No ataca cuerpo a cuerpo. Suelta un núcleo de maná diminuto, una oreja (90 %) y, a veces, su arco roto (5 %). |
 | Goblin ballestero (*Goblin Crossbowman*) | `dungeonmanager:goblin_crossbowman` | 300 | 5 por virote (escala vanilla, ver abajo) | 0,26 | 3 | Goblin **menos común del piso 2 en adelante**. Capucha de cuero con un mechón negro, ojos amarillos que brillan y una **ballesta con runas verdes**. Se planta a unos 18 bloques, **apunta 1 s** (línea roja y clic de ballesta) y dispara un **virote que atraviesa en parte las defensas**: un disparo cada ~4,5 s. Retrocede si te acercas. Suelta un núcleo de maná diminuto, una oreja (90 %) y, a veces, su ballesta goblin (8 %). |
 | Goblin piromante (*Goblin Pyromancer*) | `dungeonmanager:goblin_pyromancer` | 260 | 4 (escala vanilla) | 0,27 | 2 | Mago de fuego **menos común del piso 2 en adelante**. Capucha marrón puntiaguda, ojos rojos que brillan, túnica gris rasgada con cordón dorado y **una llama en cada mano** (sin bastón). Se queda a unos 12 bloques y lanza **bolas de fuego**, un **charco de llamas** y, de vez en cuando, una **lluvia de brasas**. Si lo arrinconas, te aparta con un manotazo de fuego. Inmune al fuego. Suelta un núcleo de maná diminuto, una oreja (90 %), a veces su brasa eterna (8 %) y 10 de experiencia. |
-| Goblin jinete de lobo (*Goblin Wolf Rider*) | `dungeonmanager:goblin_wolf_rider` | 450 | 6 (escala vanilla) | 0,36 | 5 | **Patrullero de pasillo del piso 3 al 5**: un goblin con lanza (banderolas rojas), hombrera de pinchos, capa roja rasgada y moño negro, montado en un **lobo gris grande** con la boca abierta. Es **una sola entidad** (goblin y lobo en el mismo modelo), sin monturas. Grande (1,3 × 2,0 bloques: necesita pasillos de **2 de ancho**) y **mucho más rápido** que un goblin a pie. Resiste algo el empuje (0,4) y sube escalones de 1 bloque sin saltar. **Golpea y se aleja:** lanzazos de largo alcance (3,5 bloques) con un **lanzazo perforante** cada 3 golpes; luego se retira al trote y vuelve con una **carga del lobo** que arrolla y ralentiza (contra un muro se queda aturdido). Al 50 % de vida **aúlla** y da *Furia de manada* a los goblins cercanos. Las rutas de patrulla llegan en la fase 24. Suelta un núcleo de maná pequeño, una oreja (90 %), 1–2 colmillos de lobo, a veces su lanza goblin (8 %) y 10 de experiencia. |
+| Goblin jinete de lobo (*Goblin Wolf Rider*) | `dungeonmanager:goblin_wolf_rider` | 450 | 6 (escala vanilla) | 0,36 | 5 | **Patrullero de pasillo del piso 3 al 5**: un goblin con lanza (banderolas rojas), hombrera de pinchos, capa roja rasgada y moño negro, montado en un **lobo gris grande** con la boca abierta. Es **una sola entidad** (goblin y lobo en el mismo modelo), sin monturas. Grande (1,3 × 2,0 bloques: necesita pasillos de **2 de ancho**) y **mucho más rápido** que un goblin a pie. Resiste algo el empuje (0,4) y sube escalones de 1 bloque sin saltar. **Golpea y se aleja:** lanzazos de largo alcance (3,5 bloques) con un **lanzazo perforante** cada 3 golpes; luego se retira al trote y vuelve con una **carga del lobo** que arrolla y ralentiza (contra un muro se queda aturdido). Al 50 % de vida **aúlla** y da *Furia de manada* a los goblins cercanos. Recorre una **[ruta de patrulla](#rutas-de-patrulla)** si se la asignas en su spawn. Suelta un núcleo de maná pequeño, una oreja (90 %), 1–2 colmillos de lobo, a veces su lanza goblin (8 %) y 10 de experiencia. |
 | Gran goblin (*Great Goblin*) | `dungeonmanager:great_goblin` | 1000 | 3 (escala vanilla) | 0,25 | 8 | Tanque de los campamentos (2–3 por campamento; el jefe es uno con más vida y nombre visible, puesto desde la pestaña Stats): grande (2,1 bloques de alto), lento y duro, con garrote. Resiste el empuje (0,6). Ataca cuerpo a cuerpo y, cada ~8 s, da un **golpe en área** al suelo. Suelta un núcleo de maná pequeño, 1–2 colmillos, a veces su garrote (10 %) y 40 de experiencia. |
 | Goblin Berserker | `dungeonmanager:goblin_berserker` | 3500 | 4 (escala vanilla) | 0,26 | 10 | **Miniboss del piso 1**, para una pareja en su sala (en una [zona de boss](#zonas-de-boss), o como spawn suelto). Enorme (1,4 × 2,8 bloques), con capa de piel, hombreras de hierro con pinchos, una lanza con calaveras a la espalda y **un hacha en cada mano**. Resiste casi todo el empuje (0,9). Alterna las hachas y cada 3.er golpe hace un **tajo en X** que aplica **Sangrado**; cada ~14 s hace un **torbellino** y después se queda **mareado** (recibe +50 % de daño). Al jugador más alejado le lanza un **hacha bumerán** o le cae encima con un **salto aplastante**. Por debajo del 50 % de vida entra en **furia**: ruge, llama a 2 goblins guerreros y pega más rápido. Suelta un núcleo de maná mediano, su trofeo de calaveras, 2–3 orejas, a veces su hacha (25 %) y 100 de experiencia. |
 | Goblin minero | `dungeonmanager:goblin_miner` | 400 | 1 (ver abajo) | 0,27 | 4 | Minero pobre de las zonas de mina, con pico, tirantes y botas. Ataca cuerpo a cuerpo y **cada 3.er golpe perfora la armadura**. Suelta un núcleo de maná diminuto, una oreja (90 %) y, a veces, su pico mellado (5 %). |
@@ -798,16 +859,18 @@ src/main/java/gabriel/dgm/
 ├── DungeonManager.java        Punto de entrada del servidor: eventos, tick de spawns, seguimiento de mobs, acciones de la GUI
 ├── command/DungeonCommand.java  Comando /dungeon (abre la GUI)
 ├── model/
-│   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns, minas y campamentos)
+│   ├── DungeonDefinition.java Datos de una dungeon (límites, dimensión, spawns, minas, campamentos y rutas)
 │   ├── DungeonSelection.java  Selección temporal pos1/pos2 de un jugador
 │   ├── SpawnDefinition.java   Datos y estado de seguimiento de un spawn
 │   ├── CampDefinition.java    Datos y estado de un campamento o zona de boss (tipo, área, espera, activo, hora de reinicio)
+│   ├── PatrolRoute.java       Ruta de patrulla (modo y puntos) y sus límites; PatrolPoint.java, un punto con su pausa
 │   ├── MineDefinition.java    Datos de una mina (área, intervalo, relleno, bloques extra, menas)
 │   ├── FloorScaling.java      Porcentajes globales de escalado por piso y su multiplicador compuesto
 │   ├── MineOre.java           Una mena capturada: posición, estado del bloque y cuándo vuelve
 │   └── SpawnStats.java        Stats personalizadas opcionales de un spawn y sus rangos
 ├── mines/MineManager.java           Minas: captura de menas, agotado al picarlas y regeneración
 ├── camps/CampManager.java           Campamentos: limpieza, espera, reinicio conjunto, contención y barras de boss
+├── patrols/PatrolManager.java       Rutas de patrulla: reparte la ruta a los mobs, correa y reinicio de combate
 ├── network/DungeonNetworking.java  Paquetes servidor ↔ cliente
 ├── storage/DungeonStorage.java     Lectura/escritura del JSON (Gson): dungeons y ajustes de escalado
 ├── items/ModItems.java             Objetos del mod (mana shard y los 40 núcleos de maná)
@@ -819,14 +882,15 @@ src/main/java/gabriel/dgm/
 │                                   (aspecto agotado en las minas), reloj holográfico y ModBlocks (registro)
 └── mobs/                           DungeonMobEntity (base de los mobs), los goblins (normal, arquero, gran goblin, berserker, minero, gran minero y chamán), el acólito de la Luz,
                                     sus IA propias (KiteGoal compartido por los mobs a distancia), la flecha de goblin, el hacha del berserker, el proyectil de luz, el círculo y las raíces del chamán,
-                                    los efectos Enraizado y Sangrado, ModMobs y ModEffects (registro)
+                                    los efectos Enraizado y Sangrado, ModMobs y ModEffects (registro); PatrolGoal / ReturnToPatrolGoal /
+                                    PatrolPath (patrulla) y CombatReset (reinicio de combate compartido con los campamentos)
 
 src/client/java/gabriel/dgm/client/
 ├── DungeonManagerClient.java       Punto de entrada del cliente y atajo de teclado (sin asignar)
 ├── DungeonManagementScreen.java    La GUI
 ├── ui/                             Componentes de la GUI: tema de colores, botón plano, lista desplazable
 ├── DungeonClientNetworking.java    Envío de acciones y recepción del estado
-├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns, sus minas y sus campamentos en el mundo
+├── SpawnHighlightRenderer.java     Contornos de la dungeon, sus spawns, sus minas, sus campamentos y sus rutas en el mundo
 ├── HologramClockRenderer.java      Texto flotante del reloj holográfico (estado y cuenta atrás local)
 └── mobs/                           Renderers GeckoLib de los mobs y de las raíces, y el del círculo mágico
 ```

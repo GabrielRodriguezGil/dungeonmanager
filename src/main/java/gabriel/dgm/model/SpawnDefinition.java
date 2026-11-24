@@ -33,6 +33,21 @@ public class SpawnDefinition {
 	private SpawnStats stats;
 	/** ID of the camp this spawn belongs to; empty = standalone spawn. Missing in saves from before phase 13. */
 	private String camp = "";
+	/** ID of the patrol route its mobs walk; empty = no route. Missing in saves from before phase 24. */
+	private String route = "";
+
+	/** Never null: empty when the spawn has no patrol route. */
+	public String getRoute() {
+		return route == null ? "" : route;
+	}
+
+	public void setRoute(String route) {
+		this.route = route == null ? "" : route.trim();
+	}
+
+	public boolean hasRoute() {
+		return !getRoute().isEmpty();
+	}
 
 	/** Never null: empty when the spawn is standalone. */
 	public String getCamp() {
