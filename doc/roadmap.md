@@ -36,7 +36,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 21b | Goblin piromante | ✅ |
 | 22 | Autocompletado de loot tables en la GUI del campamento | ✅ |
 | 23a | Goblin jinete de lobo: modelo y animaciones (idle, walk) | ✅ |
-| 23b | Goblin jinete de lobo: ataques y habilidades | 🔄 |
+| 23b | Goblin jinete de lobo: ataques y habilidades | ✅ |
 | 24 | Rutas de patrulla diseñadas a mano en la GUI | 💬 |
 | 25+ | Boss del piso 5 | 💬 |
 
@@ -1012,7 +1012,7 @@ Referencia: [references/goblin_wolf_rider.webp](references/goblin_wolf_rider.web
 - [x] Suelta núcleo pequeño, oreja, 1–2 colmillos de lobo y, a veces, la lanza goblin. Los cofres de los pisos 3 a 5 pueden dar la lanza; los de los pisos 1 y 2, no.
 - [x] En el servidor dedicado arranca sin crash.
 
-### Parte 23b: ataques y habilidades 🔄 (1.20.0, compila; falta probarla en el juego)
+### Parte 23b: ataques y habilidades ✅ (1.20.0)
 
 **Decidido con el usuario:**
 - **Habilidades:** lanzazo largo, carga del lobo y aullido de manada. El mordisco desgarrador se descartó.
@@ -1045,13 +1045,13 @@ Referencia: [references/goblin_wolf_rider.webp](references/goblin_wolf_rider.web
 - Sonidos provisionales de vanilla: lobo, rávager, caballo y tridente.
 
 **Terminado cuando:** probado en el juego por el usuario.
-- [ ] Los lanzazos llegan desde unos 3,5 bloques, uno cada 1,5 s.
-- [ ] Al 3.er golpe echa la lanza atrás y suena el roce; el perforante entra en parte con armadura completa, Protección y Resistencia. Retroceder a tiempo lo esquiva y un escudo lo para.
-- [ ] Tras el perforante se aleja al trote y vuelve cargando.
-- [ ] La carga avisa (agachado, gruñido y polvo), se esquiva con un paso lateral en el último momento, arrolla, empuja y aplica Lentitud II. Contra un muro se queda aturdido 1,5 s con estrellas. No atraviesa bloques y sube escalones.
-- [ ] Al bajar del 50 % aúlla una sola vez: los goblins cercanos y él van más rápido y pegan más durante 8 s (partículas de enfado).
-- [ ] Salen los mensajes de muerte de la lanza y de la carga. No hiere a otros goblins.
-- [ ] En el servidor dedicado arranca sin crash.
+- [x] Los lanzazos llegan desde unos 3,5 bloques, uno cada 1,5 s.
+- [x] Al 3.er golpe echa la lanza atrás y suena el roce; el perforante entra en parte con armadura completa, Protección y Resistencia. Retroceder a tiempo lo esquiva y un escudo lo para.
+- [x] Tras el perforante se aleja al trote y vuelve cargando.
+- [x] La carga avisa (agachado, gruñido y polvo), se esquiva con un paso lateral en el último momento, arrolla, empuja y aplica Lentitud II. Contra un muro se queda aturdido 1,5 s con estrellas. No atraviesa bloques y sube escalones.
+- [x] Al bajar del 50 % aúlla una sola vez: los goblins cercanos y él van más rápido y pegan más durante 8 s (partículas de enfado).
+- [x] Salen los mensajes de muerte de la lanza y de la carga. No hiere a otros goblins.
+- [x] En el servidor dedicado arranca sin crash.
 
 ## Fase 24: Rutas de patrulla 💬
 
