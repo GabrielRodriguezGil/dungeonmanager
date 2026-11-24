@@ -1,6 +1,7 @@
 # Generates the goblin wolf rider (fase 23a) for GeckoLib:
 #   geo/entity/goblin_wolf_rider.geo.json, textures/entity/goblin_wolf_rider(_glowmask).png
-#   and animations/entity/goblin_wolf_rider.animation.json (idle, walk, attack).
+#   animations/entity/goblin_wolf_rider.animation.json (idle, walk, attack, pierce, charge_windup, charge, stunned,
+#   howl) and the Pack Fury effect icon (textures/mob_effect/pack_fury.png).
 # Usage (from the project root):  python doc/tools/generate_goblin_wolf_rider.py
 # Reference: doc/references/goblin_wolf_rider.webp. A goblin with a spear (red streamers), a spiked shoulder pad, a
 # ragged red cape and a black topknot, riding a big grey wolf with shaggy shoulders and an open, toothy mouth.
@@ -18,6 +19,7 @@ GEO = f"{ROOT}/geo/entity/goblin_wolf_rider.geo.json"
 TEX = f"{ROOT}/textures/entity/goblin_wolf_rider.png"
 GLOW = f"{ROOT}/textures/entity/goblin_wolf_rider_glowmask.png"
 ANIM = f"{ROOT}/animations/entity/goblin_wolf_rider.animation.json"
+FURY_ICON = f"{ROOT}/textures/mob_effect/pack_fury.png"
 
 rng = random.Random(2323)
 
@@ -671,8 +673,8 @@ def walk():
 
 
 def attack():
-    # Provisional spear thrust (fase 23b replaces it with the real attacks): pull back, thrust forward with the spear
-    # level (spear X = -arm X keeps it horizontal), recover. The wolf snaps its jaws at the same time.
+    # Normal spear thrust: pull back, thrust forward with the spear level (spear X = -arm X keeps it horizontal),
+    # recover. The wolf snaps its jaws at the same time. The spear tilts up by -(arm X + spear X) degrees.
     return {"loop": False, "animation_length": 0.5, "bones": {
         "right_arm": {"rotation": keyed([(0.0, [-35, 0, 10]), (0.12, [-15, 0, 12]), (0.25, [-95, 0, 6]),
                                          (0.4, [-90, 0, 6]), (0.5, [-35, 0, 10])])},
@@ -686,17 +688,156 @@ def attack():
     }}
 
 
+def pierce():
+    # Piercing thrust (0.6 s, the hit lands at 0.4 s): the rider leans back and pulls the spear far behind, then
+    # lunges with the whole body and the spear level.
+    return {"loop": False, "animation_length": 0.6, "bones": {
+        "right_arm": {"rotation": keyed([(0.0, [-35, 0, 10]), (0.3, [-5, 0, 16]), (0.4, [-100, 0, 4]),
+                                         (0.55, [-95, 0, 4]), (0.6, [-60, 0, 8])])},
+        "spear": {"rotation": keyed([(0.0, [15, 0, 0]), (0.3, [30, 0, 0]), (0.4, [100, 0, 0]),
+                                     (0.55, [95, 0, 0]), (0.6, [60, 0, 0])]),
+                  "position": keyed([(0.0, [0, 0, 0]), (0.3, [0, 0, 4]), (0.4, [0, 0, -5]), (0.55, [0, 0, -4]),
+                                     (0.6, [0, 0, -1])])},
+        "rider": {"rotation": keyed([(0.0, [8, 0, 0]), (0.3, [-6, 0, 0]), (0.4, [22, 0, 0]), (0.6, [10, 0, 0])])},
+        "left_arm": {"rotation": keyed([(0.0, [-55, 0, -8]), (0.3, [-40, 0, -20]), (0.4, [-60, 0, -5]),
+                                        (0.6, [-55, 0, -8])])},
+        "wolf_neck": {"rotation": keyed([(0.0, [0, 0, 0]), (0.3, [-6, 0, 0]), (0.45, [4, 0, 0]), (0.6, [0, 0, 0])])},
+        "wolf_jaw": {"rotation": keyed([(0.0, [6, 0, 0]), (0.3, [20, 0, 0]), (0.45, [8, 0, 0]), (0.6, [6, 0, 0])])},
+    }}
+
+
+def charge_windup():
+    # Crouch before the charge (0.8 s, held): the wolf sinks with its head low and snarls, legs bent to spring; the
+    # rider leans in with the spear couched level.
+    crouch = {
+        "wolf_body": {"position": [0, -2.5, 0], "rotation": [6, 0, 0]},
+        "wolf_leg_fl": {"rotation": [-20, 0, 0]}, "wolf_leg_fr": {"rotation": [-20, 0, 0]},
+        "wolf_leg_fl_lower": {"rotation": [35, 0, 0]}, "wolf_leg_fr_lower": {"rotation": [35, 0, 0]},
+        "wolf_leg_bl": {"rotation": [-15, 0, 0]}, "wolf_leg_br": {"rotation": [-15, 0, 0]},
+        "wolf_leg_bl_lower": {"rotation": [30, 0, 0]}, "wolf_leg_br_lower": {"rotation": [30, 0, 0]},
+        "wolf_neck": {"rotation": [25, 0, 0]}, "wolf_head": {"rotation": [-15, 0, 0]},
+        "wolf_jaw": {"rotation": [25, 0, 0]}, "wolf_tail": {"rotation": [15, 0, 0]},
+        "rider": {"rotation": [25, 0, 0]},
+        "right_arm": {"rotation": [-80, 0, 10]}, "spear": {"rotation": [80, 0, 0]},
+        "left_arm": {"rotation": [-70, 0, -8]}, "cape": {"rotation": [10, 0, 0]},
+    }
+    rest = {"wolf_body": {"rotation": [0, 0, 0], "position": [0, 0, 0]}, "wolf_jaw": {"rotation": [6, 0, 0]},
+            "rider": {"rotation": [8, 0, 0]}, "right_arm": {"rotation": [-35, 0, 10]},
+            "spear": {"rotation": [15, 0, 0]}, "left_arm": {"rotation": [-55, 0, -8]}}
+    bones = {}
+    for bone, channels in crouch.items():
+        bones[bone] = {}
+        for channel, value in channels.items():
+            start = rest.get(bone, {}).get(channel, [0, 0, 0])
+            tremble = [value[0] + (1.5 if channel == "rotation" else 0), value[1], value[2]]
+            bones[bone][channel] = keyed([(0.0, start), (0.35, value), (0.55, tremble), (0.8, value)])
+    return {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": bones}
+
+
+def charge():
+    # Gallop (0.4 s loop): front legs together, hind legs together, the body rocks and leaves the ground once per
+    # stride. The rider leans in with the spear couched and the cape streams behind.
+    L, S = 0.4, 12
+    s = lambda p, k=1, ph=0.0: math.sin(TAU * k * p + ph)
+    c = lambda p: math.cos(TAU * p)
+    return {"loop": True, "animation_length": L, "bones": {
+        "wolf_leg_fl": {"rotation": sampled(L, S, lambda p: [48 * s(p), 0, 0])},
+        "wolf_leg_fr": {"rotation": sampled(L, S, lambda p: [48 * s(p, 1, -0.3), 0, 0])},
+        "wolf_leg_fl_lower": {"rotation": sampled(L, S, lambda p: [45 * max(0.0, -c(p)), 0, 0])},
+        "wolf_leg_fr_lower": {"rotation": sampled(L, S, lambda p: [45 * max(0.0, -math.cos(TAU * p - 0.3)), 0, 0])},
+        "wolf_leg_bl": {"rotation": sampled(L, S, lambda p: [-45 * s(p, 1, 0.5), 0, 0])},
+        "wolf_leg_br": {"rotation": sampled(L, S, lambda p: [-45 * s(p, 1, 0.8), 0, 0])},
+        "wolf_leg_bl_lower": {"rotation": sampled(L, S, lambda p: [35 * max(0.0, math.cos(TAU * p + 0.5)), 0, 0])},
+        "wolf_leg_br_lower": {"rotation": sampled(L, S, lambda p: [35 * max(0.0, math.cos(TAU * p + 0.8)), 0, 0])},
+        "wolf_body": {"position": sampled(L, S, lambda p: [0, 1.4 * max(0.0, s(p, 1, 0.6)) - 0.4, 0]),
+                      "rotation": sampled(L, S, lambda p: [-7 * s(p, 1, 0.2), 0, 0])},
+        "wolf_neck": {"rotation": sampled(L, S, lambda p: [12 + 8 * s(p, 1, 1.0), 0, 0])},
+        "wolf_head": {"rotation": sampled(L, S, lambda p: [-6 - 5 * s(p, 1, 1.0), 0, 0])},
+        "wolf_jaw": {"rotation": sampled(L, S, lambda p: [18 + 6 * s(p, 2), 0, 0])},
+        "wolf_tail": {"rotation": sampled(L, S, lambda p: [22 + 6 * s(p, 1, 1.5), 0, 0])},
+        "wolf_tail_tip": {"rotation": sampled(L, S, lambda p: [10 * s(p, 1, 0.5), 0, 0])},
+        "rider": {"position": sampled(L, S, lambda p: [0, -0.6 * s(p, 1, 0.6), 0]),
+                  "rotation": sampled(L, S, lambda p: [22 + 4 * s(p, 1, 1.6), 0, 0])},
+        "right_arm": {"rotation": sampled(L, S, lambda p: [-80 + 3 * s(p, 1, 1.6), 0, 10])},
+        "spear": {"rotation": sampled(L, S, lambda p: [80 - 3 * s(p, 1, 1.6), 0, 0])},
+        "left_arm": {"rotation": sampled(L, S, lambda p: [-70 + 3 * s(p, 1, 1.6), 0, -8])},
+        "cape": {"rotation": sampled(L, S, lambda p: [30 + 8 * s(p, 2), 0, 0])},
+        "left_ear": {"rotation": sampled(L, S, lambda p: [0, 25, -10 * s(p, 2)])},
+        "right_ear": {"rotation": sampled(L, S, lambda p: [0, -25, 10 * s(p, 2)])},
+    }}
+
+
+def stunned():
+    # Dizzy after running into a wall (1 s loop): the wolf hangs and sways its head, the rider wobbles in the saddle
+    # with the spear lowered.
+    L, S = 1.0, 16
+    s = lambda p, k=1, ph=0.0: math.sin(TAU * k * p + ph)
+    return {"loop": True, "animation_length": L, "bones": {
+        "wolf_body": {"rotation": sampled(L, S, lambda p: [3, 0, 4 * s(p)])},
+        "wolf_neck": {"rotation": sampled(L, S, lambda p: [18, 8 * s(p, 1, 0.6), 0])},
+        "wolf_head": {"rotation": sampled(L, S, lambda p: [0, 0, 18 * s(p, 1, 1.0)])},
+        "wolf_jaw": {"rotation": sampled(L, S, lambda p: [10 + 4 * s(p, 2), 0, 0])},
+        "wolf_tail": {"rotation": sampled(L, S, lambda p: [-30, 6 * s(p), 0])},
+        "rider": {"rotation": sampled(L, S, lambda p: [-4, 0, 10 * s(p, 1, 1.2)])},
+        "right_arm": {"rotation": sampled(L, S, lambda p: [-20, 0, 14 + 4 * s(p, 1, 1.5)])},
+        "spear": {"rotation": sampled(L, S, lambda p: [5, 0, 0])},
+        "left_arm": {"rotation": sampled(L, S, lambda p: [-30 + 10 * s(p, 1, 2.0), 0, -22])},
+        "cape": {"rotation": sampled(L, S, lambda p: [6 + 4 * s(p, 1, 1.4), 0, 0])},
+    }}
+
+
+def howl():
+    # Pack howl (1.5 s): the wolf rears its muzzle up with the jaw wide open; the goblin sits up and raises the spear.
+    T = [0.0, 0.3, 1.2, 1.5]
+
+    def k(*values):
+        return keyed(list(zip(T, values)))
+    return {"loop": False, "animation_length": 1.5, "bones": {
+        "wolf_body": {"rotation": k([0, 0, 0], [-8, 0, 0], [-8, 0, 0], [0, 0, 0])},
+        "wolf_leg_bl": {"rotation": k([0, 0, 0], [10, 0, 0], [10, 0, 0], [0, 0, 0])},
+        "wolf_leg_br": {"rotation": k([0, 0, 0], [10, 0, 0], [10, 0, 0], [0, 0, 0])},
+        "wolf_neck": {"rotation": k([0, 0, 0], [-28, 0, 0], [-30, 0, 0], [0, 0, 0])},
+        "wolf_head": {"rotation": k([0, 0, 0], [-14, 0, 0], [-14, 0, 0], [0, 0, 0])},
+        "wolf_jaw": {"rotation": k([6, 0, 0], [35, 0, 0], [32, 0, 0], [6, 0, 0])},
+        "wolf_tail": {"rotation": k([0, 0, 0], [15, 0, 0], [15, 0, 0], [0, 0, 0])},
+        "rider": {"rotation": k([8, 0, 0], [-10, 0, 0], [-10, 0, 0], [8, 0, 0])},
+        "right_arm": {"rotation": k([-35, 0, 10], [-160, 0, 15], [-160, 0, 15], [-35, 0, 10])},
+        "spear": {"rotation": k([15, 0, 0], [100, 0, 0], [100, 0, 0], [15, 0, 0])},
+        "left_arm": {"rotation": k([-55, 0, -8], [-40, 0, -30], [-40, 0, -30], [-55, 0, -8])},
+        "cape": {"rotation": k([4, 0, 0], [20, 0, 0], [20, 0, 0], [4, 0, 0])},
+    }}
+
+
 def write_animations():
-    data = {"format_version": "1.8.0", "animations": {"idle": idle(), "walk": walk(), "attack": attack()}}
+    animations = {"idle": idle(), "walk": walk(), "attack": attack(), "pierce": pierce(),
+                  "charge_windup": charge_windup(), "charge": charge(), "stunned": stunned(), "howl": howl()}
+    data = {"format_version": "1.8.0", "animations": animations}
     with open(ANIM, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent="\t")
         f.write("\n")
-    print(f"{ANIM}: idle, walk, attack")
+    print(f"{ANIM}: {', '.join(animations)}")
+
+
+def write_fury_icon():
+    """18x18 icon of Pack Fury: three red claw marks over a dark wolf fang."""
+    size = 18
+    px = [CLEAR] * size * size
+    red, red_l, red_d, outline = h("#D8342A"), h("#FF6A4A"), h("#8A1A14"), h("#2A0A08")
+    for i, x0 in enumerate((4, 8, 12)):
+        for t in range(12):
+            x, y = x0 + t // 3 - 1, 3 + t
+            for dx, col in ((-1, outline), (0, red_l if t < 3 else red), (1, red_d), (2, outline)):
+                xx = x + dx
+                if 0 <= xx < size and 0 <= y < size and (px[y * size + xx] == CLEAR or col != outline):
+                    px[y * size + xx] = col
+    os.makedirs(os.path.dirname(FURY_ICON), exist_ok=True)
+    png(FURY_ICON, px, size, size)
 
 
 def main():
     build(bones, "geometry.goblin_wolf_rider", GEO, TEX, GLOW, 128, (4, 3.5, 1.5))
     write_animations()
+    write_fury_icon()
 
 
 if __name__ == "__main__":

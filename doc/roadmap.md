@@ -36,7 +36,7 @@ Estado: ✅ hecha · 🔄 en curso · ⏳ pendiente · 💬 por definir
 | 21b | Goblin piromante | ✅ |
 | 22 | Autocompletado de loot tables en la GUI del campamento | ✅ |
 | 23a | Goblin jinete de lobo: modelo y animaciones (idle, walk) | ✅ |
-| 23b | Goblin jinete de lobo: ataques y habilidades | 💬 |
+| 23b | Goblin jinete de lobo: ataques y habilidades | 🔄 |
 | 24 | Rutas de patrulla diseñadas a mano en la GUI | 💬 |
 | 25+ | Boss del piso 5 | 💬 |
 
@@ -1012,8 +1012,46 @@ Referencia: [references/goblin_wolf_rider.webp](references/goblin_wolf_rider.web
 - [x] Suelta núcleo pequeño, oreja, 1–2 colmillos de lobo y, a veces, la lanza goblin. Los cofres de los pisos 3 a 5 pueden dar la lanza; los de los pisos 1 y 2, no.
 - [x] En el servidor dedicado arranca sin crash.
 
-### Parte 23b: ataques y habilidades 💬
-Por definir con el usuario. Ideas: lanzazo, embestida o carga del lobo, mordisco del lobo.
+### Parte 23b: ataques y habilidades 🔄 (1.20.0, compila; falta probarla en el juego)
+
+**Decidido con el usuario:**
+- **Habilidades:** lanzazo largo, carga del lobo y aullido de manada. El mordisco desgarrador se descartó.
+- **Ritmo "golpear y alejarse":** tras el combo de lanzazos se retira y vuelve cargando.
+- Daño = `attack_damage` (6) × factor.
+
+**Lanzazo largo** (`GoblinWolfRiderMeleeGoal`):
+- Alcance de 3,5 bloques + medio ancho del objetivo, uno cada 1,5 s, `× 1,0` (`goblin_wolf_rider_spear`).
+- **Cada 3.er golpe, lanzazo perforante:** 0,4 s de aviso (pose `pierce` y roce metálico) y `× 1,3`.
+  - El 70 % entra normal y el 30 % con `goblin_wolf_rider_pierce`, que lleva las etiquetas del virote del ballestero.
+  - Retroceder lo esquiva.
+
+**Retirada** (`GoblinWolfRiderRetreatGoal`):
+- Tras el perforante se aleja a 8–10 bloques (×1,2, 3 s como mucho, con `FuzzyTargeting`) y deja la carga lista.
+
+**Carga del lobo** (`GoblinWolfRiderChargeGoal`):
+- Con el objetivo a 6–14 bloques y a la vista, cada 10 s. La primera a los 3 s, o tras la retirada.
+- 0,8 s agachado. La dirección se fija 0,25 s antes de salir.
+- Luego 0,9 bloques/tick durante 1,2 s con `move(SELF)`.
+- Golpe único por jugador: `× 1,6` (`goblin_wolf_rider_charge`), empuje 1,4 + 0,4 y Lentitud II 2 s.
+- Contra un muro: aturdido 1,5 s. En un campamento se para en el borde.
+
+**Aullido de manada** (`GoblinWolfRiderHowlGoal`):
+- Una vez por combate al bajar del 50 %. Se guarda en el NBT (`Howled`) y se reinicia con el combate del campamento.
+- Efecto propio `pack_fury` (`PackFuryStatusEffect`): +20 % de velocidad y +30 % de daño (`MULTIPLY_TOTAL`) durante 8 s, para los mobs del mod a 12 bloques.
+- **Por qué no Fuerza I:** suma +3 fijo y triplicaría casi al goblin guerrero.
+
+**Animaciones y sonidos:**
+- Animaciones nuevas, en el mismo script: `pierce`, `charge_windup`, `charge` (galope), `stunned` y `howl`, más el icono del efecto.
+- Sonidos provisionales de vanilla: lobo, rávager, caballo y tridente.
+
+**Terminado cuando:** probado en el juego por el usuario.
+- [ ] Los lanzazos llegan desde unos 3,5 bloques, uno cada 1,5 s.
+- [ ] Al 3.er golpe echa la lanza atrás y suena el roce; el perforante entra en parte con armadura completa, Protección y Resistencia. Retroceder a tiempo lo esquiva y un escudo lo para.
+- [ ] Tras el perforante se aleja al trote y vuelve cargando.
+- [ ] La carga avisa (agachado, gruñido y polvo), se esquiva con un paso lateral en el último momento, arrolla, empuja y aplica Lentitud II. Contra un muro se queda aturdido 1,5 s con estrellas. No atraviesa bloques y sube escalones.
+- [ ] Al bajar del 50 % aúlla una sola vez: los goblins cercanos y él van más rápido y pegan más durante 8 s (partículas de enfado).
+- [ ] Salen los mensajes de muerte de la lanza y de la carga. No hiere a otros goblins.
+- [ ] En el servidor dedicado arranca sin crash.
 
 ## Fase 24: Rutas de patrulla 💬
 

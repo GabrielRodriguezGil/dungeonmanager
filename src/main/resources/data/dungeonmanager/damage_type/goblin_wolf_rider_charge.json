@@ -1,0 +1,5 @@
+{
+  "message_id": "dungeonmanager.goblin_wolf_rider_charge",
+  "scaling": "when_caused_by_living_non_player",
+  "exhaustion": 0.1
+}

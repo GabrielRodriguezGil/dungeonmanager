@@ -14,6 +14,9 @@ public final class ModEffects {
 	/** Applied by the Goblin Berserker's X slash (see {@link GoblinBerserkerEntity}). */
 	public static final StatusEffect BLEEDING = Registry.register(Registries.STATUS_EFFECT,
 		new Identifier(DungeonManager.MOD_ID, "bleeding"), new BleedingStatusEffect());
+	/** Given by the goblin wolf rider's pack howl to the mod's mobs around (see {@link GoblinWolfRiderEntity#howl}). */
+	public static final StatusEffect PACK_FURY = Registry.register(Registries.STATUS_EFFECT,
+		new Identifier(DungeonManager.MOD_ID, "pack_fury"), new PackFuryStatusEffect());
 
 	private ModEffects() {
 	}
