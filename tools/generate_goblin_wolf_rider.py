@@ -2,8 +2,8 @@
 #   geo/entity/goblin_wolf_rider.geo.json, textures/entity/goblin_wolf_rider(_glowmask).png
 #   animations/entity/goblin_wolf_rider.animation.json (idle, walk, attack, pierce, charge_windup, charge, stunned,
 #   howl) and the Pack Fury effect icon (textures/mob_effect/pack_fury.png).
-# Usage (from the project root):  python doc/tools/generate_goblin_wolf_rider.py
-# Reference: doc/references/goblin_wolf_rider.webp. A goblin with a spear (red streamers), a spiked shoulder pad, a
+# Usage (from the project root):  python tools/generate_goblin_wolf_rider.py
+# Reference: goblin_wolf_rider.webp (reference image in the Obsidian vault, Adjuntos/). A goblin with a spear (red streamers), a spiked shoulder pad, a
 # ragged red cape and a black topknot, riding a big grey wolf with shaggy shoulders and an open, toothy mouth.
 # One single model (wolf + rider), facing north (-z) like the other goblins.
 # Bones:

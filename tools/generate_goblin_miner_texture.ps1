@@ -1,6 +1,6 @@
 # Generates the goblin miner texture (64x64) used by geo/entity/goblin_miner.geo.json.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_goblin_miner_texture.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_goblin_miner_texture.ps1
 # Same skin, head and arms as the goblin (generate_goblin_texture.ps1), dressed as a poor miner: patched trousers,
 # leather suspenders, big boots and a pickaxe. Retouch the result freely in Blockbench.
 

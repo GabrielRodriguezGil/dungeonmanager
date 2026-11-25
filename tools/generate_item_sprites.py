@@ -2,7 +2,7 @@
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
-# Usage (from the project root):  python doc/tools/generate_item_sprites.py
+# Usage (from the project root):  python tools/generate_item_sprites.py
 #
 # A small pixel-art kit: every part of a sprite is a pixel mask filled with a colour ramp (hue-shifted shades),
 # shaded with the light from the top-left (lit edges one shade up, shaded edges one down, specular corners), with

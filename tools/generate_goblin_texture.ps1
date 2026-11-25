@@ -1,6 +1,6 @@
 # Generates the goblin texture (64x64) used by geo/entity/goblin.geo.json.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_goblin_texture.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_goblin_texture.ps1
 # The UV layout matches the box UVs in goblin.geo.json. Retouch the result freely in Blockbench or any
 # pixel editor; this script is only a starting point.
 

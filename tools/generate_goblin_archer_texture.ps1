@@ -1,6 +1,6 @@
 # Generates the goblin archer texture (64x64) used by geo/entity/goblin_archer.geo.json.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_goblin_archer_texture.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_goblin_archer_texture.ps1
 # Same skin and UV layout as the goblin (generate_goblin_texture.ps1) plus a hood, a quiver and a bow.
 # Transparent pixels are see-through in game (open front of the hood). Retouch the result freely.
 

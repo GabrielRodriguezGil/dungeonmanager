@@ -1,6 +1,6 @@
 # Generates the Luminar acolyte ("Acólito de la Luz", normal mob of the Luminar small dungeon) for GeckoLib:
 #   geo/entity/luminar/luminar_acolyte.geo.json + textures/entity/luminar/luminar_acolyte(_glowmask).png
-# Usage (from the project root):  python doc/tools/generate_luminar_acolyte.py
+# Usage (from the project root):  python tools/generate_luminar_acolyte.py
 # White hooded robe with gold trims, shadowed (black) face, capelet, gold necklace with a cross, gold belt,
 # open robe front showing the black under-robe, wide sleeves and a gold sceptre with a glowing budded cross.
 # Bones: root, body, head, hood, right_arm, left_arm, right_leg, left_leg, staff.

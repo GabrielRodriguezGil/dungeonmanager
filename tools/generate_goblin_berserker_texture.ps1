@@ -3,8 +3,8 @@
 # Bleeding effect (18x18, textures/mob_effect/bleeding.png).
 # To regenerate only the glowmask without overwriting a retouched texture, pass -Output to a scratch path.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_goblin_berserker_texture.ps1
-# Based on doc/references/goblin_berserker.webp: green scarred skin, brown fur cape, spiked dark iron pauldrons,
+#   powershell -ExecutionPolicy Bypass -File tools/generate_goblin_berserker_texture.ps1
+# Based on goblin_berserker.webp (reference image in the Obsidian vault, Adjuntos/): green scarred skin, brown fur cape, spiked dark iron pauldrons,
 # chainmail, a loincloth with a skull and bandages, white fur cuffs, iron boots, two axes and a spear with two
 # skulls on the back. Retouch the result freely in Blockbench.
 

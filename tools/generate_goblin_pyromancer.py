@@ -1,7 +1,7 @@
 # Generates the goblin pyromancer (fase 21b) for GeckoLib:
 #   geo/entity/goblin_pyromancer.geo.json + textures/entity/goblin_pyromancer(_glowmask).png
-# Usage (from the project root):  python doc/tools/generate_goblin_pyromancer.py
-# Reference: doc/references/goblin_pyromancer.webp. Pointed brown hood, glowing red eyes, a ragged grey tunic with a
+# Usage (from the project root):  python tools/generate_goblin_pyromancer.py
+# Reference: goblin_pyromancer.webp (reference image in the Obsidian vault, Adjuntos/). Pointed brown hood, glowing red eyes, a ragged grey tunic with a
 # golden cord at the waist, bare green arms and a living flame in each hand (no staff). Same proportions as the other
 # goblins. Bones: root, body, head, nose, hood, hood_tip, left_ear, right_ear, right_arm, left_arm, right_flame,
 # left_flame, right_leg, left_leg. The flames are counter-rotated in the animations so they always burn upwards.

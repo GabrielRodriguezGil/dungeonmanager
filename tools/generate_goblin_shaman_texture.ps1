@@ -1,7 +1,7 @@
 # Generates the goblin shaman texture (64x64) used by geo/entity/goblin_shaman.geo.json, and its glow mask
 # (goblin_shaman_glowmask.png: only the staff gem and the eyes, drawn full-bright by GeckoLib's AutoGlowingGeoLayer).
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_goblin_shaman_texture.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_goblin_shaman_texture.ps1
 # Same skin and UV layout as the goblin archer (generate_goblin_archer_texture.ps1) without the bow and quiver, plus
 # an olive hood, a dark scarf over the mouth, bandages, a leather shoulder pad, a skull, a pouch, gold earrings and a
 # bandaged wooden staff with a spiked stone head and a mint gem. Retouch the result freely in Blockbench.

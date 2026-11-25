@@ -1,8 +1,8 @@
 # Generates the goblin crossbowman (fase 21a) for GeckoLib:
 #   geo/entity/goblin_crossbowman.geo.json + textures/entity/goblin_crossbowman(_glowmask).png
 #   textures/entity/goblin_bolt.png (bolt drawn by GoblinBoltRenderer, vanilla arrow layout: side strip + back cross)
-# Usage (from the project root):  python doc/tools/generate_goblin_crossbowman.py
-# Reference: doc/references/goblin_crossbowman.webp. Dark leather hood with a black tuft of hair, gold earrings,
+# Usage (from the project root):  python tools/generate_goblin_crossbowman.py
+# Reference: goblin_crossbowman.webp (reference image in the Obsidian vault, Adjuntos/). Dark leather hood with a black tuft of hair, gold earrings,
 # glowing yellow eyes, leather bracers and straps, a belt with pouches, a quiver of bolts at the hip, a ragged skirt,
 # leather boots and a wooden crossbow with glowing green runes. Same proportions as the goblin archer.
 # Bones: root, body, head, nose, hood, tuft, left_ear, right_ear, right_arm, left_arm, right_leg, left_leg,

@@ -9,7 +9,7 @@
 # Every side face maps the full texture width, so the bright left band, the cyan core and the shaded
 # right band show on every cube whatever its size. The top rows are lighter: tips map them.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_mana_crystal_textures.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_mana_crystal_textures.ps1
 
 param(
     [string]$Root = "src/main/resources/assets/dungeonmanager/textures"

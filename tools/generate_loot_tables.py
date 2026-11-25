@@ -1,6 +1,6 @@
 # Generates the loot tables of the goblin stretch (fase 20b): the drops of the mobs and the camp, mine camp and boss
 # chests of floors 1-5. Every weight and count lives here: tweak and run again.
-# Usage (from the project root):  python doc/tools/generate_loot_tables.py
+# Usage (from the project root):  python tools/generate_loot_tables.py
 #
 # Mobs: always their mana core (grade by floor, dungeonmanager:mana_core_grade), their body part and, rarely, their
 # weapon (+1 % per Looting level). Chests: treasures and mob weapons; never cores or body parts. Only the mine camp

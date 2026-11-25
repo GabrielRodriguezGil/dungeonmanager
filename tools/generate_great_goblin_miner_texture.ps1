@@ -1,6 +1,6 @@
 # Generates the Great Goblin Miner texture (128x128) used by geo/entity/great_goblin_miner.geo.json.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_great_goblin_miner_texture.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_great_goblin_miner_texture.ps1
 # Same style as the other goblins: muscular bright-green skin, mining helmet with a red lamp, gas mask with ribbed
 # tubes, leather harness, belt with a golden buckle, torn purple trousers, bare feet and two steel drills.
 # Retouch the result freely in Blockbench.

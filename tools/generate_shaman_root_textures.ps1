@@ -3,7 +3,7 @@
 #   textures/entity/shaman_root_glowmask.png  glowing mint tips and thorns (GeckoLib AutoGlowingGeoLayer)
 #   textures/mob_effect/rooted.png            18x18 icon of the "Rooted" effect
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_shaman_root_textures.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_shaman_root_textures.ps1
 
 param(
     [string]$Root = "src/main/resources/assets/dungeonmanager/textures"

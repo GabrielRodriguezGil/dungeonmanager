@@ -4,7 +4,7 @@
 #   textures/block/hologram_clock_top.png    16x16 top/bottom of the pedestal: dark stone with a cyan ring
 #   textures/block/hologram_clock_lens.png   16x16 glowing cyan mana lens (same cyan as the mana crystals)
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_hologram_clock_textures.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_hologram_clock_textures.ps1
 
 param(
     [string]$Root = "src/main/resources/assets/dungeonmanager/textures"

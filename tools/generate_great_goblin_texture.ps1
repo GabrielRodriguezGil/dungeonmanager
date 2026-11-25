@@ -1,6 +1,6 @@
 # Generates the Great Goblin texture (128x128) used by geo/entity/great_goblin.geo.json.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_great_goblin_texture.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_great_goblin_texture.ps1
 # Same style as the goblin (generate_goblin_texture.ps1): darker, scarred skin, tusks, leather shoulder pads,
 # a belt with a skull buckle and a spiked wooden club. Retouch the result freely in Blockbench.
 

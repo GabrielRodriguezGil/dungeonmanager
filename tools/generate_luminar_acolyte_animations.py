@@ -2,7 +2,7 @@
 #   animations/entity/luminar/luminar_acolyte.animation.json  (idle, walk, attack, cast)
 #   geo/entity/luminar/light_bolt.geo.json + animations/entity/luminar/light_bolt.animation.json (spin)
 #   textures/entity/luminar/light_bolt.png
-# Usage (from the project root):  python doc/tools/generate_luminar_acolyte_animations.py
+# Usage (from the project root):  python tools/generate_luminar_acolyte_animations.py
 # The acolyte model itself comes from generate_luminar_acolyte.py. The staff bone hangs from the right arm, so the
 # staff rotation compensates the arm one to keep the sceptre upright.
 # Timings that the Java code relies on: "attack" lasts 0.3 s (the vanilla hand swing, 6 ticks); "cast" lasts 0.8 s

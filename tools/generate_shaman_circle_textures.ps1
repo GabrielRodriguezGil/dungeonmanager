@@ -3,10 +3,10 @@
 #   textures/effect/shaman_circle_inner.png  hexagram, inner rings and a smaller band of runes
 # Both layers are drawn on the same quad by ShamanCircleRenderer and spin in opposite directions.
 # Usage (from the project root):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_shaman_circle_textures.ps1
+#   powershell -ExecutionPolicy Bypass -File tools/generate_shaman_circle_textures.ps1
 # Every line is drawn twice: a wide translucent stroke (glow) and a thin bright one (core).
 # -Palette fire draws the goblin pyromancer's orange circles instead (pyromancer_circle_outer/inner.png):
-#   powershell -ExecutionPolicy Bypass -File doc/tools/generate_shaman_circle_textures.ps1 -Palette fire
+#   powershell -ExecutionPolicy Bypass -File tools/generate_shaman_circle_textures.ps1 -Palette fire
 
 param(
     [string]$OutputDir = "src/main/resources/assets/dungeonmanager/textures/effect",
