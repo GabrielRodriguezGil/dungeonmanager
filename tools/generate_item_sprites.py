@@ -735,6 +735,26 @@ def mana_forge(s):
     rivets(s, [(14, 5), (18, 5), (14, 9), (18, 9)])
 
 
+
+def mana_anvil(s):
+    s.part(poly([(5, 29.5), (27, 29.5), (25.5, 24), (6.5, 24)]), STONE, detail=combine(noise(1, 0.2), rust(0.03)))
+    for p in [(9, 27), (16, 27), (23, 27)]:                                           # runes on the stump
+        s.dot(*p, VEIN)
+    s.part(poly([(9, 23.5), (23, 23.5), (21, 20), (11, 20)]), PLATE_D, detail=noise(1, 0.1))   # foot
+    s.part(rect(13, 15, 19, 20), PLATE_D)                                             # waist
+    s.part(ellipse(16, 17.5, 1.3, 1.1), VEIN, edges=False)                            # mana core
+    face = poly([(4, 10), (24, 10), (30.5, 11.5), (24, 14.5), (23, 15), (6, 15), (4, 13.5)])
+    s.part(face, PLATE, detail=noise(1, 0.1))                                         # face and horn
+    s.part(rect(5, 10, 23, 10), "#C3CAD1", edges=False)                               # polished top edge
+    s.part(seg((6, 13), (22, 13), 1), VEIN, edges=False)                              # mana vein
+    s.part(seg((11, 2), (17, 8), 1.4), WOOD, detail=noise(1, 0.1))                    # floating hammer: haft
+    s.part(poly([(16, 6), (21, 1.5), (24, 4.5), (19, 9)]), PLATE, detail=noise(1, 0.1))   # head
+    s.dot(20, 5, VEIN)
+    s.dot(9, 9, "#E8FFFF")
+    s.dot(26, 8, "#E8FFFF")
+    rivets(s, [(7, 12), (21, 12)])
+
+
 ITEMS = OrderedDict([
     ("goblin_ear", (goblin_ear, "generated", "Oreja de goblin", "Goblin Ear",
                     "Prueba de que un goblin no volverá a escuchar.", "Proof that a goblin will listen no more.")),
@@ -791,6 +811,9 @@ ITEMS = OrderedDict([
                        "No retroceden aunque empujen cinco goblins.", "They do not budge, even with five goblins pushing.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
+    ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",
+                    "Cada golpe de su martillo despierta un poco más el maná de la pieza.",
+                    "Every blow of its hammer wakes a little more of the mana in the piece.")),
 ])
 PRISMATIC_FRAMES = 8
 

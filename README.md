@@ -23,8 +23,9 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 11. [Mobs](#mobs)
 12. [Loot](#loot)
 13. [Forja de maná y equipo](#forja-de-maná-y-equipo)
-14. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
-15. [Compilar](#compilar)
+14. [Yunque de maná](#yunque-de-maná)
+15. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
+16. [Compilar](#compilar)
 
 ---
 
@@ -212,6 +213,32 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - El tooltip indica la clase, los pisos para los que están pensadas y el bonus del set completo.
 
 Los administradores pueden cambiar las recetas y las estadísticas de las piezas con un datapack, sin tocar el mod.
+
+## Yunque de maná
+
+Las piezas que salen de la forja se pueden **mejorar** en el **yunque de maná**, también reservado a los herreros. Cada mejora sube la pieza un nivel (**+1, +2…**) hasta **+10**.
+
+**El yunque**
+- Como la forja: está en la pestaña *Dungeon Manager* del creativo, **no se puede craftear**, en supervivencia **no se puede romper** y no lo mueven los pistones.
+- **Clic derecho** para abrirlo:
+  1. Pon la pieza en la ranura de la **izquierda**. Debajo verás su nivel (por ejemplo, `+3 → +4`) y lo que gana con el siguiente: más vida, armadura y regeneración, en el caso del tanque.
+  2. En el centro aparece lo que cuesta el siguiente nivel y cuánto llevas (en rojo lo que falta, en verde lo que ya está). Debajo de la pieza, las **monedas** que hacen falta.
+  3. Deja los materiales y las monedas en la ranura de **depósito** (arriba a la derecha). El yunque se queda solo con lo que le falta; lo demás se queda en la ranura.
+  4. Cuando todo está en verde, pulsa **Mejorar**. El martillo golpea un par de segundos y la pieza sube de nivel. **Nunca falla.** Mientras dura, la pieza no se puede sacar.
+- **Monedas:** se paga con las monedas del servidor (*Lightman's Currency*). Vale **cualquier moneda**: el yunque cuenta su valor, y lo que sobra se devuelve como **cambio** al pulsar **Retirar**.
+- Lo depositado se queda guardado en el yunque aunque cambies de pieza o cierres la pantalla. **Retirar** te devuelve los materiales y el cambio en monedas.
+
+**Cómo sube una pieza**
+- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
+- Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza cuesta más que el resto y el yelmo y las botas, menos.
+- El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*) y en el tooltip (*Mejora: +4 / 10*).
+- El nivel **es de la pieza**: no se pierde nunca y no se puede pasar a otra.
+
+**Con Zenith (Prominence)**
+- Las piezas se pueden **reforjar** y llevar **gemas**, y conservan su nivel. Si reforjar les cambia el nombre, el nivel sigue apareciendo en el tooltip.
+- **Cuidado con el desguace de Zenith:** si desguazas una pieza mejorada, pierdes la pieza y todas sus mejoras.
+
+Los administradores pueden cambiar con un datapack cuánto sube cada nivel, el nivel máximo, los costes y qué monedas acepta el yunque.
 
 ## Datos y copias de seguridad
 

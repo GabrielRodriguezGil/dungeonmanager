@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import gabriel.dgm.blocks.AnvilCosts;
 import gabriel.dgm.blocks.ForgeRecipes;
 import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.items.GearItems;
@@ -167,10 +168,17 @@ public class DungeonManager implements ModInitializer {
 		GearItems.register();
 		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new GearRegistry.Loader());
 		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new ForgeRecipes.Loader());
+		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new AnvilCosts.Loader());
 		ServerTickEvents.END_SERVER_TICK.register(HealthRegenHandler::onServerTick);
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> GearRegistry.sendTo(handler.getPlayer()));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			GearRegistry.sendTo(handler.getPlayer());
+			AnvilCosts.sendTo(handler.getPlayer());
+		});
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
-			server.getPlayerManager().getPlayerList().forEach(GearRegistry::sendTo));
+			server.getPlayerManager().getPlayerList().forEach(player -> {
+				GearRegistry.sendTo(player);
+				AnvilCosts.sendTo(player);
+			}));
 		ModEffects.register();
 		ModMobs.register();
 		ModItemGroup.register();

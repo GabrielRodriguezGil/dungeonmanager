@@ -20,7 +20,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock and the mana forge. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock, the mana forge and the mana anvil. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -77,6 +77,22 @@ public final class ModBlocks {
 	public static final ScreenHandlerType<ManaForgeScreenHandler> MANA_FORGE_SCREEN = Registry.register(
 		Registries.SCREEN_HANDLER, new Identifier(DungeonManager.MOD_ID, "mana_forge"),
 		new ExtendedScreenHandlerType<>(ManaForgeScreenHandler::new));
+
+	/** Upgrade anvil of the blacksmiths (fase 25b). Creative only, unbreakable in survival, not movable by pistons. */
+	public static final Block MANA_ANVIL = register("mana_anvil", new ManaAnvilBlock(AbstractBlock.Settings.create()
+		.mapColor(MapColor.IRON_GRAY)
+		.nonOpaque()
+		.strength(-1.0F, 3_600_000.0F)
+		.dropsNothing()
+		.luminance(state -> 7)
+		.sounds(BlockSoundGroup.ANVIL)
+		.pistonBehavior(PistonBehavior.BLOCK)));
+	public static final BlockEntityType<ManaAnvilBlockEntity> MANA_ANVIL_ENTITY = Registry.register(
+		Registries.BLOCK_ENTITY_TYPE, new Identifier(DungeonManager.MOD_ID, "mana_anvil"),
+		FabricBlockEntityTypeBuilder.create(ManaAnvilBlockEntity::new, MANA_ANVIL).build());
+	public static final ScreenHandlerType<ManaAnvilScreenHandler> MANA_ANVIL_SCREEN = Registry.register(
+		Registries.SCREEN_HANDLER, new Identifier(DungeonManager.MOD_ID, "mana_anvil"),
+		new ExtendedScreenHandlerType<>(ManaAnvilScreenHandler::new));
 
 	private ModBlocks() {
 	}

@@ -1,0 +1,291 @@
+{
+  "tier": 1,
+  "max_level": 10,
+  "duration": 40,
+  "slot_multiplier": {
+    "head": 0.8,
+    "chest": 1.3,
+    "legs": 1.1,
+    "feet": 0.8
+  },
+  "levels": [
+    {
+      "coins": 100,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 10
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:mana_core_tiny_murky",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "coins": 150,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 14
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 3
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:mana_core_tiny_murky",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "coins": 225,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 18
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 4
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 3
+        },
+        {
+          "item": "dungeonmanager:mana_core_tiny_murky",
+          "count": 16
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "coins": 340,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 24
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 5
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 4
+        },
+        {
+          "item": "dungeonmanager:mana_core_tiny_murky",
+          "count": 20
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "coins": 510,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 30
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 6
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 5
+        },
+        {
+          "item": "dungeonmanager:goblin_club",
+          "count": 1
+        },
+        {
+          "item": "dungeonmanager:mana_core_tiny_murky",
+          "count": 24
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "coins": 760,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 36
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 8
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 6
+        },
+        {
+          "item": "dungeonmanager:goblin_club",
+          "count": 1
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 5
+        },
+        {
+          "item": "dungeonmanager:mana_core_medium_murky",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "coins": 1140,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 44
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 10
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 8
+        },
+        {
+          "item": "dungeonmanager:goblin_club",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:skull_trophy",
+          "count": 1
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 6
+        },
+        {
+          "item": "dungeonmanager:mana_core_medium_murky",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "coins": 1710,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 52
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 12
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 10
+        },
+        {
+          "item": "dungeonmanager:goblin_crossbow",
+          "count": 1
+        },
+        {
+          "item": "dungeonmanager:skull_trophy",
+          "count": 1
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 8
+        },
+        {
+          "item": "dungeonmanager:mana_core_medium_murky",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "coins": 2560,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 60
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 14
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 12
+        },
+        {
+          "item": "dungeonmanager:goblin_crossbow",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:skull_trophy",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:mana_core_small_murky",
+          "count": 10
+        },
+        {
+          "item": "dungeonmanager:mana_core_medium_murky",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "coins": 3840,
+      "ingredients": [
+        {
+          "item": "dungeonmanager:goblin_ear",
+          "count": 70
+        },
+        {
+          "item": "dungeonmanager:great_goblin_fang",
+          "count": 16
+        },
+        {
+          "item": "dungeonmanager:wolf_fang",
+          "count": 14
+        },
+        {
+          "item": "dungeonmanager:goblin_crossbow",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:skull_trophy",
+          "count": 2
+        },
+        {
+          "item": "dungeonmanager:mana_core_medium_murky",
+          "count": 4
+        },
+        {
+          "item": "dungeonmanager:mana_core_large_murky",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

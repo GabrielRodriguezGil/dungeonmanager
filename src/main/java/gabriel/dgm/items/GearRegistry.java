@@ -10,11 +10,13 @@ import java.util.Optional;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import gabriel.dgm.DungeonManager;
+import gabriel.dgm.blocks.AnvilCosts;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
@@ -40,6 +42,7 @@ public final class GearRegistry {
 
 	private static volatile Map<Identifier, GearStats> stats = Map.of();
 	private static volatile List<GearSet> sets = List.of();
+	private static volatile Map<String, GearUpgrade> upgrades = Map.of();
 
 	private GearRegistry() {
 	}
@@ -51,6 +54,22 @@ public final class GearRegistry {
 
 	public static List<GearSet> sets() {
 		return sets;
+	}
+
+	/** Upgrade pack of a gear class (mana anvil), or null if the class has none. */
+	@Nullable
+	public static GearUpgrade upgrade(String gearClass) {
+		return upgrades.get(gearClass);
+	}
+
+	/**
+	 * Stats of a piece at an upgrade level: the base stats plus {@code level} packs of its class. The level is first
+	 * clamped to the cap of its tier ({@link AnvilCosts#clampLevel}).
+	 */
+	public static Map<String, Double> statsAt(GearStats gear, int level) {
+		int effective = AnvilCosts.clampLevel(gear.tier(), level);
+		GearUpgrade upgrade = upgrades.get(gear.gearClass());
+		return upgrade == null ? gear.stats() : upgrade.apply(gear.stats(), effective);
 	}
 
 	/** The set that holds this piece, if any. */
@@ -93,9 +112,21 @@ public final class GearRegistry {
 					DungeonManager.LOGGER.warn("Skipping dungeon gear set file {}: {}", entry.getKey(), e.getMessage());
 				}
 			}
+			Map<String, GearUpgrade> loadedUpgrades = new LinkedHashMap<>();
+			for (Map.Entry<Identifier, Resource> entry : manager.findResources("gear_upgrades",
+					id -> id.getPath().endsWith(".json")).entrySet()) {
+				try (Reader reader = entry.getValue().getReader()) {
+					GearUpgrade upgrade = parseUpgrade(JsonParser.parseReader(reader).getAsJsonObject());
+					loadedUpgrades.put(upgrade.gearClass(), upgrade);
+				} catch (Exception e) {
+					DungeonManager.LOGGER.warn("Skipping gear upgrade file {}: {}", entry.getKey(), e.getMessage());
+				}
+			}
 			stats = Map.copyOf(loadedStats);
 			sets = List.copyOf(loadedSets);
-			DungeonManager.LOGGER.info("Loaded {} dungeon gear pieces and {} gear sets.", loadedStats.size(), loadedSets.size());
+			upgrades = Map.copyOf(loadedUpgrades);
+			DungeonManager.LOGGER.info("Loaded {} dungeon gear pieces, {} gear sets and {} upgrade packs.",
+				loadedStats.size(), loadedSets.size(), loadedUpgrades.size());
 		}
 	}
 
@@ -132,6 +163,24 @@ public final class GearRegistry {
 		return new GearSet(id, pieces, parseStatMap(JsonHelper.getObject(json, "bonus", new JsonObject())));
 	}
 
+	private static GearUpgrade parseUpgrade(JsonObject json) {
+		List<String> scaled = new ArrayList<>();
+		for (JsonElement element : JsonHelper.getArray(json, "stats", new JsonArray())) {
+			String stat = element.getAsString();
+			if (GearStats.attribute(stat) == null) {
+				DungeonManager.LOGGER.warn("Gear upgrade: unknown stat {}", stat);
+			} else {
+				scaled.add(stat);
+			}
+		}
+		double percent = JsonHelper.getDouble(json, "percent_per_level", 0.0D);
+		if (!Double.isFinite(percent) || percent < 0.0D || percent > 1000.0D) {
+			throw new IllegalArgumentException("percent_per_level must be 0–1000");
+		}
+		return new GearUpgrade(JsonHelper.getString(json, "class"), percent, scaled,
+			parseStatMap(JsonHelper.getObject(json, "flat_per_level", new JsonObject())));
+	}
+
 	private static Map<String, Double> parseStatMap(JsonObject json) {
 		Map<String, Double> map = new LinkedHashMap<>();
 		for (Map.Entry<String, JsonElement> stat : json.entrySet()) {
@@ -165,6 +214,14 @@ public final class GearRegistry {
 			set.pieces().forEach(buf::writeIdentifier);
 			writeStatMap(buf, set.bonus());
 		}
+		buf.writeVarInt(upgrades.size());
+		for (GearUpgrade upgrade : upgrades.values()) {
+			buf.writeString(upgrade.gearClass());
+			buf.writeDouble(upgrade.percentPerLevel());
+			buf.writeVarInt(upgrade.scaledStats().size());
+			upgrade.scaledStats().forEach(buf::writeString);
+			writeStatMap(buf, upgrade.flatPerLevel());
+		}
 		ServerPlayNetworking.send(player, SYNC, buf);
 	}
 
@@ -189,8 +246,21 @@ public final class GearRegistry {
 			}
 			readSets.add(new GearSet(id, pieces, readStatMap(buf)));
 		}
+		Map<String, GearUpgrade> readUpgrades = new LinkedHashMap<>();
+		int upgradeCount = Math.min(buf.readVarInt(), 64);
+		for (int i = 0; i < upgradeCount; i++) {
+			String gearClass = buf.readString(32);
+			double percent = buf.readDouble();
+			int scaledCount = Math.min(buf.readVarInt(), MAX_STATS);
+			List<String> scaled = new ArrayList<>();
+			for (int s = 0; s < scaledCount; s++) {
+				scaled.add(buf.readString(128));
+			}
+			readUpgrades.put(gearClass, new GearUpgrade(gearClass, percent, scaled, readStatMap(buf)));
+		}
 		stats = Map.copyOf(readStats);
 		sets = List.copyOf(readSets);
+		upgrades = Map.copyOf(readUpgrades);
 	}
 
 	private static void writeStatMap(PacketByteBuf buf, Map<String, Double> map) {

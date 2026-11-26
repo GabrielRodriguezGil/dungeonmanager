@@ -11,6 +11,8 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import gabriel.dgm.blocks.AnvilCosts;
+
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 
@@ -33,8 +35,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A piece of dungeon armor. Its stats are not in the code: they come from {@link GearRegistry} (datapack JSON) and
- * the upgrade level stored in the stack ({@link GearData}, always 0 until fase 25b), so the same path will serve the
- * upgrades. Without data for the item it gives nothing (and says so in the tooltip).
+ * the upgrade level stored in the stack ({@link GearData}, raised by the mana anvil of fase 25b): base stats plus the
+ * per-level pack of its class ({@link GearRegistry#statsAt}). Without data for the item it gives nothing (and says so
+ * in the tooltip). The level shows as " +N" after the name and as a tooltip line.
  * <p>
  * Worn, it is drawn by GeckoLib ({@code geo/item/armor/<material>.geo.json}); the inventory icon is the pixel-art
  * sprite. The renderer is client only: the client fills {@link #RENDERER_FACTORY} at init, so this class never imports
@@ -101,8 +104,7 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem {
 		}
 		UUID uuid = SLOT_UUIDS.get(slot);
 		ImmutableMultimap.Builder<EntityAttribute, EntityAttributeModifier> builder = ImmutableMultimap.builder();
-		// Fase 25b: the per-level pack of GearData.getLevel(stack) will be added to these base values.
-		for (Map.Entry<String, Double> stat : gear.stats().entrySet()) {
+		for (Map.Entry<String, Double> stat : GearRegistry.statsAt(gear, GearData.getLevel(stack)).entrySet()) {
 			EntityAttribute attribute = GearStats.attribute(stat.getKey());
 			if (attribute != null && stat.getValue() != 0.0D) {
 				builder.put(attribute, new EntityAttributeModifier(uuid, "Dungeon gear " + stat.getKey(),
@@ -110,6 +112,21 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem {
 			}
 		}
 		return builder.build();
+	}
+
+	/** The name with the upgrade level: "Goblin Bulwark Helm +4" (nothing at +0). */
+	@Override
+	public Text getName(ItemStack stack) {
+		Text name = super.getName(stack);
+		int level = upgradeLevel(stack);
+		return level > 0 ? Text.empty().append(name).append(" +" + level) : name;
+	}
+
+	/** The level the piece counts as: the stored one, capped to its tier. */
+	public int upgradeLevel(ItemStack stack) {
+		GearStats gear = GearRegistry.stats(this);
+		int level = GearData.getLevel(stack);
+		return gear == null ? level : AnvilCosts.clampLevel(gear.tier(), level);
 	}
 
 	@Override
@@ -126,6 +143,14 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem {
 		tooltip.add(Text.translatable("gear.dungeonmanager.class_tier",
 			Text.translatable("gear_class.dungeonmanager." + gear.gearClass()),
 			GearStats.firstFloor(gear.tier()), GearStats.lastFloor(gear.tier())).formatted(Formatting.GOLD));
+		AnvilCosts.Tier tier = AnvilCosts.tier(gear.tier());
+		int level = upgradeLevel(stack);
+		if (tier != null && tier.maxLevel() > 0) {
+			tooltip.add(Text.translatable("gear.dungeonmanager.level", level, tier.maxLevel())
+				.formatted(level >= tier.maxLevel() ? Formatting.LIGHT_PURPLE : Formatting.AQUA));
+		} else if (level > 0) {
+			tooltip.add(Text.translatable("gear.dungeonmanager.level_uncapped", level).formatted(Formatting.AQUA));
+		}
 		Optional<GearSet> set = GearRegistry.setOf(this);
 		if (set.isPresent() && !set.get().bonus().isEmpty()) {
 			tooltip.add(Text.translatable("gear.dungeonmanager.set_bonus", set.get().pieces().size())
