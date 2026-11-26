@@ -1,0 +1,12 @@
+{
+  "item": "dungeonmanager:tank_t1_chestplate",
+  "class": "tank",
+  "tier": 1,
+  "stats": {
+    "max_health": 115,
+    "armor": 17,
+    "armor_toughness": 5,
+    "knockback_resistance": 0.1,
+    "health_regen": 3.0
+  }
+}

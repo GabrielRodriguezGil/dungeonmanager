@@ -1,0 +1,30 @@
+{
+  "result": "dungeonmanager:tank_t1_helmet",
+  "duration": 100,
+  "ingredients": [
+    {
+      "item": "dungeonmanager:goblin_ear",
+      "count": 40
+    },
+    {
+      "item": "dungeonmanager:great_goblin_fang",
+      "count": 6
+    },
+    {
+      "item": "dungeonmanager:wolf_fang",
+      "count": 6
+    },
+    {
+      "item": "dungeonmanager:goblin_crossbow",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_core_tiny_murky",
+      "count": 32
+    },
+    {
+      "item": "dungeonmanager:mana_core_small_murky",
+      "count": 4
+    }
+  ]
+}

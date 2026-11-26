@@ -22,8 +22,9 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 10. [Minas y cristales de maná](#minas-y-cristales-de-maná)
 11. [Mobs](#mobs)
 12. [Loot](#loot)
-13. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
-14. [Compilar](#compilar)
+13. [Forja de maná y equipo](#forja-de-maná-y-equipo)
+14. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
+15. [Compilar](#compilar)
 
 ---
 
@@ -181,7 +182,7 @@ Todos tienen su **huevo** en la pestaña *Dungeon Manager* del creativo.
 
 ## Loot
 
-Todo lo que dan los mobs y los cofres de la dungeon es **propio del mod** (nada de oro ni esmeraldas). Está pensado para venderse en el gremio y, más adelante, para forjar equipo.
+Todo lo que dan los mobs y los cofres de la dungeon es **propio del mod** (nada de oro ni esmeraldas). Está pensado para venderse en el gremio y para forjar equipo en la [forja de maná](#forja-de-maná-y-equipo).
 
 - **Núcleos de maná:** todos los mobs sueltan siempre uno. El **tamaño** depende del mob (diminuto, pequeño, mediano o grande) y el **grado** del piso: Turbio (pisos 1–10), Opaco, Claro, Puro, Brillante, Radiante, Prismático, Astral, Arcano y Primordial (91–100). Cuanto más profundo, más brillan.
 - **Partes:** orejas de goblin, colmillos, trofeo de calaveras… Solo las sueltan los mobs.
@@ -189,6 +190,28 @@ Todo lo que dan los mobs y los cofres de la dungeon es **propio del mod** (nada 
 - **Tesoros** de los cofres: monedas goblin, anillos robados, cálices, gemas en bruto e ídolos de oro.
 - **Fragmentos de maná:** de los cristales de las minas y de los cofres de los campamentos de mineros.
 - El color del nombre indica el tipo: partes en blanco, armas en amarillo, tesoros en aguamarina y núcleos del color de su grado.
+
+## Forja de maná y equipo
+
+El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** del servidor en la **forja de maná**, con lo que se consigue en la dungeon.
+
+**La forja**
+- Está en la pestaña *Dungeon Manager* del creativo y **no se puede craftear**: el staff la coloca para los herreros.
+- En supervivencia **no se puede romper** ni la mueven los pistones, así que los materiales que tiene dentro nunca se pierden.
+- **Clic derecho** para abrirla:
+  1. Elige a la izquierda la pieza que quieres forjar. En el centro verás lo que pide y cuánto llevas (en rojo lo que falta, en verde lo que ya está).
+  2. Deja los materiales en la ranura de **depósito** (arriba a la derecha). La forja se queda solo con lo que le falta a esa pieza; lo demás se queda en la ranura para que lo recojas.
+  3. Cuando todo está en verde, pulsa **Infundir**. La forja se enciende unos segundos y deja la pieza en la ranura de abajo.
+- Lo depositado se queda guardado en la forja aunque cambies de pieza o cierres la pantalla. **Retirar** te lo devuelve todo.
+
+**Set de tanque de los pisos 1–5: Baluarte Goblin**
+- Yelmo, coraza, grebas y botas: placas de hierro oscuro con colmillos de gran goblin y vetas de maná.
+- Dan mucha **vida**, **armadura** y **resistencia al empuje**, y **regeneración de vida**: curan unos puntos de vida cada segundo sin necesidad de pociones. Con las **4 piezas puestas** regeneran todavía más.
+- Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
+- No se desgastan. Se pueden encantar.
+- El tooltip indica la clase, los pisos para los que están pensadas y el bonus del set completo.
+
+Los administradores pueden cambiar las recetas y las estadísticas de las piezas con un datapack, sin tocar el mod.
 
 ## Datos y copias de seguridad
 

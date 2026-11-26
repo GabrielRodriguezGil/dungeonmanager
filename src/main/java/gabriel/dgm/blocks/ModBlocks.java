@@ -4,6 +4,8 @@ import gabriel.dgm.DungeonManager;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.AmethystClusterBlock;
 import net.minecraft.block.Block;
@@ -18,7 +20,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest and the hologram clock. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock and the mana forge. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -59,6 +61,22 @@ public final class ModBlocks {
 	public static final BlockEntityType<HologramClockBlockEntity> HOLOGRAM_CLOCK_ENTITY = Registry.register(
 		Registries.BLOCK_ENTITY_TYPE, new Identifier(DungeonManager.MOD_ID, "hologram_clock"),
 		FabricBlockEntityTypeBuilder.create(HologramClockBlockEntity::new, HOLOGRAM_CLOCK).build());
+
+	/** Infusion forge of the blacksmiths (fase 25a). Creative only, unbreakable in survival, not movable by pistons. */
+	public static final Block MANA_FORGE = register("mana_forge", new ManaForgeBlock(AbstractBlock.Settings.create()
+		.mapColor(MapColor.DEEPSLATE_GRAY)
+		.nonOpaque()
+		.strength(-1.0F, 3_600_000.0F)
+		.dropsNothing()
+		.luminance(state -> 9)
+		.sounds(BlockSoundGroup.ANVIL)
+		.pistonBehavior(PistonBehavior.BLOCK)));
+	public static final BlockEntityType<ManaForgeBlockEntity> MANA_FORGE_ENTITY = Registry.register(
+		Registries.BLOCK_ENTITY_TYPE, new Identifier(DungeonManager.MOD_ID, "mana_forge"),
+		FabricBlockEntityTypeBuilder.create(ManaForgeBlockEntity::new, MANA_FORGE).build());
+	public static final ScreenHandlerType<ManaForgeScreenHandler> MANA_FORGE_SCREEN = Registry.register(
+		Registries.SCREEN_HANDLER, new Identifier(DungeonManager.MOD_ID, "mana_forge"),
+		new ExtendedScreenHandlerType<>(ManaForgeScreenHandler::new));
 
 	private ModBlocks() {
 	}

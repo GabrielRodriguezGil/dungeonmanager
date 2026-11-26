@@ -21,6 +21,10 @@ import gabriel.dgm.client.mobs.LuminarAcolyteRenderer;
 import gabriel.dgm.client.mobs.ShamanCircleRenderer;
 import gabriel.dgm.client.mobs.ShamanRootRenderer;
 import gabriel.dgm.blocks.ModBlocks;
+import gabriel.dgm.client.gear.DungeonArmorRenderer;
+import gabriel.dgm.items.GearRegistry;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import gabriel.dgm.mobs.ModMobs;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.render.RenderLayer;
@@ -60,6 +64,13 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
+		BlockEntityRendererFactories.register(ModBlocks.MANA_FORGE_ENTITY, ManaForgeRenderer::new);
+		HandledScreens.register(ModBlocks.MANA_FORGE_SCREEN, ManaForgeScreen::new);
+		DungeonArmorRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(GearRegistry.SYNC, (client, handler, buf, responseSender) -> {
+			// Parsed on the network thread (the buffer is released afterwards); the copy is swapped atomically.
+			GearRegistry.readSync(buf);
+		});
 		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
 			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);

@@ -1,5 +1,6 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
-# items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), plus their item models and lang entries.
+# items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
+# item (fase 25a), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -643,6 +644,97 @@ def mana_core(s, size, grade, base):
 
 # ------------------------------------------------------------------------------------------------- items list
 # id: (draw, model parent, es name, en name, es lore, en lore)
+# ------------------------------------------------------------------------------------------------- gear (fase 25a)
+# Tank set of floors 1-5, "Goblin Bulwark": dark riveted iron plates, leather straps, goblin trophies (great goblin
+# fangs) and cyan mana veins. Same palette as the worn armor (tools/generate_mana_forge.py).
+PLATE, PLATE_D, RIVET = "#4C5260", "#363A46", "#AEB6C0"
+VEIN = "#4FD3E6"
+
+
+def rivets(s, points):
+    for p in points:
+        s.dot(*p, RIVET)
+
+
+def tank_t1_helmet(s):
+    dome = {(x, y) for (x, y) in ellipse(16, 14, 10.5, 10.5) if y <= 15}
+    face = poly([(5.5, 13), (26.5, 13), (25.5, 25), (20, 28.5), (12, 28.5), (6.5, 25)])
+    s.part(dome | face, PLATE, detail=combine(noise(1, 0.12), rust(0.04)))
+    for side in (1, -1):                                                              # great goblin fang horns
+        x0 = 16 - side * 10
+        s.part(curve([(x0, 12), (x0 - side * 3.5, 8), (x0 - side * 2.5, 2)], lambda t: 3.4 * (1 - t) + 0.8),
+               IVORY, detail=noise(1, 0.1))
+    s.part(rect(8, 16, 23, 17), "#15121A", edges=False)                               # visor slit
+    s.part(rect(15, 14, 16, 25), PLATE_D)                                             # nose guard
+    s.part(seg((16, 4), (16, 13), 2.2), VEIN, edges=False)                            # mana crest
+    s.dot(16, 5, "#E8FFFF")
+    s.part(rect(9, 26, 23, 27), LEATHER, edges=False)                                 # chin strap
+    rivets(s, [(9, 21), (22, 21), (11, 24), (20, 24), (8, 14), (23, 14)])
+
+
+def tank_t1_chestplate(s):
+    torso = poly([(8, 6), (13, 8), (19, 8), (24, 6), (26, 12), (24.5, 28.5), (7.5, 28.5), (6, 12)])
+    torso -= ellipse(16, 6, 4, 3.2)
+    s.part(torso, PLATE, detail=combine(bands((16, 8), (16, 28), 4, -1), noise(1, 0.1)))
+    for cx in (6, 26):                                                                # pauldrons
+        s.part(ellipse(cx, 9.5, 5, 4.5), PLATE_D, detail=noise(1, 0.12))
+    for x0, side in ((2.5, 1), (29.5, -1)):                                           # trophy fangs on the pauldrons
+        s.part(curve([(x0, 11), (x0 - side * 0.5, 14.5), (x0 + side * 1, 18)], lambda t: 2.4 * (1 - t) + 0.6), IVORY)
+    s.part(curve([(16, 18), (13, 22), (11, 27)], 1), VEIN, edges=False)              # mana veins
+    s.part(curve([(16, 18), (19, 22), (21, 27)], 1), VEIN, edges=False)
+    s.part(ellipse(16, 15, 2.8, 3.2), VEIN)                                           # mana core
+    s.dot(15, 14, "#E8FFFF")
+    s.part(rect(8, 25, 24, 27), LEATHER, edges=False)                                 # belt
+    s.part(rect(14, 25, 18, 27), BRASS)
+    rivets(s, [(6, 8), (26, 8), (10, 12), (22, 12), (9, 21), (23, 21)])
+
+
+def tank_t1_leggings(s):
+    s.part(rect(7, 3, 25, 7), LEATHER, detail=noise(1, 0.12))                        # belt
+    s.part(rect(14, 3, 18, 7), BRASS)
+    left = poly([(7, 8), (16, 8), (15, 28.5), (8, 28.5)])
+    right = poly([(16.5, 8), (25, 8), (24, 28.5), (17.5, 28.5)])
+    s.part(left, PLATE, detail=noise(1, 0.12))
+    s.part(right, PLATE, detail=noise(1, 0.12))
+    for cx in (11.5, 21):                                                             # knee plates
+        s.part(ellipse(cx, 18, 3.6, 3.2), PLATE_D)
+        s.dot(int(cx), 18, VEIN)
+    s.part(seg((11.5, 9), (11.5, 14), 1), VEIN, edges=False)
+    s.part(seg((21, 9), (21, 14), 1), VEIN, edges=False)
+    rivets(s, [(8, 10), (15, 10), (17, 10), (24, 10), (9, 26), (22, 26)])
+
+
+def boot(s, dx, dy):
+    shape = poly([(4 + dx, 9 + dy), (12 + dx, 9 + dy), (12 + dx, 20 + dy), (16 + dx, 22 + dy), (16 + dx, 27 + dy),
+                  (3.5 + dx, 27 + dy)])
+    s.part(shape, PLATE, detail=noise(1, 0.12))
+    s.part(rect(3 + dx, 8 + dy, 12 + dx, 11 + dy), LEATHER, edges=False)            # leather cuff
+    s.part(rect(3 + dx, 26 + dy, 16 + dx, 27 + dy), "#26222C", edges=False)          # sole
+    s.part(seg((7 + dx, 13 + dy), (13 + dx, 23 + dy), 1), VEIN, edges=False)         # mana vein
+    rivets(s, [(5 + dx, 14 + dy), (5 + dx, 20 + dy), (14 + dx, 24 + dy)])
+
+
+def tank_t1_boots(s):
+    boot(s, 13, -3)
+    boot(s, 0, 2)
+
+
+def mana_forge(s):
+    s.part(poly([(4, 28.5), (28, 28.5), (26, 17), (6, 17)]), STONE, detail=combine(noise(1, 0.2), rust(0.03)))
+    s.part(rect(12, 21, 20, 26), "#2A1A12", edges=False)                              # fire mouth
+    for p in [(13, 25), (15, 24), (17, 25), (19, 24), (14, 23), (18, 23)]:            # embers
+        s.dot(*p, FLAME)
+    s.dot(16, 25, "#FF8A2A")
+    s.part(poly([(11, 13), (21, 13), (19, 2), (13, 2)]), PLATE_D, detail=noise(1, 0.1))  # hood
+    s.part(ellipse(16, 15, 10, 4), PLATE, detail=noise(1, 0.1))                       # crucible
+    s.part(ellipse(16, 14.5, 7, 2.2), VEIN, edges=False)                              # molten mana
+    s.dot(13, 14, "#E8FFFF")
+    s.dot(19, 15, "#E8FFFF")
+    for p in [(7, 20), (8, 24), (24, 20), (23, 24)]:                                  # runes
+        s.dot(*p, VEIN)
+    rivets(s, [(14, 5), (18, 5), (14, 9), (18, 9)])
+
+
 ITEMS = OrderedDict([
     ("goblin_ear", (goblin_ear, "generated", "Oreja de goblin", "Goblin Ear",
                     "Prueba de que un goblin no volverá a escuchar.", "Proof that a goblin will listen no more.")),
@@ -688,6 +780,17 @@ ITEMS = OrderedDict([
                    "Una piedra sin tallar que guarda luz.", "An uncut stone that holds light.")),
     ("golden_goblin_idol", (golden_goblin_idol, "generated", "Ídolo goblin de oro", "Golden Goblin Idol",
                             "El tesoro más preciado de una tribu goblin.", "The most prized treasure of a goblin tribe.")),
+    ("tank_t1_helmet", (tank_t1_helmet, "generated", "Yelmo del Baluarte Goblin", "Goblin Bulwark Helm",
+                        "Colmillos de gran goblin templados en maná.", "Great goblin fangs tempered in mana.")),
+    ("tank_t1_chestplate", (tank_t1_chestplate, "generated", "Coraza del Baluarte Goblin", "Goblin Bulwark Cuirass",
+                            "El núcleo del pecho late y cierra las heridas.",
+                            "The core on the chest throbs and closes the wounds.")),
+    ("tank_t1_leggings", (tank_t1_leggings, "generated", "Grebas del Baluarte Goblin", "Goblin Bulwark Greaves",
+                          "Placas remachadas sobre cuero de lobo.", "Riveted plates over wolf leather.")),
+    ("tank_t1_boots", (tank_t1_boots, "generated", "Botas del Baluarte Goblin", "Goblin Bulwark Boots",
+                       "No retroceden aunque empujen cinco goblins.", "They do not budge, even with five goblins pushing.")),
+    ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
+                    "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
 ])
 PRISMATIC_FRAMES = 8
 

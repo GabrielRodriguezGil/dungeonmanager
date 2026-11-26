@@ -32,7 +32,7 @@ El `README.md` del repo es solo la **guía de uso** para quien monta las dungeon
 - Los mobs del mod heredan de `DungeonMobEntity`: no aparecen de forma natural, no hacen despawn y se animan con GeckoLib (con las animaciones `idle`, `walk` y `attack`).
 - **Balance:** los mobs de los pisos 1–5 se equilibran para jugadores de Prominence de nivel 50–65 (200–300+ PV y golpes de ~170). Las stats de vanilla se quedan muy cortas. Los de pisos más profundos parten de más daño base (ver la progresión).
 - Las estadísticas personalizables (vida, daño, etc.) y el escalado por piso solo se aplican a **mobs del namespace `dungeonmanager`**, nunca a mobs vanilla ni de otros mods.
-- Todo el loot de la dungeon es del mod (nada vanilla). Los ítems son pixel art de 32×32; GeckoLib solo para mobs.
+- Todo el loot de la dungeon es del mod (nada vanilla). Los iconos de los ítems son pixel art de 32×32. GeckoLib se usa para los mobs, la armadura puesta, las armas del mod y los bloques animados (decidido en la fase 25a).
 
 ## Reglas de compatibilidad (modpack grande)
 

@@ -1,0 +1,12 @@
+{
+  "item": "dungeonmanager:tank_t1_boots",
+  "class": "tank",
+  "tier": 1,
+  "stats": {
+    "max_health": 55,
+    "armor": 8,
+    "armor_toughness": 3,
+    "knockback_resistance": 0.1,
+    "health_regen": 1.0
+  }
+}
