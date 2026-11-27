@@ -155,7 +155,8 @@ public final class GearDurability {
 	}
 
 	/**
-	 * A ranged weapon of the mod shot one arrow ({@link DungeonBowItem#onStoppedUsing}, fase 28): wears it by 1. The
+	 * A ranged weapon of the mod shot one arrow ({@link DungeonBowItem#onStoppedUsing}, fase 28) or a staff cast one
+	 * spell ({@link DungeonStaffItem#use}, fase 29): wears it by 1. The
 	 * bow wears whether the arrow hits or not, and in either hand.
 	 */
 	public static void onRangedShot(ServerPlayerEntity player, ItemStack stack) {

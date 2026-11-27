@@ -1,7 +1,7 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
 # item (fase 25a), the warrior set and greatsword icons (fase 26), the assassin set and twin blades (fase 27), the
-# ranger set and longbow (fase 28), plus their item models and lang entries.
+# ranger set and longbow (fase 28), the mage set and staff (fase 29), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -1033,6 +1033,85 @@ def ranger_t1_longbow(s):
         s.part(ellipse(x, y, 1.6, 1.6), IVORY)
     r_feather(s, gx + 2, gy + 3, gx + 5, gy + 8)                                     # feather hanging from the grip
 
+# Mage set of floors 1-5, "Cluster Sorcerer" (fase 29): a long night-blue and violet robe embroidered with cyan
+# runes, a pointed hood, mana crystal pauldrons, a sash with vials and a twisted wooden staff with a floating mana
+# crystal among its roots (tools/generate_mage_gear.py).
+M_NIGHT, M_NIGHT_D, M_VIOLET, M_VIOLET_D = "#2B3470", "#1B2148", "#5C3D96", "#3E2868"
+M_RUNE, M_CRYSTAL = "#6FE8F0", "#8FD8FF"
+
+
+def m_crystal(s, cx, cy, rx, ry):
+    s.part(poly([(cx, cy - ry), (cx + rx, cy), (cx, cy + ry), (cx - rx, cy)]), M_CRYSTAL)
+    s.dot(int(cx - 0.5), int(cy - ry / 2), "#F0FFFF")
+
+
+def mage_t1_helmet(s):
+    s.part(poly([(19, 1), (24, 9), (27, 20), (29, 29), (3, 29), (5, 20), (9, 10), (15, 5)]), M_NIGHT, detail=weave)
+    s.part(ellipse(16, 19, 6.5, 7), SOCKET, edges=False)                             # shadowed face
+    s.dot(13, 19, M_RUNE)                                                            # eye glints
+    s.dot(19, 19, M_RUNE)
+    s.part(curve([(6, 15), (16, 11), (26, 15)], 2), M_VIOLET, detail=noise(1, 0.1))  # violet brim
+    for x in (9, 13, 19, 23):                                                        # runes on the brim
+        s.dot(x, 13 if x in (13, 19) else 14, M_RUNE)
+    s.part(poly([(4, 25), (28, 25), (29, 29), (3, 29)]), M_VIOLET_D, detail=weave)    # collar
+    m_crystal(s, 19.5, 3, 1.6, 2.4)                                                  # crystal on the tip
+
+
+def mage_t1_chestplate(s):
+    s.part(poly([(8, 6), (24, 6), (26, 30), (6, 30)]), M_NIGHT, detail=noise(1, 0.12))     # long robe
+    s.part(poly([(14, 6), (18, 6), (19, 30), (13, 30)]), M_VIOLET, detail=weave)            # violet front panel
+    for y in range(10, 29, 4):                                                       # rune embroidery
+        s.dot(16, y, M_RUNE)
+    s.part(ellipse(16, 7, 6, 2.6) - ellipse(16, 5.5, 3, 1.8), M_VIOLET_D, detail=weave)     # collar
+    for cx in (4.5, 27.5):                                                           # crystal pauldrons
+        s.part(ellipse(cx, 9, 4, 3.6), M_NIGHT_D)
+        m_crystal(s, cx, 8, 2, 3)
+    s.part(rect(7, 17, 25, 19), M_VIOLET_D, edges=False)                             # sash
+    s.part(rect(15, 17, 17, 19), BRASS)
+    for x in (9, 22):                                                                # vials on the sash
+        s.part(rect(x, 19, x + 2, 23), "#9FE6F5")
+        s.dot(x, 19, BRASS)
+
+
+def mage_t1_leggings(s):
+    s.part(rect(7, 3, 25, 5), M_VIOLET_D, edges=False)                               # sash
+    s.part(poly([(7, 6), (16, 6), (15, 29), (6, 29)]), M_NIGHT, detail=noise(1, 0.12))   # robe skirts
+    s.part(poly([(16.5, 6), (25, 6), (26, 29), (17.5, 29)]), M_NIGHT, detail=noise(1, 0.12))
+    s.part(poly([(13, 6), (19.5, 6), (19, 20), (13.5, 20)]), M_VIOLET, detail=weave)     # front flap
+    for y in (9, 13, 17):
+        s.dot(16, y, M_RUNE)
+    s.part(rect(6, 27, 15, 28), M_RUNE, edges=False)                                 # rune hems
+    s.part(rect(18, 27, 26, 28), M_RUNE, edges=False)
+
+
+def mage_boot(s, dx, dy):
+    shape = poly([(4 + dx, 9 + dy), (12 + dx, 9 + dy), (12 + dx, 20 + dy), (16 + dx, 22 + dy), (16 + dx, 27 + dy),
+                  (3.5 + dx, 27 + dy)])
+    s.part(shape, M_VIOLET_D, detail=noise(1, 0.12))                                 # soft cloth boot
+    s.part(rect(3 + dx, 9 + dy, 12 + dx, 11 + dy), M_NIGHT, edges=False)             # night-blue cuff
+    s.dot(7 + dx, 14 + dy, M_RUNE)                                                   # rune
+    s.part(curve([(14 + dx, 22 + dy), (17 + dx, 21 + dy), (17.5 + dx, 19 + dy)], 1.4), M_VIOLET_D)  # curled toe
+    s.part(rect(3 + dx, 26 + dy, 16 + dx, 27 + dy), "#1A1426", edges=False)          # sole
+
+
+def mage_t1_boots(s):
+    mage_boot(s, 13, -3)
+    mage_boot(s, 0, 2)
+
+
+def mage_t1_staff(s):
+    # On the diagonal like a vanilla tool: the foot bottom-left, the crystal top-right.
+    a, b = (4, 28), (22, 10)
+    s.part(curve([a, (10, 23), (14, 19), (18, 13), b], 2.6), WOOD_D, detail=grain(a, b))   # twisted shaft
+    s.part(curve([(8, 24), (12, 21.5)], 1), M_RUNE, edges=False)                     # rune band
+    for tip in ((20, 5), (27, 12), (25, 4.5)):                                       # roots around the crystal
+        s.part(curve([b, ((b[0] + tip[0]) / 2 + 1, (b[1] + tip[1]) / 2 + 1), tip], lambda t: 1.6 * (1 - t) + 0.6),
+               WOOD)
+    m_crystal(s, 24, 8, 2.6, 3.8)                                                    # floating mana crystal
+    s.dot(21, 7, M_RUNE)
+    s.dot(27, 9, M_RUNE)
+    s.dot(24, 3, M_RUNE)
+
 
 def mana_forge(s):
     s.part(poly([(4, 28.5), (28, 28.5), (26, 17), (6, 17)]), STONE, detail=combine(noise(1, 0.2), rust(0.03)))
@@ -1173,6 +1252,20 @@ ITEMS = OrderedDict([
                            "Thicket Stalker Longbow",
                            "Tejo, cuerda de tendón y colmillos de lobo en las puntas.",
                            "Yew, sinew string and wolf fangs on the tips.")),
+    ("mage_t1_helmet", (mage_t1_helmet, "generated", "Capucha del Hechicero del cúmulo", "Cluster Sorcerer Hood",
+                        "Su cristal oye el maná antes que su dueño.", "Its crystal hears the mana before its wearer does.")),
+    ("mage_t1_chestplate", (mage_t1_chestplate, "generated", "Túnica del Hechicero del cúmulo",
+                            "Cluster Sorcerer Robe", "Cada runa bordada guarda un estallido.",
+                            "Every embroidered rune holds a burst.")),
+    ("mage_t1_leggings", (mage_t1_leggings, "generated", "Faldones del Hechicero del cúmulo",
+                          "Cluster Sorcerer Skirts", "Ligeros como el polvo de maná que levantan.",
+                          "As light as the mana dust they stir.")),
+    ("mage_t1_boots", (mage_t1_boots, "generated", "Botas del Hechicero del cúmulo", "Cluster Sorcerer Boots",
+                       "Para quien no piensa quedarse cerca del goblin.",
+                       "For those who do not mean to stay near the goblin.")),
+    ("mage_t1_staff", (mage_t1_staff, None, "Bastón del Hechicero del cúmulo", "Cluster Sorcerer Staff",
+                       "Raíces de la cueva abrazan un cristal que nunca toca la madera.",
+                       "Cave roots cradle a crystal that never touches the wood.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
     ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",

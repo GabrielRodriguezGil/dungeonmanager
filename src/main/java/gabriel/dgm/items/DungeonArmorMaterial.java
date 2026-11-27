@@ -23,6 +23,8 @@ public record DungeonArmorMaterial(String name, int enchantability, SoundEvent e
 		SoundEvents.ITEM_ARMOR_EQUIP_LEATHER);
 	public static final DungeonArmorMaterial RANGER_T1 = new DungeonArmorMaterial("ranger_t1", 15,
 		SoundEvents.ITEM_ARMOR_EQUIP_LEATHER);
+	public static final DungeonArmorMaterial MAGE_T1 = new DungeonArmorMaterial("mage_t1", 15,
+		SoundEvents.ITEM_ARMOR_EQUIP_LEATHER);
 
 	@Override
 	public int getDurability(ArmorItem.Type type) {

@@ -221,6 +221,17 @@ public final class ModMobs {
 			.trackingTickInterval(1)
 			.build("light_bolt"));
 
+	/** Mana orb cast by the mage staff of the players (fase 29). Not summonable and without attributes. */
+	public static final EntityType<ManaOrbEntity> MANA_ORB = Registry.register(Registries.ENTITY_TYPE,
+		id("mana_orb"),
+		EntityType.Builder.<ManaOrbEntity>create(ManaOrbEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.5F, 0.5F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("mana_orb"));
+
 	private ModMobs() {
 	}
 

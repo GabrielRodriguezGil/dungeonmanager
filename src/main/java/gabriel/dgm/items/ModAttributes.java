@@ -43,8 +43,20 @@ public final class ModAttributes {
 		new ClampedEntityAttribute("attribute.name.dungeonmanager.generic.ranged_damage", 0.0D, 0.0D, 10_000.0D)
 			.setTracked(true));
 
+	/**
+	 * Power of the spells of the mod's staffs (fase 29): the staff in the main hand plus the mage armor and set bonus.
+	 * The mana orb deals this to the target it hits. Only {@link DungeonStaffItem} reads it. Used only without Spell
+	 * Power: see {@link #magicDamage}.
+	 */
+	public static final EntityAttribute MAGIC_DAMAGE = Registry.register(Registries.ATTRIBUTE,
+		new Identifier(DungeonManager.MOD_ID, "generic.magic_damage"),
+		new ClampedEntityAttribute("attribute.name.dungeonmanager.generic.magic_damage", 0.0D, 0.0D, 10_000.0D)
+			.setTracked(true));
+
 	/** {@code ranged_weapon:damage} of Ranged Weapon API (talents, jewelry and bows of Prominence). */
 	private static final Identifier EXTERNAL_RANGED_DAMAGE_ID = new Identifier("ranged_weapon", "damage");
+	/** {@code spell_power:arcane} of Spell Power (talents, jewelry, staffs and robes of Prominence). */
+	private static final Identifier EXTERNAL_MAGIC_DAMAGE_ID = new Identifier("spell_power", "arcane");
 
 	private ModAttributes() {
 	}
@@ -67,6 +79,23 @@ public final class ModAttributes {
 	public static EntityAttribute rangedDamage() {
 		EntityAttribute external = externalRangedDamage();
 		return external != null ? external : RANGED_DAMAGE;
+	}
+
+	/** The arcane spell power of Spell Power ({@code spell_power:arcane}) if that mod is installed (Prominence), or null. */
+	@Nullable
+	public static EntityAttribute externalMagicDamage() {
+		return Registries.ATTRIBUTE.getOrEmpty(EXTERNAL_MAGIC_DAMAGE_ID).orElse(null);
+	}
+
+	/**
+	 * The attribute the magic gear of this mod uses: {@code spell_power:arcane} when Spell Power is installed
+	 * (Prominence), so the staff and the mage set add to the same stat as the modpack's staffs and robes and its
+	 * talents scale it; {@link #MAGIC_DAMAGE} otherwise. Both mean the damage of a spell of coefficient 1 (the mana orb
+	 * on the target it hits).
+	 */
+	public static EntityAttribute magicDamage() {
+		EntityAttribute external = externalMagicDamage();
+		return external != null ? external : MAGIC_DAMAGE;
 	}
 
 	/** Forces the class to load, which registers the attributes. */

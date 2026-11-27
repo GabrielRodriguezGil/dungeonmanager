@@ -471,5 +471,20 @@
   "item.dungeonmanager.ranger_t1_boots": "Botas del Acechador de la espesura",
   "item.dungeonmanager.ranger_t1_boots.lore": "Pisan hojas secas sin que crujan.",
   "item.dungeonmanager.ranger_t1_longbow": "Arco largo del Acechador de la espesura",
-  "item.dungeonmanager.ranger_t1_longbow.lore": "Tejo, cuerda de tendón y colmillos de lobo en las puntas."
+  "item.dungeonmanager.ranger_t1_longbow.lore": "Tejo, cuerda de tendón y colmillos de lobo en las puntas.",
+  "attribute.name.dungeonmanager.generic.magic_damage": "Poder mágico",
+  "screen.dungeonmanager.mana_anvil.stat.magic_damage": "Poder mágico",
+  "entity.dungeonmanager.mana_orb": "Orbe de maná",
+  "death.attack.dungeonmanager.mana_orb": "%1$s estalló por el orbe de maná de %2$s",
+  "death.attack.dungeonmanager.mana_orb.item": "%1$s estalló por el orbe de maná de %2$s con %3$s",
+  "item.dungeonmanager.mage_t1_helmet": "Capucha del Hechicero del cúmulo",
+  "item.dungeonmanager.mage_t1_helmet.lore": "Su cristal oye el maná antes que su dueño.",
+  "item.dungeonmanager.mage_t1_chestplate": "Túnica del Hechicero del cúmulo",
+  "item.dungeonmanager.mage_t1_chestplate.lore": "Cada runa bordada guarda un estallido.",
+  "item.dungeonmanager.mage_t1_leggings": "Faldones del Hechicero del cúmulo",
+  "item.dungeonmanager.mage_t1_leggings.lore": "Ligeros como el polvo de maná que levantan.",
+  "item.dungeonmanager.mage_t1_boots": "Botas del Hechicero del cúmulo",
+  "item.dungeonmanager.mage_t1_boots.lore": "Para quien no piensa quedarse cerca del goblin.",
+  "item.dungeonmanager.mage_t1_staff": "Bastón del Hechicero del cúmulo",
+  "item.dungeonmanager.mage_t1_staff.lore": "Raíces de la cueva abrazan un cristal que nunca toca la madera."
 }

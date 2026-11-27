@@ -47,6 +47,20 @@ public final class GearItems {
 	public static final DungeonArmorItem RANGER_T1_BOOTS = armor("ranger_t1_boots", DungeonArmorMaterial.RANGER_T1, ArmorItem.Type.BOOTS);
 	public static final DungeonBowItem RANGER_T1_LONGBOW = bow("ranger_t1_longbow");
 
+	// Mage, floors 1–5 (fase 29): "Cluster Sorcerer"
+	public static final DungeonArmorItem MAGE_T1_HELMET = armor("mage_t1_helmet", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.HELMET);
+	public static final DungeonArmorItem MAGE_T1_CHESTPLATE = armor("mage_t1_chestplate", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.CHESTPLATE);
+	public static final DungeonArmorItem MAGE_T1_LEGGINGS = armor("mage_t1_leggings", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.LEGGINGS);
+	public static final DungeonArmorItem MAGE_T1_BOOTS = armor("mage_t1_boots", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.BOOTS);
+	public static final DungeonStaffItem MAGE_T1_STAFF = staff("mage_t1_staff");
+
+	private static DungeonStaffItem staff(String id) {
+		DungeonStaffItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
+			new DungeonStaffItem(new FabricItemSettings().maxCount(1).rarity(Rarity.EPIC)));
+		ALL.add(item);
+		return item;
+	}
+
 	private static DungeonBowItem bow(String id) {
 		DungeonBowItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
 			new DungeonBowItem(new FabricItemSettings().maxCount(1).rarity(Rarity.EPIC)));

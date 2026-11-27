@@ -46,6 +46,7 @@ public record GearStats(Identifier item, String gearClass, int tier, Map<String,
 			case "health_regen" -> ModAttributes.HEALTH_REGEN;
 			case "dungeon_damage_penalty" -> ModAttributes.DUNGEON_DAMAGE_PENALTY;
 			case "ranged_damage" -> ModAttributes.rangedDamage();
+			case "magic_damage" -> ModAttributes.magicDamage();
 			default -> {
 				Identifier id = Identifier.tryParse(key);
 				yield id != null && key.indexOf(':') > 0 ? Registries.ATTRIBUTE.get(id) : null;

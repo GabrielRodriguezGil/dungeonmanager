@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 import gabriel.dgm.items.DungeonBowItem;
+import gabriel.dgm.items.DungeonStaffItem;
 import gabriel.dgm.items.DungeonWeaponItem;
 import gabriel.dgm.items.GearItems;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
@@ -31,7 +32,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * The item model ({@code models/item/<id>.json}) is {@code builtin/entity} with identity transforms for the GUI,
  * ground and frame, so the icon model applies its own ({@code item/generated}) transforms.
  * <p>
- * Generic so that the bows (fase 28, {@link DungeonBowRenderer}) share the icon and the registration.
+ * Generic so that the bows (fase 28, {@link DungeonBowRenderer}) and the staffs (fase 29) share the icon and the
+ * registration.
  */
 public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoItemRenderer<T> {
 	private final Identifier iconModel;
@@ -69,7 +71,8 @@ public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoIt
 	public static void register() {
 		ModelLoadingPlugin.register(context -> {
 			for (Item item : GearItems.all()) {
-				if (item instanceof DungeonWeaponItem || item instanceof DungeonBowItem) {
+				if (item instanceof DungeonWeaponItem || item instanceof DungeonBowItem
+						|| item instanceof DungeonStaffItem) {
 					context.addModels(iconModel(Registries.ITEM.getId(item)));
 				}
 			}
@@ -77,6 +80,8 @@ public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoIt
 		DungeonWeaponItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer,
 			id -> new DungeonWeaponRenderer<DungeonWeaponItem>(id));
 		DungeonBowItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer, DungeonBowRenderer::new);
+		DungeonStaffItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer,
+			id -> new DungeonWeaponRenderer<DungeonStaffItem>(id));
 	}
 
 	private static void provide(Item item, Consumer<Object> consumer,

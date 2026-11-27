@@ -471,5 +471,20 @@
   "item.dungeonmanager.ranger_t1_boots": "Thicket Stalker Boots",
   "item.dungeonmanager.ranger_t1_boots.lore": "They tread dry leaves without a crackle.",
   "item.dungeonmanager.ranger_t1_longbow": "Thicket Stalker Longbow",
-  "item.dungeonmanager.ranger_t1_longbow.lore": "Yew, sinew string and wolf fangs on the tips."
+  "item.dungeonmanager.ranger_t1_longbow.lore": "Yew, sinew string and wolf fangs on the tips.",
+  "attribute.name.dungeonmanager.generic.magic_damage": "Spell Power",
+  "screen.dungeonmanager.mana_anvil.stat.magic_damage": "Spell power",
+  "entity.dungeonmanager.mana_orb": "Mana Orb",
+  "death.attack.dungeonmanager.mana_orb": "%1$s was blasted by %2$s's mana orb",
+  "death.attack.dungeonmanager.mana_orb.item": "%1$s was blasted by %2$s's mana orb using %3$s",
+  "item.dungeonmanager.mage_t1_helmet": "Cluster Sorcerer Hood",
+  "item.dungeonmanager.mage_t1_helmet.lore": "Its crystal hears the mana before its wearer does.",
+  "item.dungeonmanager.mage_t1_chestplate": "Cluster Sorcerer Robe",
+  "item.dungeonmanager.mage_t1_chestplate.lore": "Every embroidered rune holds a burst.",
+  "item.dungeonmanager.mage_t1_leggings": "Cluster Sorcerer Skirts",
+  "item.dungeonmanager.mage_t1_leggings.lore": "As light as the mana dust they stir.",
+  "item.dungeonmanager.mage_t1_boots": "Cluster Sorcerer Boots",
+  "item.dungeonmanager.mage_t1_boots.lore": "For those who do not mean to stay near the goblin.",
+  "item.dungeonmanager.mage_t1_staff": "Cluster Sorcerer Staff",
+  "item.dungeonmanager.mage_t1_staff.lore": "Cave roots cradle a crystal that never touches the wood."
 }

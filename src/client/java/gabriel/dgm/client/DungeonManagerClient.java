@@ -17,6 +17,7 @@ import gabriel.dgm.client.mobs.GoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GreatGoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GoblinShamanRenderer;
 import gabriel.dgm.client.mobs.LightBoltRenderer;
+import gabriel.dgm.client.mobs.ManaOrbRenderer;
 import gabriel.dgm.client.mobs.LuminarAcolyteRenderer;
 import gabriel.dgm.client.mobs.ShamanCircleRenderer;
 import gabriel.dgm.client.mobs.ShamanRootRenderer;
@@ -65,6 +66,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
+		EntityRendererRegistry.register(ModMobs.MANA_ORB, ManaOrbRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.MANA_FORGE_ENTITY, ManaForgeRenderer::new);
 		HandledScreens.register(ModBlocks.MANA_FORGE_SCREEN, ManaForgeScreen::new);

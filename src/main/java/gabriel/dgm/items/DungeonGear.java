@@ -7,7 +7,8 @@ import net.minecraft.item.ItemStack;
 
 /**
  * A piece of dungeon gear the mana forge makes and the mana anvil upgrades and repairs: the armor pieces
- * ({@link DungeonArmorItem}) and the weapons ({@link DungeonWeaponItem}, from fase 26; {@link DungeonBowItem}, fase 28).
+ * ({@link DungeonArmorItem}) and the weapons ({@link DungeonWeaponItem}, from fase 26; {@link DungeonBowItem}, fase 28;
+ * {@link DungeonStaffItem}, fase 29).
  */
 public interface DungeonGear {
 	/** The slot the piece works in: its armor slot, or the main hand for a weapon. */
