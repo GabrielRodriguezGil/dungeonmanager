@@ -212,14 +212,20 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Yelmo, coraza, grebas y botas: placas de hierro oscuro con colmillos de gran goblin y vetas de maná.
 - Dan mucha **vida**, **armadura** y **resistencia al empuje**, y **regeneración de vida**: curan unos puntos de vida cada segundo sin necesidad de pociones. Con las **4 piezas puestas** regeneran todavía más.
 - Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
-- No se desgastan. Se pueden encantar.
-- El tooltip indica la clase, los pisos para los que están pensadas y el bonus del set completo.
+- Se pueden encantar, salvo con **Reparación** (Mending) e **Irrompibilidad**: el equipo de la dungeon tiene su propio desgaste.
+- El tooltip indica la clase, los pisos para los que están pensadas, su durabilidad y el bonus del set completo.
+
+**Desgaste**
+- El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.
+- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos. Lo que le queda se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
+- Cuando a una pieza le queda menos del 10 %, sale un aviso. **Si llega a 0, se rompe y desaparece**, con todas sus mejoras.
+- Solo se repara en el [yunque de maná](#yunque-de-maná). Ni el yunque normal ni otros métodos de reparación sirven.
 
 Los administradores pueden cambiar las recetas y las estadísticas de las piezas con un datapack, sin tocar el mod.
 
 ## Yunque de maná
 
-Las piezas que salen de la forja se pueden **mejorar** en el **yunque de maná**, también reservado a los herreros. Cada mejora sube la pieza un nivel (**+1, +2…**) hasta **+10**.
+Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yunque de maná**, también reservado a los herreros. Cada mejora sube la pieza un nivel (**+1, +2…**) hasta **+10**.
 
 **El yunque**
 - Como la forja: está en la pestaña *Dungeon Manager* del creativo, **no se puede craftear**, en supervivencia **no se puede romper** y no lo mueven los pistones.
@@ -230,17 +236,22 @@ Las piezas que salen de la forja se pueden **mejorar** en el **yunque de maná**
 - **Monedas:** se paga con las monedas del servidor (*Lightman's Currency*). Vale **cualquier moneda**: el yunque cuenta su valor, usa primero las más pequeñas que hagan falta y te devuelve el **cambio** en el momento.
 - Los yunques de versiones anteriores pueden tener guardados materiales o monedas: se gastan primero al mejorar, y mientras quede algo aparece el botón **Retirar** para recuperarlo.
 
+**Reparar**
+- Arriba hay dos pestañas, **Mejorar** y **Reparar**. En **Reparar**, debajo de la pieza ves su durabilidad, y en el centro lo que cuesta dejarla entera.
+- Pagas **solo lo que se ha gastado**: reparar una pieza a medio gastar cuesta la mitad que una casi rota. Cada nivel de mejora encarece un poco la reparación, y la coraza cuesta más que el yelmo y las botas.
+- Se cobra igual que la mejora (materiales y monedas del inventario, con cambio). Pulsa **Reparar**: el martillo golpea un par de segundos y la pieza queda como nueva. Su nivel no cambia.
+
 **Cómo sube una pieza**
 - Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
 - Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza cuesta más que el resto y el yelmo y las botas, menos.
 - El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*) y en el tooltip (*Mejora: +4 / 10*).
-- El nivel **es de la pieza**: no se pierde nunca y no se puede pasar a otra.
+- El nivel **es de la pieza** y no se puede pasar a otra. Se pierde si la pieza se rompe por desgaste.
 
 **Con Zenith (Prominence)**
 - Las piezas se pueden **reforjar** y llevar **gemas**, y conservan su nivel. Si reforjar les cambia el nombre, el nivel sigue apareciendo en el tooltip.
 - **Cuidado con el desguace de Zenith:** si desguazas una pieza mejorada, pierdes la pieza y todas sus mejoras.
 
-Los administradores pueden cambiar con un datapack cuánto sube cada nivel, el nivel máximo, los costes y qué monedas acepta el yunque.
+Los administradores pueden cambiar con un datapack cuánto sube cada nivel, el nivel máximo, los costes de mejora y de reparación, cuántos golpes aguanta cada pieza y qué monedas acepta el yunque.
 
 ## Datos y copias de seguridad
 

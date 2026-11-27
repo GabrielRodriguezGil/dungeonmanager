@@ -41,7 +41,8 @@ import net.minecraft.util.math.MathHelper;
  * Upgrade costs of the mana anvil (fase 25b), from the datapacks, reloaded with {@code /reload}:
  * <ul>
  * <li>{@code data/<ns>/mana_anvil/*.json}: one file per tier with its level cap, the duration of the upgrade, a cost
- * multiplier per slot and the list of levels (materials and coin value of each one).</li>
+ * multiplier per slot, the list of levels (materials and coin value of each one) and, optionally, the price of a
+ * full repair ({@code "repair"}, fase 25d; without it the tier cannot be repaired).</li>
  * <li>{@code data/<ns>/mana_anvil_currency/*.json}: the coins the anvil takes and their value
  * ({@code [{"item": "lightmanscurrency:coin_copper", "value": 1}, ...]}). Unknown coin items (the mod is missing) are
  * ignored; with no known coin the coin part of every cost is skipped.</li>
@@ -77,8 +78,20 @@ public final class AnvilCosts {
 		}
 	}
 
-	/** Costs of one tier; level {@code n} (1-based) is {@code levels.get(n - 1)}. */
-	public record Tier(int tier, int maxLevel, int duration, Map<EquipmentSlot, Double> slotMultiplier, List<Level> levels) {
+	/**
+	 * Price of a full repair (from 0 to the whole durability) of a +0 piece, before the slot multiplier:
+	 * <pre>"repair": {"coins": 200, "level_percent": 8, "ingredients": [{"item": "...", "count": 20}, ...]}</pre>
+	 * A repair pays the worn fraction of it, and each upgrade level adds {@code levelPercent} %.
+	 */
+	public record Repair(long coins, double levelPercent, List<ForgeRecipe.Ingredient> ingredients) {
+		public Repair {
+			ingredients = List.copyOf(ingredients);
+		}
+	}
+
+	/** Costs of one tier; level {@code n} (1-based) is {@code levels.get(n - 1)}. {@code repair} may be null. */
+	public record Tier(int tier, int maxLevel, int duration, Map<EquipmentSlot, Double> slotMultiplier, List<Level> levels,
+			@Nullable Repair repair) {
 		public Tier {
 			slotMultiplier = Map.copyOf(slotMultiplier);
 			levels = List.copyOf(levels);
@@ -143,6 +156,30 @@ public final class AnvilCosts {
 		}
 		long coinCost = coins.isEmpty() ? 0L : (long) Math.ceil(level.coins() * multiplier - 1.0E-9D);
 		return Optional.of(new Cost(ingredients, Math.max(0L, coinCost)));
+	}
+
+	/**
+	 * Price of repairing a piece that has lost {@code wornFraction} (0..1) of its durability, at upgrade level
+	 * {@code level}: the full repair price × worn fraction × slot multiplier × (1 + level_percent / 100 × level),
+	 * rounded up (at least 1 of each material while something is worn). Empty if nothing is worn or the tier has no
+	 * repair price.
+	 */
+	public static Optional<Cost> repairCost(GearStats gear, EquipmentSlot slot, int level, double wornFraction) {
+		Tier data = tiers.get(gear.tier());
+		if (data == null || data.repair() == null || !(wornFraction > 0.0D)) {
+			return Optional.empty();
+		}
+		Repair repair = data.repair();
+		double factor = Math.min(1.0D, wornFraction) * data.slotMultiplier().getOrDefault(slot, 1.0D)
+			* (1.0D + repair.levelPercent() / 100.0D * Math.max(0, level));
+		Map<Identifier, Integer> ingredients = new LinkedHashMap<>();
+		for (ForgeRecipe.Ingredient ingredient : repair.ingredients()) {
+			int count = (int) Math.min(ForgeRecipe.MAX_COUNT, Math.max(1.0D, Math.ceil(ingredient.count() * factor - 1.0E-9D)));
+			ingredients.merge(ingredient.item(), count, Integer::sum);
+		}
+		long coinCost = coins.isEmpty() || repair.coins() <= 0L ? 0L
+			: (long) Math.max(1.0D, Math.ceil(repair.coins() * factor - 1.0E-9D));
+		return Optional.of(new Cost(ingredients, coinCost));
 	}
 
 	/** Duration of an upgrade of this tier, in ticks. */
@@ -274,7 +311,40 @@ public final class AnvilCosts {
 				levels.size(), levels.size());
 			maxLevel = levels.size();
 		}
-		return new Tier(tier, maxLevel, duration, multipliers, levels);
+		Repair repair = null;
+		if (json.has("repair")) {
+			repair = parseRepair(file, JsonHelper.getObject(json, "repair"));
+		}
+		return new Tier(tier, maxLevel, duration, multipliers, levels, repair);
+	}
+
+	@Nullable
+	private static Repair parseRepair(Identifier file, JsonObject json) {
+		List<ForgeRecipe.Ingredient> ingredients = new ArrayList<>();
+		for (JsonElement element : JsonHelper.getArray(json, "ingredients", new com.google.gson.JsonArray())) {
+			JsonObject ingredient = element.getAsJsonObject();
+			Identifier item = new Identifier(JsonHelper.getString(ingredient, "item"));
+			if (!Registries.ITEM.containsId(item)) {
+				DungeonManager.LOGGER.warn("Mana anvil {}: unknown repair ingredient {}; the tier cannot be repaired", file, item);
+				return null;
+			}
+			ingredients.add(new ForgeRecipe.Ingredient(item,
+				MathHelper.clamp(JsonHelper.getInt(ingredient, "count", 1), 1, ForgeRecipe.MAX_COUNT)));
+		}
+		if (ingredients.size() > MAX_INGREDIENTS) {
+			DungeonManager.LOGGER.warn("Mana anvil {}: the repair has more than {} ingredients", file, MAX_INGREDIENTS);
+			return null;
+		}
+		long coinCost = Math.max(0L, JsonHelper.getLong(json, "coins", 0L));
+		double percent = JsonHelper.getDouble(json, "level_percent", 0.0D);
+		if (!Double.isFinite(percent) || percent < 0.0D || percent > 1000.0D) {
+			DungeonManager.LOGGER.warn("Mana anvil {}: repair level_percent must be 0–1000; using 0", file);
+			percent = 0.0D;
+		}
+		if (ingredients.isEmpty() && coinCost == 0L) {
+			DungeonManager.LOGGER.warn("Mana anvil {}: the repair costs nothing", file);
+		}
+		return new Repair(coinCost, percent, ingredients);
 	}
 
 	@Nullable
@@ -346,6 +416,17 @@ public final class AnvilCosts {
 					buf.writeVarInt(ingredient.count());
 				}
 			}
+			Repair repair = tier.repair();
+			buf.writeBoolean(repair != null);
+			if (repair != null) {
+				buf.writeVarLong(repair.coins());
+				buf.writeDouble(repair.levelPercent());
+				buf.writeVarInt(repair.ingredients().size());
+				for (ForgeRecipe.Ingredient ingredient : repair.ingredients()) {
+					buf.writeIdentifier(ingredient.item());
+					buf.writeVarInt(ingredient.count());
+				}
+			}
 		}
 		buf.writeVarInt(coins.size());
 		for (Coin coin : coins) {
@@ -379,7 +460,18 @@ public final class AnvilCosts {
 				}
 				levels.add(new Level(coinCost, ingredients));
 			}
-			readTiers.put(tier, new Tier(tier, maxLevel, duration, multipliers, levels));
+			Repair repair = null;
+			if (buf.readBoolean()) {
+				long repairCoins = buf.readVarLong();
+				double percent = buf.readDouble();
+				List<ForgeRecipe.Ingredient> ingredients = new ArrayList<>();
+				int ingredientCount = Math.min(buf.readVarInt(), MAX_INGREDIENTS);
+				for (int i = 0; i < ingredientCount; i++) {
+					ingredients.add(new ForgeRecipe.Ingredient(buf.readIdentifier(), buf.readVarInt()));
+				}
+				repair = new Repair(repairCoins, percent, ingredients);
+			}
+			readTiers.put(tier, new Tier(tier, maxLevel, duration, multipliers, levels, repair));
 		}
 		List<Coin> readCoins = new ArrayList<>();
 		int coinCount = Math.min(buf.readVarInt(), 64);

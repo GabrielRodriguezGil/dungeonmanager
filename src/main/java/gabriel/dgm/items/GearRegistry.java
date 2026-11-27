@@ -143,7 +143,18 @@ public final class GearRegistry {
 			return null;
 		}
 		return new GearStats(item, JsonHelper.getString(json, "class", "tank"),
-			Math.max(1, JsonHelper.getInt(json, "tier", 1)), parseStatMap(JsonHelper.getObject(json, "stats")));
+			Math.max(1, JsonHelper.getInt(json, "tier", 1)), parseStatMap(JsonHelper.getObject(json, "stats")),
+			parseDurability(item, json));
+	}
+
+	/** {@code "durability"}: hits before the piece breaks; missing or 0 = it never wears out. */
+	private static int parseDurability(Identifier item, JsonObject json) {
+		int durability = JsonHelper.getInt(json, "durability", 0);
+		if (durability < 0 || durability > GearStats.MAX_DURABILITY) {
+			DungeonManager.LOGGER.warn("Dungeon gear {}: durability {} out of 0–{}; clamped", item, durability,
+				GearStats.MAX_DURABILITY);
+		}
+		return durability;
 	}
 
 	@Nullable
@@ -206,6 +217,7 @@ public final class GearRegistry {
 			buf.writeString(gear.gearClass());
 			buf.writeVarInt(gear.tier());
 			writeStatMap(buf, gear.stats());
+			buf.writeVarInt(gear.durability());
 		}
 		buf.writeVarInt(sets.size());
 		for (GearSet set : sets) {
@@ -233,7 +245,8 @@ public final class GearRegistry {
 			Identifier item = buf.readIdentifier();
 			String gearClass = buf.readString(32);
 			int tier = buf.readVarInt();
-			readStats.put(item, new GearStats(item, gearClass, tier, readStatMap(buf)));
+			Map<String, Double> pieceStats = readStatMap(buf);
+			readStats.put(item, new GearStats(item, gearClass, tier, pieceStats, buf.readVarInt()));
 		}
 		List<GearSet> readSets = new ArrayList<>();
 		int setCount = Math.min(buf.readVarInt(), 1024);

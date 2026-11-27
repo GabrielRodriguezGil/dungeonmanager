@@ -15,6 +15,7 @@ import gabriel.dgm.blocks.AnvilCosts;
 import gabriel.dgm.blocks.ForgeRecipes;
 import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.items.GearItems;
+import gabriel.dgm.items.GearDurability;
 import gabriel.dgm.items.GearRegistry;
 import gabriel.dgm.items.HealthRegenHandler;
 import gabriel.dgm.items.ModAttributes;
@@ -170,6 +171,8 @@ public class DungeonManager implements ModInitializer {
 		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new ForgeRecipes.Loader());
 		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new AnvilCosts.Loader());
 		ServerTickEvents.END_SERVER_TICK.register(HealthRegenHandler::onServerTick);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(GearDurability::onAllowDamage);
+		ServerTickEvents.END_SERVER_TICK.register(GearDurability::onServerTick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			GearRegistry.sendTo(handler.getPlayer());
 			AnvilCosts.sendTo(handler.getPlayer());

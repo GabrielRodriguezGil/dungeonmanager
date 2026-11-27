@@ -16,13 +16,14 @@ import net.minecraft.util.math.BlockPos;
 
 /**
  * Screen of the mana anvil: the piece slot (dungeon gear only, locked while upgrading) and the player inventory
- * (Upgrade charges the cost straight from it). The buttons use the vanilla button packet ({@link #onButtonClick}): {@link #BUTTON_UPGRADE} and
- * {@link #BUTTON_WITHDRAW}; the server checks the distance and the state before acting. The costs come from
+ * (Upgrade and Repair charge the cost straight from it). The buttons use the vanilla button packet
+ * ({@link #onButtonClick}): {@link #BUTTON_UPGRADE}, {@link #BUTTON_REPAIR} and {@link #BUTTON_WITHDRAW}; the server checks the distance and the state before acting. The costs come from
  * {@link AnvilCosts} (synced at login and after /reload).
  */
 public class ManaAnvilScreenHandler extends ScreenHandler {
 	public static final int BUTTON_UPGRADE = 0;
 	public static final int BUTTON_WITHDRAW = 1;
+	public static final int BUTTON_REPAIR = 2;
 	public static final int PIECE_X = 34;
 	public static final int PIECE_Y = 22;
 	public static final int BAR_X = 224;
@@ -92,6 +93,9 @@ public class ManaAnvilScreenHandler extends ScreenHandler {
 		}
 		if (id == BUTTON_UPGRADE) {
 			return anvil.startUpgrade(player);
+		}
+		if (id == BUTTON_REPAIR) {
+			return anvil.startRepair(player);
 		}
 		if (id == BUTTON_WITHDRAW) {
 			anvil.withdraw(player);

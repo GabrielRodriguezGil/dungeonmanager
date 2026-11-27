@@ -18,12 +18,17 @@ import net.minecraft.util.Identifier;
  * Every stat is a flat addition. The upgrade level of the piece (fase 25b) is stored in the stack ({@link GearData})
  * and will add a per-level pack on top of these base values.
  *
- * @param gearClass tank, warrior, assassin, ranger or mage
- * @param tier      stretch of 5 floors (1 = floors 1–5)
+ * @param gearClass  tank, warrior, assassin, ranger or mage
+ * @param tier       stretch of 5 floors (1 = floors 1–5)
+ * @param durability hits the piece takes before it breaks ({@code "durability"} in the JSON, fase 25d); 0 = it never
+ *                   wears out. The wear is stored in the stack ({@link GearData#getWear}), see {@link GearDurability}.
  */
-public record GearStats(Identifier item, String gearClass, int tier, Map<String, Double> stats) {
+public record GearStats(Identifier item, String gearClass, int tier, Map<String, Double> stats, int durability) {
+	public static final int MAX_DURABILITY = 1_000_000;
+
 	public GearStats {
 		stats = Map.copyOf(new LinkedHashMap<>(stats));
+		durability = Math.max(0, Math.min(MAX_DURABILITY, durability));
 	}
 
 	/** The attribute of a stat key (short name or full id), or null if unknown. */

@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
 import gabriel.dgm.items.GearData;
+import gabriel.dgm.items.GearDurability;
 import gabriel.dgm.items.GearRegistry;
 import gabriel.dgm.items.GearStats;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
@@ -53,6 +54,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>
  * An upgrade never fails: once started, the cost is paid and the piece gets +1 when the animation ends. While it
  * runs the piece cannot be taken out.
+ * <p>
+ * Repair (fase 25d) works the same way: it charges the worn fraction of the repair price of the tier
+ * ({@link AnvilCosts#repairCost}) and the piece is full again when the animation ends. {@code Job} says which of the
+ * two is running (0 = upgrade by default, so anvils saved before 25d load as before).
  */
 public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity, ExtendedScreenHandlerFactory {
 	public static final int PIECE_SLOT = 0;
@@ -65,6 +70,9 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	private static final String COINS_KEY = "CoinValue";
 	private static final String UPGRADE_LEFT_KEY = "UpgradeLeft";
 	private static final String UPGRADE_TOTAL_KEY = "UpgradeTotal";
+	private static final String JOB_KEY = "Job";
+	public static final int JOB_UPGRADE = 0;
+	public static final int JOB_REPAIR = 1;
 
 	private final Map<Identifier, Integer> pool = new LinkedHashMap<>();
 	private long coinValue;
@@ -77,6 +85,7 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	};
 	private int upgradeLeft;
 	private int upgradeTotal;
+	private int job = JOB_UPGRADE;
 
 	// Client side: when the last state arrived (to count the upgrade down locally).
 	private long clientReceivedAt;
@@ -105,6 +114,17 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 
 	public Optional<AnvilCosts.Cost> nextCost() {
 		return nextCost(inventory.getStack(PIECE_SLOT));
+	}
+
+	/** Price of repairing the piece in the slot, or empty (no piece, nothing worn, or no repair price for its tier). */
+	public static Optional<AnvilCosts.Cost> repairCost(ItemStack stack) {
+		GearStats gear = gearOf(stack);
+		if (gear == null || !GearDurability.isWorn(stack)) {
+			return Optional.empty();
+		}
+		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(stack));
+		return AnvilCosts.repairCost(gear, ((ArmorItem) stack.getItem()).getSlotType(), level,
+			GearDurability.wornFraction(stack));
 	}
 
 	// ------------------------------------------------------------------------------------------------ server tick
@@ -152,29 +172,23 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	 * inventory; coins overpaid come back at once as change.
 	 */
 	public boolean startUpgrade(PlayerEntity player) {
+		return start(player, nextCost(inventory.getStack(PIECE_SLOT)), JOB_UPGRADE);
+	}
+
+	/** Starts the repair of the piece if nothing is running, it is worn and the player can pay the repair. */
+	public boolean startRepair(PlayerEntity player) {
+		return start(player, repairCost(inventory.getStack(PIECE_SLOT)), JOB_REPAIR);
+	}
+
+	private boolean start(PlayerEntity player, Optional<AnvilCosts.Cost> cost, int newJob) {
 		ItemStack piece = inventory.getStack(PIECE_SLOT);
-		Optional<AnvilCosts.Cost> cost = nextCost(piece);
 		PlayerInventory playerInventory = player.getInventory();
 		if (upgradeLeft > 0 || cost.isEmpty() || !canAfford(cost.get(), playerInventory)) {
 			return false;
 		}
-		for (Map.Entry<Identifier, Integer> entry : cost.get().ingredients().entrySet()) {
-			int fromPool = Math.min(entry.getValue(), pool.getOrDefault(entry.getKey(), 0));
-			int left = pool.getOrDefault(entry.getKey(), 0) - fromPool;
-			if (left > 0) {
-				pool.put(entry.getKey(), left);
-			} else {
-				pool.remove(entry.getKey());
-			}
-			PlayerMaterials.take(playerInventory, entry.getKey(), entry.getValue() - fromPool);
-		}
-		long fromBalance = Math.min(coinValue, cost.get().coins());
-		coinValue -= fromBalance;
-		long overpaid = PlayerMaterials.payCoins(playerInventory, cost.get().coins() - fromBalance);
-		if (overpaid > 0L) {
-			AnvilCosts.change(overpaid).forEach(playerInventory::offerOrDrop);
-		}
+		charge(cost.get(), playerInventory);
 		GearStats gear = gearOf(piece);
+		job = newJob;
 		upgradeTotal = AnvilCosts.duration(gear == null ? 1 : gear.tier());
 		upgradeLeft = upgradeTotal;
 		if (world != null) {
@@ -185,15 +199,39 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		return true;
 	}
 
+	/** Takes the cost: first what the anvil keeps from before 1.26, then the player's inventory (coins with change). */
+	private void charge(AnvilCosts.Cost cost, PlayerInventory playerInventory) {
+		for (Map.Entry<Identifier, Integer> entry : cost.ingredients().entrySet()) {
+			int fromPool = Math.min(entry.getValue(), pool.getOrDefault(entry.getKey(), 0));
+			int left = pool.getOrDefault(entry.getKey(), 0) - fromPool;
+			if (left > 0) {
+				pool.put(entry.getKey(), left);
+			} else {
+				pool.remove(entry.getKey());
+			}
+			PlayerMaterials.take(playerInventory, entry.getKey(), entry.getValue() - fromPool);
+		}
+		long fromBalance = Math.min(coinValue, cost.coins());
+		coinValue -= fromBalance;
+		long overpaid = PlayerMaterials.payCoins(playerInventory, cost.coins() - fromBalance);
+		if (overpaid > 0L) {
+			AnvilCosts.change(overpaid).forEach(playerInventory::offerOrDrop);
+		}
+	}
+
 	private void finishUpgrade() {
 		ItemStack piece = inventory.getStack(PIECE_SLOT);
 		GearStats gear = gearOf(piece);
 		upgradeTotal = 0;
-		if (gear != null) {
+		if (gear != null && job == JOB_REPAIR) {
+			GearDurability.repair(piece);
+			inventory.setStack(PIECE_SLOT, piece);
+		} else if (gear != null) {
 			int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(piece));
 			GearData.setLevel(piece, AnvilCosts.clampLevel(gear.tier(), level + 1));
 			inventory.setStack(PIECE_SLOT, piece);
 		}
+		job = JOB_UPGRADE;
 		if (world instanceof ServerWorld serverWorld) {
 			double x = pos.getX() + 0.5D;
 			double y = pos.getY() + 1.1D;
@@ -299,6 +337,11 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		return upgradeLeft > 0;
 	}
 
+	/** What is running: {@link #JOB_UPGRADE} or {@link #JOB_REPAIR} (upgrade when idle). */
+	public int getJob() {
+		return job;
+	}
+
 	/** Client side: progress of the upgrade, 0..1 (counted down locally since the last update). */
 	public float getClientProgress(long worldTime) {
 		if (upgradeTotal <= 0 || upgradeLeft <= 0) {
@@ -323,6 +366,7 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		nbt.putLong(COINS_KEY, coinValue);
 		nbt.putInt(UPGRADE_LEFT_KEY, upgradeLeft);
 		nbt.putInt(UPGRADE_TOTAL_KEY, upgradeTotal);
+		nbt.putInt(JOB_KEY, job);
 	}
 
 	@Override
@@ -340,6 +384,7 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		coinValue = Math.max(0L, nbt.getLong(COINS_KEY));
 		upgradeLeft = Math.max(0, nbt.getInt(UPGRADE_LEFT_KEY));
 		upgradeTotal = Math.max(0, nbt.getInt(UPGRADE_TOTAL_KEY));
+		job = nbt.getInt(JOB_KEY) == JOB_REPAIR ? JOB_REPAIR : JOB_UPGRADE;
 		if (nbt.contains("Items")) {
 			DefaultedList<ItemStack> items = DefaultedList.ofSize(inventory.size(), ItemStack.EMPTY);
 			Inventories.readNbt(nbt, items);

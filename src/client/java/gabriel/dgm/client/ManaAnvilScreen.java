@@ -11,6 +11,7 @@ import gabriel.dgm.blocks.ManaAnvilBlockEntity;
 import gabriel.dgm.blocks.ManaAnvilScreenHandler;
 import gabriel.dgm.blocks.PlayerMaterials;
 import gabriel.dgm.items.GearData;
+import gabriel.dgm.items.GearDurability;
 import gabriel.dgm.items.GearRegistry;
 import gabriel.dgm.items.GearStats;
 import net.minecraft.client.MinecraftClient;
@@ -30,8 +31,10 @@ import net.minecraft.util.Language;
  * Screen of the mana anvil: the piece slot on the left with its level and a preview of what the next level adds,
  * the counters of the next level's cost in the middle (what the player carries plus what the anvil still keeps /
  * needed, green when enough), the coins under the preview, the progress bar on the right, and the Upgrade button
- * (Withdraw only shows while an anvil from before 1.26 still keeps something). Every action
- * goes to the server as a vanilla button click; the counters come from the anvil block entity.
+ * (Withdraw only shows while an anvil from before 1.26 still keeps something). Two tabs over the counters, Upgrade
+ * and Repair (fase 25d), choose which price the counters, the coins and the action button show; the tab is only
+ * client state. Every action goes to the server as a vanilla button click; the counters come from the anvil block
+ * entity.
  */
 public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	private static final int WIDTH = 248;
@@ -55,7 +58,10 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	private static final int MANA = 0xFF6CEBFF;
 	private static final int GREY_TEXT = 0xC0C0C0;
 
-	private ButtonWidget upgradeButton;
+	private ButtonWidget actionButton;
+	private ButtonWidget upgradeTab;
+	private ButtonWidget repairTab;
+	private boolean repairing;
 	private ButtonWidget withdrawButton;
 
 	public ManaAnvilScreen(ManaAnvilScreenHandler handler, PlayerInventory inventory, Text title) {
@@ -69,11 +75,31 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	@Override
 	protected void init() {
 		super.init();
-		upgradeButton = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_anvil.upgrade"),
-			button -> click(ManaAnvilScreenHandler.BUTTON_UPGRADE)).dimensions(x + COUNTERS_X, y + 114, 60, 20).build());
+		actionButton = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_anvil.upgrade"),
+			button -> click(repairing ? ManaAnvilScreenHandler.BUTTON_REPAIR : ManaAnvilScreenHandler.BUTTON_UPGRADE))
+			.dimensions(x + COUNTERS_X, y + 114, 60, 20).build());
+		upgradeTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_anvil.tab_upgrade"),
+			button -> setRepairing(false)).dimensions(x + COUNTERS_X - 1, y + 2, COUNTER_W, 14).build());
+		repairTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_anvil.tab_repair"),
+			button -> setRepairing(true)).dimensions(x + COUNTERS_X + COUNTER_W + 1, y + 2, COUNTER_W, 14).build());
+		setRepairing(repairing);
 		withdrawButton = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_anvil.withdraw"),
 			button -> click(ManaAnvilScreenHandler.BUTTON_WITHDRAW)).dimensions(x + COUNTERS_X + 64, y + 114, 60, 20)
 			.tooltip(Tooltip.of(Text.translatable("screen.dungeonmanager.mana_anvil.withdraw.tooltip"))).build());
+	}
+
+	/** Switches the tab: the selected one is drawn inactive, and the action button follows it. */
+	private void setRepairing(boolean value) {
+		repairing = value;
+		upgradeTab.active = repairing;
+		repairTab.active = !repairing;
+		actionButton.setMessage(Text.translatable(repairing ? "screen.dungeonmanager.mana_anvil.repair"
+			: "screen.dungeonmanager.mana_anvil.upgrade"));
+	}
+
+	/** The price the counters show: the next level, or the repair in the Repair tab. */
+	private Optional<AnvilCosts.Cost> currentCost(ItemStack piece) {
+		return repairing ? ManaAnvilBlockEntity.repairCost(piece) : ManaAnvilBlockEntity.nextCost(piece);
 	}
 
 	private void click(int id) {
@@ -97,8 +123,8 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	protected void handledScreenTick() {
 		super.handledScreenTick();
 		ManaAnvilBlockEntity anvil = anvil();
-		Optional<AnvilCosts.Cost> cost = ManaAnvilBlockEntity.nextCost(piece());
-		upgradeButton.active = anvil != null && cost.isPresent() && !anvil.isUpgrading() && playerInventory() != null
+		Optional<AnvilCosts.Cost> cost = currentCost(piece());
+		actionButton.active = anvil != null && cost.isPresent() && !anvil.isUpgrading() && playerInventory() != null
 			&& anvil.canAfford(cost.get(), playerInventory());
 		withdrawButton.visible = anvil != null && anvil.hasDeposits();
 		withdrawButton.active = withdrawButton.visible && !anvil.isUpgrading();
@@ -136,8 +162,12 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		ManaAnvilBlockEntity anvil = anvil();
 		ItemStack piece = piece();
 		GearStats gear = ManaAnvilBlockEntity.gearOf(piece);
-		Optional<AnvilCosts.Cost> cost = ManaAnvilBlockEntity.nextCost(piece);
-		drawPieceInfo(context, gear, piece);
+		Optional<AnvilCosts.Cost> cost = currentCost(piece);
+		if (repairing) {
+			drawDurabilityInfo(context, gear, piece);
+		} else {
+			drawPieceInfo(context, gear, piece);
+		}
 
 		PlayerInventory carried = playerInventory();
 		if (cost.isPresent() && anvil != null && carried != null) {
@@ -164,6 +194,7 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 			}
 		} else {
 			Text hint = gear == null ? Text.translatable("screen.dungeonmanager.mana_anvil.no_piece")
+				: repairing ? repairHint(gear, piece)
 				: AnvilCosts.tier(gear.tier()) == null ? Text.translatable("screen.dungeonmanager.mana_anvil.no_costs")
 				: Text.translatable("screen.dungeonmanager.mana_anvil.max");
 			context.drawTextWrapped(textRenderer, hint, x + COUNTERS_X + 2, y + COUNTERS_Y + 4, 2 * COUNTER_W - 4, GREY);
@@ -178,6 +209,35 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 			float progress = anvil.getClientProgress(client.world.getTime());
 			int filled = (int) ((barBottom - barTop) * progress);
 			context.fill(barX + 1, barTop + 1, barX + 5, barTop + 1 + Math.max(0, filled - 2), MANA);
+		}
+	}
+
+	/** Why the Repair tab has no price: the piece does not wear out, its tier has no repair price, or it is full. */
+	private static Text repairHint(GearStats gear, ItemStack piece) {
+		AnvilCosts.Tier tier = AnvilCosts.tier(gear.tier());
+		if (!GearDurability.hasDurability(piece)) {
+			return Text.translatable("screen.dungeonmanager.mana_anvil.no_durability");
+		}
+		if (tier == null || tier.repair() == null) {
+			return Text.translatable("screen.dungeonmanager.mana_anvil.no_repair");
+		}
+		return Text.translatable("screen.dungeonmanager.mana_anvil.full");
+	}
+
+	/** Durability line of the Repair tab ("1200 / 2500 → 2500"), under the piece slot. */
+	private void drawDurabilityInfo(DrawContext context, GearStats gear, ItemStack piece) {
+		if (gear == null || gear.durability() <= 0) {
+			return;
+		}
+		int left = x + LEFT_X + 4;
+		int top = y + ManaAnvilScreenHandler.PIECE_Y + 22;
+		context.drawText(textRenderer, Text.translatable("screen.dungeonmanager.mana_anvil.durability"), left, top,
+			0xFFD87A, true);
+		Text now = Text.literal(GearDurability.remaining(piece) + " / " + gear.durability())
+			.formatted(GearDurability.color(piece));
+		context.drawText(textRenderer, now, left, top + 12, 0xFFFFFF, false);
+		if (GearDurability.isWorn(piece)) {
+			context.drawText(textRenderer, Text.literal("→ " + gear.durability()), left, top + 22, GREEN, false);
 		}
 	}
 
@@ -259,14 +319,10 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
 		context.drawText(textRenderer, title, 8, 6, 0xD0E8FF, false);
 		context.drawText(textRenderer, playerInventoryTitle, playerInventoryTitleX, playerInventoryTitleY, 0xC0C0C0, false);
-		if (ManaAnvilBlockEntity.nextCost(piece()).isPresent()) {
-			context.drawText(textRenderer, Text.translatable("screen.dungeonmanager.mana_anvil.cost"), COUNTERS_X, 6,
-				0xFFD87A, false);
-		}
 	}
 
 	private void renderHoverTooltips(DrawContext context, int mouseX, int mouseY) {
-		Optional<AnvilCosts.Cost> cost = ManaAnvilBlockEntity.nextCost(piece());
+		Optional<AnvilCosts.Cost> cost = currentCost(piece());
 		ManaAnvilBlockEntity anvil = anvil();
 		PlayerInventory carried = playerInventory();
 		if (cost.isPresent()) {

@@ -114,6 +114,22 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem {
 		return builder.build();
 	}
 
+	/** Durability bar of the mod (fase 25d): shown once the piece has taken a hit. */
+	@Override
+	public boolean isItemBarVisible(ItemStack stack) {
+		return GearDurability.isWorn(stack);
+	}
+
+	@Override
+	public int getItemBarStep(ItemStack stack) {
+		return GearDurability.barStep(stack);
+	}
+
+	@Override
+	public int getItemBarColor(ItemStack stack) {
+		return GearDurability.barColor(stack);
+	}
+
 	/** The name with the upgrade level: "Goblin Bulwark Helm +4" (nothing at +0). */
 	@Override
 	public Text getName(ItemStack stack) {
@@ -150,6 +166,10 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem {
 				.formatted(level >= tier.maxLevel() ? Formatting.LIGHT_PURPLE : Formatting.AQUA));
 		} else if (level > 0) {
 			tooltip.add(Text.translatable("gear.dungeonmanager.level_uncapped", level).formatted(Formatting.AQUA));
+		}
+		if (gear.durability() > 0) {
+			tooltip.add(Text.translatable("gear.dungeonmanager.durability", GearDurability.remaining(stack),
+				gear.durability()).formatted(GearDurability.color(stack)));
 		}
 		Optional<GearSet> set = GearRegistry.setOf(this);
 		if (set.isPresent() && !set.get().bonus().isEmpty()) {

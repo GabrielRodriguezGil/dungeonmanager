@@ -2,6 +2,7 @@
   "item": "dungeonmanager:tank_t1_helmet",
   "class": "tank",
   "tier": 1,
+  "durability": 2500,
   "stats": {
     "max_health": 65,
     "armor": 10,

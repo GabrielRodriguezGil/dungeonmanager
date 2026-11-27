@@ -8,6 +8,16 @@
     "legs": 1.1,
     "feet": 0.8
   },
+  "repair": {
+    "coins": 200,
+    "level_percent": 8,
+    "ingredients": [
+      {"item": "dungeonmanager:goblin_ear", "count": 20},
+      {"item": "dungeonmanager:great_goblin_fang", "count": 4},
+      {"item": "dungeonmanager:wolf_fang", "count": 2},
+      {"item": "dungeonmanager:mana_core_tiny_murky", "count": 16}
+    ]
+  },
   "levels": [
     {
       "coins": 100,
