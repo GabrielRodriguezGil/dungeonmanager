@@ -1,7 +1,9 @@
 package gabriel.dgm.client.gear;
 
 import java.util.function.Consumer;
+import java.util.function.Function;
 
+import gabriel.dgm.items.DungeonBowItem;
 import gabriel.dgm.items.DungeonWeaponItem;
 import gabriel.dgm.items.GearItems;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
@@ -16,6 +18,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import software.bernie.geckolib.animatable.client.RenderProvider;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.model.DefaultedItemGeoModel;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
@@ -27,8 +30,10 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * <p>
  * The item model ({@code models/item/<id>.json}) is {@code builtin/entity} with identity transforms for the GUI,
  * ground and frame, so the icon model applies its own ({@code item/generated}) transforms.
+ * <p>
+ * Generic so that the bows (fase 28, {@link DungeonBowRenderer}) share the icon and the registration.
  */
-public class DungeonWeaponRenderer extends GeoItemRenderer<DungeonWeaponItem> {
+public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoItemRenderer<T> {
 	private final Identifier iconModel;
 
 	public DungeonWeaponRenderer(Identifier itemId) {
@@ -64,23 +69,26 @@ public class DungeonWeaponRenderer extends GeoItemRenderer<DungeonWeaponItem> {
 	public static void register() {
 		ModelLoadingPlugin.register(context -> {
 			for (Item item : GearItems.all()) {
-				if (item instanceof DungeonWeaponItem) {
+				if (item instanceof DungeonWeaponItem || item instanceof DungeonBowItem) {
 					context.addModels(iconModel(Registries.ITEM.getId(item)));
 				}
 			}
 		});
-		DungeonWeaponItem.RENDERER_FACTORY = DungeonWeaponRenderer::provide;
+		DungeonWeaponItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer,
+			id -> new DungeonWeaponRenderer<DungeonWeaponItem>(id));
+		DungeonBowItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer, DungeonBowRenderer::new);
 	}
 
-	private static void provide(DungeonWeaponItem item, Consumer<Object> consumer) {
+	private static void provide(Item item, Consumer<Object> consumer,
+			Function<Identifier, BuiltinModelItemRenderer> factory) {
 		Identifier id = Registries.ITEM.getId(item);
 		consumer.accept(new RenderProvider() {
-			private DungeonWeaponRenderer renderer;
+			private BuiltinModelItemRenderer renderer;
 
 			@Override
 			public BuiltinModelItemRenderer getCustomRenderer() {
 				if (renderer == null) {
-					renderer = new DungeonWeaponRenderer(id);
+					renderer = factory.apply(id);
 				}
 				return renderer;
 			}

@@ -1,0 +1,9 @@
+{
+  "item": "dungeonmanager:ranger_t1_longbow",
+  "class": "ranger",
+  "tier": 1,
+  "durability": 3000,
+  "stats": {
+    "ranged_damage": 10
+  }
+}

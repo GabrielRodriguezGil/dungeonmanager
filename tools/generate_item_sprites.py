@@ -1,6 +1,7 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
-# item (fase 25a), the warrior set and greatsword icons (fase 26), the assassin set and twin blades (fase 27), plus their item models and lang entries.
+# item (fase 25a), the warrior set and greatsword icons (fase 26), the assassin set and twin blades (fase 27), the
+# ranger set and longbow (fase 28), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -935,6 +936,104 @@ def assassin_t1_twin_blades(s):
     s.dot(15, 15, "#E8FFFF")
 
 
+# Ranger set of floors 1-5, "Thicket Stalker" (fase 28): moss-green and brown leather, a short hooded cape, a quiver
+# on the back, an archer's bracer, feathers, wolf fangs and green-cyan mana veins (tools/generate_ranger_gear.py).
+R_MOSS, R_MOSS_D, R_HIDE, R_HIDE_D = "#4F6B3A", "#34472A", "#6B4F35", "#4A3624"
+R_FEATHER, R_GREEN = "#D8D2BC", "#5FE39A"
+
+
+def r_feather(s, x0, y0, x1, y1, col=R_FEATHER):
+    s.part(seg((x0, y0), (x1, y1), 1.6), col, detail=noise(1, 0.2))
+    s.dot(int(x1), int(y1), "#3A3A30")                                               # dark tip
+
+
+def ranger_t1_helmet(s):
+    s.part(poly([(16, 2), (25, 8), (27.5, 19), (29, 29), (3, 29), (4.5, 19), (7, 8)]), R_MOSS_D, detail=weave)  # hood
+    s.part(ellipse(16, 17.5, 6.5, 7), SOCKET, edges=False)                           # shadowed face
+    s.dot(13, 17, "#B8FFD8")                                                         # eye glints
+    s.dot(19, 17, "#B8FFD8")
+    s.part(poly([(4, 24), (28, 24), (29, 29), (3, 29)]), R_MOSS, detail=weave)       # short cape over the shoulders
+    s.part(curve([(7, 11), (16, 8.5), (25, 11)], 1), R_GREEN, edges=False)           # vein along the brim
+    r_feather(s, 23, 9, 28, 2)                                                       # feather tucked in the hood
+    s.part(curve([(9, 24.5), (9.5, 27), (8.5, 29.5)], lambda t: 1.8 * (1 - t) + 0.5), IVORY)  # wolf fang
+
+
+def ranger_t1_chestplate(s):
+    s.part(seg((24, 3), (27, 13), 3.4), R_HIDE_D, detail=noise(1, 0.1))              # quiver behind the shoulder
+    for x, y, col in ((23, 2, R_FEATHER), (25.5, 1.5, R_FEATHER), (28, 3, R_MOSS)):
+        r_feather(s, x + 0.5, y + 2.5, x, y, col)                                    # fletchings
+    s.part(poly([(8, 7), (24, 7), (24.5, 28.5), (7.5, 28.5)]), R_MOSS, detail=noise(1, 0.12))   # jerkin
+    s.part(ellipse(4.5, 10, 4, 4.5) | ellipse(27.5, 10, 4, 4.5), R_HIDE)            # leather shoulders
+    s.part(ellipse(16, 7.5, 9.5, 3.4) - ellipse(16, 5.5, 4, 2.4), R_MOSS_D, detail=weave)  # hood drape
+    s.part(seg((8, 10), (24.5, 25), 2.4), R_HIDE_D, detail=noise(1, 0.1))            # quiver strap
+    s.part(seg((16, 12), (16, 22), 1), R_GREEN, edges=False)                         # vein down the jerkin
+    s.part(ellipse(16, 9.5, 1.6, 1.6), R_GREEN)                                      # cape clasp
+    s.dot(15, 9, "#E8FFFF")
+    s.part(rect(8, 24, 24, 26), R_HIDE_D, edges=False)                               # belt
+    s.part(rect(15, 24, 17, 26), BRASS)
+    s.part(curve([(10, 26.5), (10.5, 29), (9.5, 31)], lambda t: 1.8 * (1 - t) + 0.5), IVORY)  # belt fang
+
+
+def ranger_t1_leggings(s):
+    s.part(rect(7, 3, 25, 5), R_HIDE_D, edges=False)                                # belt
+    s.part(poly([(7, 6), (16, 6), (15, 28.5), (8.5, 28.5)]), R_HIDE, detail=noise(1, 0.12))
+    s.part(poly([(16.5, 6), (25, 6), (23.5, 28.5), (17.5, 28.5)]), R_HIDE, detail=noise(1, 0.12))
+    s.part(poly([(12.5, 6), (20, 6), (19, 15), (13.5, 15)]), R_MOSS, detail=weave)   # moss cloth flap
+    s.part(rect(7, 12, 15, 13), R_HIDE_D, edges=False)                              # thigh straps
+    s.part(rect(17, 12, 24, 13), R_HIDE_D, edges=False)
+    for cx in (11.5, 20.5):                                                          # knee pads with veins
+        s.part(ellipse(cx, 19, 2.8, 2.4), R_MOSS_D)
+        s.dot(int(cx), 19, R_GREEN)
+
+
+def ranger_boot(s, dx, dy):
+    shape = poly([(4 + dx, 9 + dy), (12 + dx, 9 + dy), (12 + dx, 20 + dy), (16 + dx, 22 + dy), (16 + dx, 27 + dy),
+                  (3.5 + dx, 27 + dy)])
+    s.part(shape, R_HIDE, detail=noise(1, 0.12))                                     # soft leather boot
+    s.part(rect(3 + dx, 9 + dy, 12 + dx, 11 + dy), R_MOSS_D, edges=False)            # folded moss cuff
+    s.part(rect(3 + dx, 16 + dy, 12 + dx, 17 + dy), R_HIDE_D, edges=False)           # ankle strap
+    s.part(seg((6 + dx, 12 + dy), (6 + dx, 15 + dy), 1), R_GREEN, edges=False)       # vein
+    s.part(rect(3 + dx, 26 + dy, 16 + dx, 27 + dy), "#2A2018", edges=False)          # sole
+
+
+def ranger_t1_boots(s):
+    ranger_boot(s, 13, -3)
+    ranger_boot(s, 0, 2)
+
+
+def ranger_t1_longbow(s):
+    # As the vanilla bow: the bow on the diagonal from bottom-left to top-right, belly to the top-left, string on
+    # the other side.
+    p0, p1, p2 = (3, 29), (2, 2), (29, 3)
+
+    def at(t):
+        return ((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+    limb = set()
+    for k in range(100):
+        t = k / 99
+        x, y = at(t)
+        w = 3.4 - 2.0 * abs(t - 0.5) * 2
+        limb |= ellipse(x, y, w / 2, w / 2)
+    s.part(limb, WOOD_D, detail=grain(p0, p2))
+    s.part(seg((28, 4), (4, 28), 1), STRING, edges=False)                             # string
+    for t0 in (0.18, 0.82):                                                          # green veins on the limbs
+        a, b = at(t0 - 0.07), at(t0 + 0.07)
+        s.part(seg(a, b, 1), R_GREEN, edges=False)
+    grip = set()
+    for k in range(20):
+        x, y = at(0.43 + 0.14 * k / 19)
+        grip |= ellipse(x, y, 2.2, 2.2)
+    s.part(grip, R_MOSS, detail=bands(at(0.43), at(0.57), 1))                       # moss-wrapped grip
+    gx, gy = at(0.5)
+    s.part(ellipse(gx + 0.5, gy + 0.5, 1.2, 1.2), R_GREEN)                           # mana gem on the grip
+    s.dot(int(gx), int(gy), "#E8FFFF")
+    for t in (0.0, 1.0):                                                             # fang nocks at the tips
+        x, y = at(t)
+        s.part(ellipse(x, y, 1.6, 1.6), IVORY)
+    r_feather(s, gx + 2, gy + 3, gx + 5, gy + 8)                                     # feather hanging from the grip
+
+
 def mana_forge(s):
     s.part(poly([(4, 28.5), (28, 28.5), (26, 17), (6, 17)]), STONE, detail=combine(noise(1, 0.2), rust(0.03)))
     s.part(rect(12, 21, 20, 26), "#2A1A12", edges=False)                              # fire mouth
@@ -1059,6 +1158,21 @@ ITEMS = OrderedDict([
                                  "Cave Shadow Twin Blades",
                                  "Dos hojas, una empuñadura y ningún momento de calma.",
                                  "Two blades, one grip and no moment of rest.")),
+    ("ranger_t1_helmet", (ranger_t1_helmet, "generated", "Capucha del Acechador de la espesura",
+                          "Thicket Stalker Hood", "Bajo el musgo, nadie ve de dónde vino la flecha.",
+                          "Under the moss, no one sees where the arrow came from.")),
+    ("ranger_t1_chestplate", (ranger_t1_chestplate, "generated", "Jubón del Acechador de la espesura",
+                              "Thicket Stalker Jerkin", "Un carcaj a la espalda y un goblin menos en cada aliento.",
+                              "A quiver on the back and one goblin fewer with every breath.")),
+    ("ranger_t1_leggings", (ranger_t1_leggings, "generated", "Calzas del Acechador de la espesura",
+                            "Thicket Stalker Leggings", "Hechas para esperar quieto entre helechos.",
+                            "Made for waiting still among the ferns.")),
+    ("ranger_t1_boots", (ranger_t1_boots, "generated", "Botas del Acechador de la espesura", "Thicket Stalker Boots",
+                         "Pisan hojas secas sin que crujan.", "They tread dry leaves without a crackle.")),
+    ("ranger_t1_longbow", (ranger_t1_longbow, None, "Arco largo del Acechador de la espesura",
+                           "Thicket Stalker Longbow",
+                           "Tejo, cuerda de tendón y colmillos de lobo en las puntas.",
+                           "Yew, sinew string and wolf fangs on the tips.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
     ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",

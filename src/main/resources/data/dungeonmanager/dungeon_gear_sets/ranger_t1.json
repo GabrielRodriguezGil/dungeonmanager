@@ -1,0 +1,11 @@
+{
+  "pieces": [
+    "dungeonmanager:ranger_t1_helmet",
+    "dungeonmanager:ranger_t1_chestplate",
+    "dungeonmanager:ranger_t1_leggings",
+    "dungeonmanager:ranger_t1_boots"
+  ],
+  "bonus": {
+    "ranged_damage": 4
+  }
+}

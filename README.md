@@ -228,10 +228,18 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Viene con su arma: las **Dagas gemelas de la Sombra de la cueva**, una empuñadura con una hoja curva en cada extremo. Pegan menos por golpe que el espadón, pero muchísimo más rápido. Con *Better Combat* (Prominence) encadenan un combo rápido de tajos. Admiten los encantamientos de espada, salvo Reparación e Irrompibilidad.
 - También es la recompensa por terminar los pisos 1–5. Sus piezas piden sobre todo **colmillos de lobo**, y el jubón y las dagas, **dagas oxidadas**.
 
+**Set de ranger de los pisos 1–5: Acechador de la espesura**
+- Capucha, jubón, calzas y botas: cuero verde musgo y pardo, una capa corta, un carcaj a la espalda, brazal de arquero y vetas de maná verdes.
+- Aguanta lo mismo que el asesino, pero su fuerte es el **daño a distancia**: cada pieza da algo de vida y armadura y **daño a distancia**, y con las **4 piezas puestas** sube todavía más.
+- Viene con su arma: el **Arco largo del Acechador de la espesura**. Se tensa como un arco normal y usa las flechas del inventario (también las de efecto y las espectrales). Cuanto más tensas, más pega; a tensión completa, con el set entero, cada flecha pega bastante más que la de un arco corriente. Admite Poder, Llama, Retroceso e Infinidad, pero no Reparación ni Irrompibilidad.
+- En Prominence, el daño a distancia del set y del arco es **el mismo que el del modpack**: se suma al de tus talentos y joyas, sube con sus porcentajes y sale en tus estadísticas. Por eso el set también mejora los demás arcos del modpack.
+- Sin Prominence, el daño a distancia del set **solo lo aprovecha el arco del mod**: con un arco normal o de otro mod, las piezas solo dan vida y defensa.
+- También es la recompensa por terminar los pisos 1–5. El jubón y el arco piden **arcos rotos** de los goblins arqueros.
+
 **Desgaste**
 - El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.
-- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**, y las del asesino, unos **1500**.
-- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
+- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**, y las del asesino y el ranger, unos **1500**.
+- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. El arco largo gasta 1 punto por flecha disparada (acierte o no) y aguanta unas **3000**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
 - Cuando a una pieza le queda menos del 10 %, sale un aviso. **Si llega a 0, se rompe y desaparece**, con todas sus mejoras.
 - Solo se repara en el [yunque de maná](#yunque-de-maná). Ni el yunque normal ni otros métodos de reparación sirven.
 
@@ -256,7 +264,7 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 - Se cobra igual que la mejora (materiales y monedas del inventario, con cambio). Pulsa **Reparar**: el martillo golpea un par de segundos y la pieza queda como nueva. Su nivel no cambia.
 
 **Cómo sube una pieza**
-- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
+- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño), y el ranger, eso mismo y **daño a distancia** (el arco también). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
 - Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza y las armas cuestan más que el resto, y el yelmo y las botas, menos.
 - El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*) y en el tooltip (*Mejora: +4 / 10*).
 - El nivel **es de la pieza** y no se puede pasar a otra. Se pierde si la pieza se rompe por desgaste.

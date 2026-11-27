@@ -1,0 +1,38 @@
+{
+  "result": "dungeonmanager:ranger_t1_chestplate",
+  "duration": 100,
+  "ingredients": [
+    {
+      "item": "dungeonmanager:goblin_ear",
+      "count": 48
+    },
+    {
+      "item": "dungeonmanager:great_goblin_fang",
+      "count": 9
+    },
+    {
+      "item": "dungeonmanager:wolf_fang",
+      "count": 11
+    },
+    {
+      "item": "dungeonmanager:broken_bow",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:goblin_spear",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_core_tiny_murky",
+      "count": 36
+    },
+    {
+      "item": "dungeonmanager:mana_core_small_murky",
+      "count": 6
+    },
+    {
+      "item": "dungeonmanager:mana_core_medium_murky",
+      "count": 1
+    }
+  ]
+}

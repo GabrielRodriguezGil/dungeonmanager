@@ -40,6 +40,20 @@ public final class GearItems {
 	public static final DungeonArmorItem ASSASSIN_T1_BOOTS = armor("assassin_t1_boots", DungeonArmorMaterial.ASSASSIN_T1, ArmorItem.Type.BOOTS);
 	public static final DungeonWeaponItem ASSASSIN_T1_TWIN_BLADES = weapon("assassin_t1_twin_blades", 15);
 
+	// Ranger, floors 1–5 (fase 28): "Thicket Stalker"
+	public static final DungeonArmorItem RANGER_T1_HELMET = armor("ranger_t1_helmet", DungeonArmorMaterial.RANGER_T1, ArmorItem.Type.HELMET);
+	public static final DungeonArmorItem RANGER_T1_CHESTPLATE = armor("ranger_t1_chestplate", DungeonArmorMaterial.RANGER_T1, ArmorItem.Type.CHESTPLATE);
+	public static final DungeonArmorItem RANGER_T1_LEGGINGS = armor("ranger_t1_leggings", DungeonArmorMaterial.RANGER_T1, ArmorItem.Type.LEGGINGS);
+	public static final DungeonArmorItem RANGER_T1_BOOTS = armor("ranger_t1_boots", DungeonArmorMaterial.RANGER_T1, ArmorItem.Type.BOOTS);
+	public static final DungeonBowItem RANGER_T1_LONGBOW = bow("ranger_t1_longbow");
+
+	private static DungeonBowItem bow(String id) {
+		DungeonBowItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
+			new DungeonBowItem(new FabricItemSettings().maxCount(1).rarity(Rarity.EPIC)));
+		ALL.add(item);
+		return item;
+	}
+
 	private static DungeonWeaponItem weapon(String id, int enchantability) {
 		DungeonWeaponItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
 			new DungeonWeaponItem(enchantability, new FabricItemSettings().rarity(Rarity.EPIC)));

@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:ranger_t1_helmet",
+  "class": "ranger",
+  "tier": 1,
+  "durability": 1500,
+  "stats": {
+    "max_health": 25,
+    "armor": 3,
+    "armor_toughness": 1,
+    "health_regen": 0.3,
+    "ranged_damage": 3
+  }
+}

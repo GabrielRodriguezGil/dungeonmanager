@@ -1,5 +1,7 @@
 package gabriel.dgm.items;
 
+import org.jetbrains.annotations.Nullable;
+
 import gabriel.dgm.DungeonManager;
 import net.minecraft.entity.attribute.ClampedEntityAttribute;
 import net.minecraft.entity.attribute.EntityAttribute;
@@ -31,7 +33,40 @@ public final class ModAttributes {
 		new ClampedEntityAttribute("attribute.name.dungeonmanager.generic.dungeon_damage_penalty", 0.0D, 0.0D, 100.0D)
 			.setTracked(true));
 
+	/**
+	 * Damage of an arrow shot at full draw by a ranged weapon of this mod (fase 28): the bow in the main hand plus the
+	 * ranger armor and set bonus. Only {@link DungeonBowItem} reads it; vanilla and other mods' bows ignore it. Used only
+	 * without Ranged Weapon API: see {@link #rangedDamage}.
+	 */
+	public static final EntityAttribute RANGED_DAMAGE = Registry.register(Registries.ATTRIBUTE,
+		new Identifier(DungeonManager.MOD_ID, "generic.ranged_damage"),
+		new ClampedEntityAttribute("attribute.name.dungeonmanager.generic.ranged_damage", 0.0D, 0.0D, 10_000.0D)
+			.setTracked(true));
+
+	/** {@code ranged_weapon:damage} of Ranged Weapon API (talents, jewelry and bows of Prominence). */
+	private static final Identifier EXTERNAL_RANGED_DAMAGE_ID = new Identifier("ranged_weapon", "damage");
+
 	private ModAttributes() {
+	}
+
+	/**
+	 * The ranged damage attribute of Ranged Weapon API ({@code ranged_weapon:damage}) if that mod is installed
+	 * (Prominence), or null.
+	 */
+	@Nullable
+	public static EntityAttribute externalRangedDamage() {
+		return Registries.ATTRIBUTE.getOrEmpty(EXTERNAL_RANGED_DAMAGE_ID).orElse(null);
+	}
+
+	/**
+	 * The attribute the ranged gear of this mod uses: {@code ranged_weapon:damage} when Ranged Weapon API is installed
+	 * (Prominence), so the bow and the ranger set add to the same stat as the modpack's bows and its talents, jewelry
+	 * and stat screens scale and show it; {@link #RANGED_DAMAGE} otherwise. Both mean the damage of an arrow at full
+	 * draw (Ranged Weapon API multiplies the vanilla arrow, 6 at full draw, by value / 6).
+	 */
+	public static EntityAttribute rangedDamage() {
+		EntityAttribute external = externalRangedDamage();
+		return external != null ? external : RANGED_DAMAGE;
 	}
 
 	/** Forces the class to load, which registers the attributes. */

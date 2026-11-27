@@ -412,6 +412,7 @@
   "gear_class.dungeonmanager.mage": "Mage",
   "attribute.name.dungeonmanager.generic.health_regen": "Health Regeneration (HP/s)",
   "attribute.name.dungeonmanager.generic.dungeon_damage_penalty": "Reduced Damage to Dungeon Creatures (%)",
+  "attribute.name.dungeonmanager.generic.ranged_damage": "Ranged Damage",
   "item.dungeonmanager.mana_forge": "Mana Forge",
   "item.dungeonmanager.mana_anvil": "Mana Anvil",
   "item.dungeonmanager.mana_anvil.lore": "Every blow of its hammer wakes a little more of the mana in the piece.",
@@ -448,6 +449,7 @@
   "screen.dungeonmanager.mana_anvil.stat.movement_speed": "Speed",
   "screen.dungeonmanager.mana_anvil.stat.health_regen": "HP/s",
   "screen.dungeonmanager.mana_anvil.stat.dungeon_damage_penalty": "−% dmg",
+  "screen.dungeonmanager.mana_anvil.stat.ranged_damage": "Ranged dmg",
   "gear.dungeonmanager.level": "Upgrade: +%s / %s",
   "gear.dungeonmanager.level_uncapped": "Upgrade: +%s",
   "item.dungeonmanager.assassin_t1_helmet": "Cave Shadow Hood",
@@ -459,5 +461,15 @@
   "item.dungeonmanager.assassin_t1_boots": "Cave Shadow Boots",
   "item.dungeonmanager.assassin_t1_boots.lore": "Wrapped in cloth to leave no echo on the rock.",
   "item.dungeonmanager.assassin_t1_twin_blades": "Cave Shadow Twin Blades",
-  "item.dungeonmanager.assassin_t1_twin_blades.lore": "Two blades, one grip and no moment of rest."
+  "item.dungeonmanager.assassin_t1_twin_blades.lore": "Two blades, one grip and no moment of rest.",
+  "item.dungeonmanager.ranger_t1_helmet": "Thicket Stalker Hood",
+  "item.dungeonmanager.ranger_t1_helmet.lore": "Under the moss, no one sees where the arrow came from.",
+  "item.dungeonmanager.ranger_t1_chestplate": "Thicket Stalker Jerkin",
+  "item.dungeonmanager.ranger_t1_chestplate.lore": "A quiver on the back and one goblin fewer with every breath.",
+  "item.dungeonmanager.ranger_t1_leggings": "Thicket Stalker Leggings",
+  "item.dungeonmanager.ranger_t1_leggings.lore": "Made for waiting still among the ferns.",
+  "item.dungeonmanager.ranger_t1_boots": "Thicket Stalker Boots",
+  "item.dungeonmanager.ranger_t1_boots.lore": "They tread dry leaves without a crackle.",
+  "item.dungeonmanager.ranger_t1_longbow": "Thicket Stalker Longbow",
+  "item.dungeonmanager.ranger_t1_longbow.lore": "Yew, sinew string and wolf fangs on the tips."
 }

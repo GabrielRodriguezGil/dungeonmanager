@@ -412,6 +412,7 @@
   "gear_class.dungeonmanager.mage": "Mago",
   "attribute.name.dungeonmanager.generic.health_regen": "Regeneración de vida (PV/s)",
   "attribute.name.dungeonmanager.generic.dungeon_damage_penalty": "Daño reducido a criaturas de la dungeon (%)",
+  "attribute.name.dungeonmanager.generic.ranged_damage": "Daño a distancia",
   "item.dungeonmanager.mana_forge": "Forja de maná",
   "item.dungeonmanager.mana_anvil": "Yunque de maná",
   "item.dungeonmanager.mana_anvil.lore": "Cada golpe de su martillo despierta un poco más el maná de la pieza.",
@@ -448,6 +449,7 @@
   "screen.dungeonmanager.mana_anvil.stat.movement_speed": "Velocidad",
   "screen.dungeonmanager.mana_anvil.stat.health_regen": "PV/s",
   "screen.dungeonmanager.mana_anvil.stat.dungeon_damage_penalty": "−% daño",
+  "screen.dungeonmanager.mana_anvil.stat.ranged_damage": "Daño dist.",
   "gear.dungeonmanager.level": "Mejora: +%s / %s",
   "gear.dungeonmanager.level_uncapped": "Mejora: +%s",
   "item.dungeonmanager.assassin_t1_helmet": "Capucha de la Sombra de la cueva",
@@ -459,5 +461,15 @@
   "item.dungeonmanager.assassin_t1_boots": "Botas de la Sombra de la cueva",
   "item.dungeonmanager.assassin_t1_boots.lore": "Envueltas en tela para no dejar eco en la roca.",
   "item.dungeonmanager.assassin_t1_twin_blades": "Dagas gemelas de la Sombra de la cueva",
-  "item.dungeonmanager.assassin_t1_twin_blades.lore": "Dos hojas, una empuñadura y ningún momento de calma."
+  "item.dungeonmanager.assassin_t1_twin_blades.lore": "Dos hojas, una empuñadura y ningún momento de calma.",
+  "item.dungeonmanager.ranger_t1_helmet": "Capucha del Acechador de la espesura",
+  "item.dungeonmanager.ranger_t1_helmet.lore": "Bajo el musgo, nadie ve de dónde vino la flecha.",
+  "item.dungeonmanager.ranger_t1_chestplate": "Jubón del Acechador de la espesura",
+  "item.dungeonmanager.ranger_t1_chestplate.lore": "Un carcaj a la espalda y un goblin menos en cada aliento.",
+  "item.dungeonmanager.ranger_t1_leggings": "Calzas del Acechador de la espesura",
+  "item.dungeonmanager.ranger_t1_leggings.lore": "Hechas para esperar quieto entre helechos.",
+  "item.dungeonmanager.ranger_t1_boots": "Botas del Acechador de la espesura",
+  "item.dungeonmanager.ranger_t1_boots.lore": "Pisan hojas secas sin que crujan.",
+  "item.dungeonmanager.ranger_t1_longbow": "Arco largo del Acechador de la espesura",
+  "item.dungeonmanager.ranger_t1_longbow.lore": "Tejo, cuerda de tendón y colmillos de lobo en las puntas."
 }

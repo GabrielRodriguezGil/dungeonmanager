@@ -154,6 +154,18 @@ public final class GearDurability {
 		wear(player, EquipmentSlot.MAINHAND, stack, 1);
 	}
 
+	/**
+	 * A ranged weapon of the mod shot one arrow ({@link DungeonBowItem#onStoppedUsing}, fase 28): wears it by 1. The
+	 * bow wears whether the arrow hits or not, and in either hand.
+	 */
+	public static void onRangedShot(ServerPlayerEntity player, ItemStack stack) {
+		if (!hasDurability(stack)) {
+			return;
+		}
+		EquipmentSlot slot = player.getOffHandStack() == stack ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+		wear(player, slot, stack, 1);
+	}
+
 	/** {@code ServerLivingEntityEvents.ALLOW_DAMAGE}: notes a hit that may wear the armor. Never cancels it. */
 	public static boolean onAllowDamage(LivingEntity entity, DamageSource source, float amount) {
 		if (entity instanceof ServerPlayerEntity player && amount > 0.0F && source.getAttacker() != null
