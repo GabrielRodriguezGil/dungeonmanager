@@ -411,6 +411,7 @@
   "gear_class.dungeonmanager.ranger": "Ranger",
   "gear_class.dungeonmanager.mage": "Mago",
   "attribute.name.dungeonmanager.generic.health_regen": "Regeneración de vida (PV/s)",
+  "attribute.name.dungeonmanager.generic.dungeon_damage_penalty": "Daño reducido a criaturas de la dungeon (%)",
   "item.dungeonmanager.mana_forge": "Forja de maná",
   "item.dungeonmanager.mana_anvil": "Yunque de maná",
   "item.dungeonmanager.mana_anvil.lore": "Cada golpe de su martillo despierta un poco más el maná de la pieza.",
@@ -446,6 +447,7 @@
   "screen.dungeonmanager.mana_anvil.stat.attack_speed": "Vel. ataque",
   "screen.dungeonmanager.mana_anvil.stat.movement_speed": "Velocidad",
   "screen.dungeonmanager.mana_anvil.stat.health_regen": "PV/s",
+  "screen.dungeonmanager.mana_anvil.stat.dungeon_damage_penalty": "−% daño",
   "gear.dungeonmanager.level": "Mejora: +%s / %s",
   "gear.dungeonmanager.level_uncapped": "Mejora: +%s"
 }

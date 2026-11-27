@@ -411,6 +411,7 @@
   "gear_class.dungeonmanager.ranger": "Ranger",
   "gear_class.dungeonmanager.mage": "Mage",
   "attribute.name.dungeonmanager.generic.health_regen": "Health Regeneration (HP/s)",
+  "attribute.name.dungeonmanager.generic.dungeon_damage_penalty": "Reduced Damage to Dungeon Creatures (%)",
   "item.dungeonmanager.mana_forge": "Mana Forge",
   "item.dungeonmanager.mana_anvil": "Mana Anvil",
   "item.dungeonmanager.mana_anvil.lore": "Every blow of its hammer wakes a little more of the mana in the piece.",
@@ -446,6 +447,7 @@
   "screen.dungeonmanager.mana_anvil.stat.attack_speed": "Atk. speed",
   "screen.dungeonmanager.mana_anvil.stat.movement_speed": "Speed",
   "screen.dungeonmanager.mana_anvil.stat.health_regen": "HP/s",
+  "screen.dungeonmanager.mana_anvil.stat.dungeon_damage_penalty": "−% dmg",
   "gear.dungeonmanager.level": "Upgrade: +%s / %s",
   "gear.dungeonmanager.level_uncapped": "Upgrade: +%s"
 }

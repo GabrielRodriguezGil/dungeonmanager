@@ -21,6 +21,16 @@ public final class ModAttributes {
 		new ClampedEntityAttribute("attribute.name.dungeonmanager.generic.health_regen", 0.0D, 0.0D, 10_000.0D)
 			.setTracked(true));
 
+	/**
+	 * Percent (0–100) less damage the player deals to the mobs of this mod (fase 26b): the tank set gives 7.5 per
+	 * piece. Applied by {@code DungeonMobEntity#damage} on the final amount, so enchantments, crits and other mods'
+	 * percent bonuses are cut too. Never touches damage against vanilla or other mods' mobs.
+	 */
+	public static final EntityAttribute DUNGEON_DAMAGE_PENALTY = Registry.register(Registries.ATTRIBUTE,
+		new Identifier(DungeonManager.MOD_ID, "generic.dungeon_damage_penalty"),
+		new ClampedEntityAttribute("attribute.name.dungeonmanager.generic.dungeon_damage_penalty", 0.0D, 0.0D, 100.0D)
+			.setTracked(true));
+
 	private ModAttributes() {
 	}
 

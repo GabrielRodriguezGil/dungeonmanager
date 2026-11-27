@@ -1,5 +1,6 @@
 package gabriel.dgm.mobs;
 
+import gabriel.dgm.items.ModAttributes;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.entity.Entity;
@@ -8,7 +9,9 @@ import net.minecraft.entity.ai.pathing.EntityNavigation;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockBox;
@@ -79,6 +82,24 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		goalSelector.add(0, new ReturnToPatrolGoal(this));
 		// Above wandering (5 in every mob), below the attacks; only runs without a target.
 		goalSelector.add(4, new PatrolGoal(this));
+	}
+
+	/**
+	 * Cuts the damage of players who wear gear with a damage penalty (the tank set, fase 26b) by
+	 * {@link ModAttributes#DUNGEON_DAMAGE_PENALTY} percent. It works on the final amount, so enchantments, crits and
+	 * other mods' bonuses are cut too, and only for the mobs of this mod. Arrows and spells count when the player is
+	 * the attacker of the source.
+	 */
+	@Override
+	public boolean damage(DamageSource source, float amount) {
+		if (!getWorld().isClient && source.getAttacker() instanceof PlayerEntity player) {
+			EntityAttributeInstance penalty = player.getAttributeInstance(ModAttributes.DUNGEON_DAMAGE_PENALTY);
+			if (penalty != null) {
+				double percent = MathHelper.clamp(penalty.getValue(), 0.0D, 100.0D);
+				amount *= (float) (1.0D - percent / 100.0D);
+			}
+		}
+		return super.damage(source, amount);
 	}
 
 	@Override

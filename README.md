@@ -211,6 +211,7 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 **Set de tanque de los pisos 1–5: Baluarte Goblin**
 - Yelmo, coraza, grebas y botas: placas de hierro oscuro con colmillos de gran goblin y vetas de maná.
 - Dan mucha **vida**, **armadura** y **resistencia al empuje**, y **regeneración de vida**: curan unos puntos de vida cada segundo sin necesidad de pociones. Con las **4 piezas puestas** regeneran todavía más.
+- A cambio, **pegas menos**: cada pieza hace que hagas un **7,5 % menos de daño** a las criaturas de la dungeon (un **30 %** con el set completo), con cualquier arma, encantamiento o habilidad. Contra criaturas de fuera de la dungeon pegas normal.
 - Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
 - Se pueden encantar, salvo con **Reparación** (Mending) e **Irrompibilidad**: el equipo de la dungeon tiene su propio desgaste.
 - El tooltip indica la clase, los pisos para los que están pensadas, su durabilidad y el bonus del set completo.
