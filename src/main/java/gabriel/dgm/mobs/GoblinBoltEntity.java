@@ -19,32 +19,24 @@ import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.world.World;
 
 /**
- * Bolt of the goblin crossbowman ({@code dungeonmanager:goblin_bolt}): fast, straight (no gravity) and armour
- * piercing. Like {@link GoblinArrowEntity} it ignores the vanilla arrow damage and flies through every Dungeon Manager
- * mob. Each hit is split in two (no mixins, only vanilla damage type tags):
- * <ul>
- *   <li>{@value #NORMAL_SHARE} of the damage as {@code dungeonmanager:goblin_crossbow_bolt}: a regular projectile
- *       hit (armour, Protection, Resistance and knockback apply).</li>
- *   <li>The rest as {@code dungeonmanager:goblin_crossbow_pierce}, tagged {@code bypasses_armor},
- *       {@code bypasses_effects} (skips Resistance and Protection), {@code bypasses_enchantments},
- *       {@code bypasses_cooldown} (not lost to the 10 invulnerability ticks of the first hit) and
- *       {@code no_knockback}.</li>
- * </ul>
- * A raised shield blocks the whole bolt. It does not stick: it breaks on blocks and vanishes after {@link #LIFETIME}.
+ * Bolt of the goblin crossbowman ({@code dungeonmanager:goblin_bolt}): fast and straight (no gravity). Like
+ * {@link GoblinArrowEntity} it ignores the vanilla arrow damage and flies through every Dungeon Manager mob. Each hit
+ * is one {@code dungeonmanager:goblin_crossbow_bolt} hit plus the crossbowman's mana damage ({@link ManaDamage}, 40 %
+ * by default; until phase 24b it was a separate part that also ignored armour). A raised shield blocks the whole bolt.
+ * It does not stick: it breaks on blocks and vanishes after {@link #LIFETIME}.
  */
 public class GoblinBoltEntity extends PersistentProjectileEntity {
 	public static final RegistryKey<DamageType> DAMAGE_TYPE =
 		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "goblin_crossbow_bolt"));
-	public static final RegistryKey<DamageType> PIERCE_DAMAGE_TYPE =
-		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "goblin_crossbow_pierce"));
-	/** Share of the damage dealt as a normal hit; the rest ignores armour, Protection and Resistance. */
-	public static final float NORMAL_SHARE = 0.6F;
 	/** Ticks before a bolt that hit nothing disappears (~3 s, far beyond the crossbowman's range). */
 	private static final int LIFETIME = 60;
 	private static final String DAMAGE_NBT_KEY = "GoblinBoltDamage";
+	private static final String MANA_NBT_KEY = "GoblinBoltManaShare";
 
 	/** Total damage of a hit (before the target's defences and the difficulty scaling). */
 	private double fixedDamage = 1.0D;
+	/** Mana share (0–1) of the shooter when it was fired; negative = read it from the owner (old saves). */
+	private float manaShare = -1.0F;
 
 	public GoblinBoltEntity(EntityType<? extends GoblinBoltEntity> type, World world) {
 		super(type, world);
@@ -54,6 +46,7 @@ public class GoblinBoltEntity extends PersistentProjectileEntity {
 	public GoblinBoltEntity(World world, LivingEntity owner, double fixedDamage) {
 		super(ModMobs.GOBLIN_BOLT, owner, world);
 		this.fixedDamage = fixedDamage;
+		this.manaShare = ManaDamage.shareOf(owner);
 		this.pickupType = PickupPermission.DISALLOWED;
 		setNoGravity(true);
 	}
@@ -74,13 +67,7 @@ public class GoblinBoltEntity extends PersistentProjectileEntity {
 	@Override
 	protected void onEntityHit(EntityHitResult entityHitResult) {
 		Entity target = entityHitResult.getEntity();
-		DamageSource normal = source(DAMAGE_TYPE);
-		boolean shielded = target instanceof LivingEntity living && living.blockedByShield(normal);
-		boolean hit = target.damage(normal, (float) fixedDamage * NORMAL_SHARE);
-		if (!shielded) {
-			hit |= target.damage(source(PIERCE_DAMAGE_TYPE), (float) fixedDamage * (1.0F - NORMAL_SHARE));
-		}
-		if (hit) {
+		if (ManaDamage.damage(target, source(DAMAGE_TYPE), (float) fixedDamage, manaShare())) {
 			playSound(SoundEvents.ENTITY_ARROW_HIT, 1.0F, 0.9F / (random.nextFloat() * 0.2F + 0.9F));
 		}
 		discard();
@@ -109,6 +96,9 @@ public class GoblinBoltEntity extends PersistentProjectileEntity {
 	public void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putDouble(DAMAGE_NBT_KEY, fixedDamage);
+		if (manaShare >= 0.0F) {
+			nbt.putFloat(MANA_NBT_KEY, manaShare);
+		}
 	}
 
 	@Override
@@ -117,7 +107,13 @@ public class GoblinBoltEntity extends PersistentProjectileEntity {
 		if (nbt.contains(DAMAGE_NBT_KEY)) {
 			fixedDamage = nbt.getDouble(DAMAGE_NBT_KEY);
 		}
+		manaShare = nbt.contains(MANA_NBT_KEY) ? nbt.getFloat(MANA_NBT_KEY) : -1.0F;
 		pickupType = PickupPermission.DISALLOWED;
 		setNoGravity(true);
+	}
+
+	/** Mana share of this projectile's hits ({@link ManaDamage}). */
+	private float manaShare() {
+		return manaShare >= 0.0F ? manaShare : ManaDamage.shareOf(getOwner());
 	}
 }

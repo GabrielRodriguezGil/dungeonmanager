@@ -77,7 +77,7 @@ public class GoblinMinerEntity extends GoblinEntity {
 		float damage = (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * PIERCE_DAMAGE_FACTOR;
 		DamageSource source = new DamageSource(
 			getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(PIERCE_DAMAGE_TYPE), this);
-		boolean hit = target.damage(source, damage);
+		boolean hit = ManaDamage.damage(target, source, damage, getManaShare());
 		if (hit) {
 			applyDamageEffects(this, target);
 			onAttacking(target);

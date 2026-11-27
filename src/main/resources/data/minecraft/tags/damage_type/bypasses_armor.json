@@ -2,7 +2,6 @@
   "replace": false,
   "values": [
     "dungeonmanager:goblin_miner_pierce",
-    "dungeonmanager:goblin_crossbow_pierce",
-    "dungeonmanager:goblin_wolf_rider_pierce"
+    "dungeonmanager:mana"
   ]
 }

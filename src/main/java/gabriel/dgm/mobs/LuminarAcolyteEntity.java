@@ -89,7 +89,8 @@ public class LuminarAcolyteEntity extends DungeonMobEntity implements StaffStrik
 	@Override
 	public void staffStrike(LivingEntity target) {
 		swingHand(Hand.MAIN_HAND);
-		if (target.damage(getDamageSources().mobAttack(this), damage(STRIKE_DAMAGE_FACTOR))) {
+		if (ManaDamage.damage(target, getDamageSources().mobAttack(this), damage(STRIKE_DAMAGE_FACTOR),
+				getManaShare())) {
 			target.takeKnockback(STRIKE_KNOCKBACK, getX() - target.getX(), getZ() - target.getZ());
 			applyDamageEffects(this, target);
 		}

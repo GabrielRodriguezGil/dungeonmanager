@@ -46,7 +46,7 @@ import software.bernie.geckolib.core.object.PlayState;
  * one single entity (one GeckoLib model), so there are no mounts to break or dismount. It harasses: hit and run.
  * <ul>
  *   <li><b>Long spear</b> ({@link GoblinWolfRiderMeleeGoal}): thrusts from 3.5 blocks; every 3rd one is a telegraphed
- *       piercing thrust that partly ignores defences, after which it rides away.</li>
+ *       stronger piercing thrust (x1.3), after which it rides away.</li>
  *   <li><b>Retreat</b> ({@link GoblinWolfRiderRetreatGoal}): trots 8-10 blocks away and gets the charge ready.</li>
  *   <li><b>Wolf charge</b> ({@link GoblinWolfRiderChargeGoal}): crouches, then rams in a straight line; running into a
  *       wall stuns it.</li>
@@ -58,13 +58,10 @@ import software.bernie.geckolib.core.object.PlayState;
  */
 public class GoblinWolfRiderEntity extends DungeonMobEntity {
 	public static final RegistryKey<DamageType> SPEAR_DAMAGE_TYPE = damageType("goblin_wolf_rider_spear");
-	public static final RegistryKey<DamageType> PIERCE_DAMAGE_TYPE = damageType("goblin_wolf_rider_pierce");
 	public static final RegistryKey<DamageType> CHARGE_DAMAGE_TYPE = damageType("goblin_wolf_rider_charge");
 
 	private static final float SPEAR_DAMAGE_FACTOR = 1.0F;
 	private static final float PIERCE_DAMAGE_FACTOR = 1.3F;
-	/** Share of the piercing thrust dealt as a normal hit; the rest ignores armour, enchantments and effects. */
-	private static final float PIERCE_NORMAL_SHARE = 0.7F;
 	private static final float CHARGE_DAMAGE_FACTOR = 1.6F;
 	private static final double CHARGE_KNOCKBACK = 1.4D;
 	private static final double CHARGE_LIFT = 0.4D;
@@ -179,21 +176,18 @@ public class GoblinWolfRiderEntity extends DungeonMobEntity {
 	public void spearHit(LivingEntity target) {
 		swingHand(Hand.MAIN_HAND);
 		if (getWorld() instanceof ServerWorld world && canHurt(target)) {
-			target.damage(source(world, SPEAR_DAMAGE_TYPE), attackDamage() * SPEAR_DAMAGE_FACTOR);
+			ManaDamage.damage(target, source(world, SPEAR_DAMAGE_TYPE), attackDamage() * SPEAR_DAMAGE_FACTOR,
+				getManaShare());
 		}
 	}
 
-	/** Piercing thrust: attack_damage x 1.3, 70 % as a normal hit and 30 % ignoring armour, enchantments and effects. */
+	/** Piercing thrust: attack_damage x 1.3 with the rider's mana damage (until phase 24b, 30 % also ignored armour). */
 	public void pierceHit(LivingEntity target) {
 		if (!(getWorld() instanceof ServerWorld world) || !canHurt(target)) {
 			return;
 		}
 		float damage = attackDamage() * PIERCE_DAMAGE_FACTOR;
-		boolean hit = target.damage(source(world, SPEAR_DAMAGE_TYPE), damage * PIERCE_NORMAL_SHARE);
-		// A raised shield blocks the whole thrust (the first part is blocked, so the second is skipped).
-		if (hit || !target.isBlocking()) {
-			target.damage(source(world, PIERCE_DAMAGE_TYPE), damage * (1.0F - PIERCE_NORMAL_SHARE));
-		}
+		ManaDamage.damage(target, source(world, SPEAR_DAMAGE_TYPE), damage, getManaShare());
 		playSound(SoundEvents.ITEM_TRIDENT_HIT, 1.0F, 0.8F);
 		world.spawnParticles(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6D), target.getZ(), 10,
 			0.3D, 0.3D, 0.3D, 0.2D);
@@ -204,7 +198,8 @@ public class GoblinWolfRiderEntity extends DungeonMobEntity {
 		if (!(getWorld() instanceof ServerWorld world) || !canHurt(target)) {
 			return;
 		}
-		if (target.damage(source(world, CHARGE_DAMAGE_TYPE), attackDamage() * CHARGE_DAMAGE_FACTOR)) {
+		if (ManaDamage.damage(target, source(world, CHARGE_DAMAGE_TYPE), attackDamage() * CHARGE_DAMAGE_FACTOR,
+				getManaShare())) {
 			double resistance = 1.0D - target.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE);
 			if (resistance > 0.0D) {
 				target.addVelocity(direction.x * CHARGE_KNOCKBACK * resistance, CHARGE_LIFT * resistance,

@@ -17,7 +17,9 @@ public class SpawnStats {
 		ARMOR("armor", 0.0D, 100.0D),
 		ARMOR_TOUGHNESS("armor_toughness", 0.0D, 20.0D),
 		KNOCKBACK_RESISTANCE("knockback_resistance", 0.0D, 1.0D),
-		REGENERATION("regeneration", 0.0D, 10_000.0D);
+		REGENERATION("regeneration", 0.0D, 10_000.0D),
+		/** Percentage (0–100) of each hit dealt as mana damage (phase 24b); not an attribute, not floor-scaled. */
+		MANA_DAMAGE("mana_damage", 0.0D, 100.0D);
 
 		private final String key;
 		private final double min;
@@ -54,6 +56,7 @@ public class SpawnStats {
 	private Double armorToughness;
 	private Double knockbackResistance;
 	private Double regeneration;
+	private Double manaDamage;
 	private String customName;
 
 	public Double get(Stat stat) {
@@ -66,6 +69,7 @@ public class SpawnStats {
 			case ARMOR_TOUGHNESS -> armorToughness;
 			case KNOCKBACK_RESISTANCE -> knockbackResistance;
 			case REGENERATION -> regeneration;
+			case MANA_DAMAGE -> manaDamage;
 		};
 	}
 
@@ -79,6 +83,7 @@ public class SpawnStats {
 			case ARMOR_TOUGHNESS -> armorToughness = value;
 			case KNOCKBACK_RESISTANCE -> knockbackResistance = value;
 			case REGENERATION -> regeneration = value;
+			case MANA_DAMAGE -> manaDamage = value;
 		}
 	}
 

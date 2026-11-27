@@ -121,7 +121,7 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 					attacker);
 				markRooted(player);
 			}
-			player.damage(source, damage);
+			ManaDamage.damage(player, source, damage, ManaDamage.shareOf(owner));
 		}
 	}
 

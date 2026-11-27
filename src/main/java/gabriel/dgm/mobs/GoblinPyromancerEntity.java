@@ -171,7 +171,7 @@ public class GoblinPyromancerEntity extends GoblinEntity implements StaffStriker
 		RegistryKey<DamageType> type = ShamanCircleEntity.FLAMES_DAMAGE_TYPE;
 		DamageSource source = new DamageSource(
 			getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(type), this);
-		if (target.damage(source, spellDamage(STRIKE_DAMAGE_FACTOR))) {
+		if (ManaDamage.damage(target, source, spellDamage(STRIKE_DAMAGE_FACTOR), getManaShare())) {
 			target.takeKnockback(STRIKE_KNOCKBACK, getX() - target.getX(), getZ() - target.getZ());
 			target.setOnFireFor(STRIKE_FIRE_SECONDS);
 		}

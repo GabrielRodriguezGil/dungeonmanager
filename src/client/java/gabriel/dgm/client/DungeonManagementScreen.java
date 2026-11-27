@@ -15,6 +15,7 @@ import gabriel.dgm.client.ui.SuggestionDropdown;
 import gabriel.dgm.client.ui.UiTheme;
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
+import gabriel.dgm.mobs.ManaDamage;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.FloorScaling;
@@ -724,7 +725,8 @@ public class DungeonManagementScreen extends Screen {
 			id -> spawnRouteField.setText(id));
 		spawnCampField = generalField(campX, row, Math.max(30, fieldX + fieldWidth - campX), 32);
 
-		// Stats tab: two columns of four numeric stats, then the custom name on its own row.
+		// Stats tab: two columns of numeric stats (the 9th, mana damage, alone on the left of the 5th row), then the
+		// custom name on the right of that row.
 		statColumnWidth = (formWidth - 6) / 2;
 		int statFieldWidth = statColumnWidth - STAT_LABEL_WIDTH;
 		SpawnStats.Stat[] stats = SpawnStats.Stat.values();
@@ -735,7 +737,8 @@ public class DungeonManagementScreen extends Screen {
 			statsTabFields.add(field);
 			statFields.put(stats[i], field);
 		}
-		customNameField = spawnField(formX + STAT_LABEL_WIDTH, formTop + 4 * ROW_STEP, formWidth - STAT_LABEL_WIDTH,
+		int nameX = formX + statColumnWidth + 6;
+		customNameField = spawnField(nameX + STAT_LABEL_WIDTH, formTop + 4 * ROW_STEP, statFieldWidth,
 			SpawnStats.MAX_NAME_LENGTH);
 		statsTabFields.add(customNameField);
 		row = formTop + 5 * ROW_STEP + 4;
@@ -2003,6 +2006,9 @@ public class DungeonManagementScreen extends Screen {
 			return null;
 		}
 		EntityType<?> type = Registries.ENTITY_TYPE.get(id);
+		if (stat == SpawnStats.Stat.MANA_DAMAGE) {
+			return Math.round(ManaDamage.defaultShare(type) * 1000.0D) / 10.0D;
+		}
 		EntityAttribute attribute = DungeonMobEntity.attributeFor(stat);
 		try {
 			if (!DefaultAttributeRegistry.hasDefinitionFor(type)) {
@@ -2453,7 +2459,7 @@ public class DungeonManagementScreen extends Screen {
 				columnX, row + (i / 2) * ROW_STEP, STAT_LABEL_WIDTH - 3, UiTheme.TEXT_DIM);
 		}
 		UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "stat.name"),
-			formX, row + 4 * ROW_STEP, STAT_LABEL_WIDTH - 3, UiTheme.TEXT_DIM);
+			formX + statColumnWidth + 6, row + 4 * ROW_STEP, STAT_LABEL_WIDTH - 3, UiTheme.TEXT_DIM);
 		int messageY = row + 5 * ROW_STEP + 22;
 		if (messageY + 9 <= bodyBottom - 2) {
 			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "stats.hint"),

@@ -120,7 +120,7 @@ public class GreatGoblinMinerEntity extends GoblinEntity {
 			if (distance > 0.6D && (dx * dirX + dz * dirZ) / distance < DRILL_CONE_COS) {
 				continue;
 			}
-			if (player.damage(source, damage)) {
+			if (ManaDamage.damage(player, source, damage, getManaShare())) {
 				double resistance = 1.0D - player.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE);
 				if (resistance > 0.0D) {
 					player.addVelocity(dirX * DRILL_KNOCKBACK * resistance, 0.0D, dirZ * DRILL_KNOCKBACK * resistance);

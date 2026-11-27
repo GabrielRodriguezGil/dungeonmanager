@@ -65,7 +65,7 @@ Un **spawn** es un punto de la dungeon donde aparece una **oleada** de mobs (del
 - Los mobs solo aparecen si hay algún jugador cerca. Los mobs del mod **no hacen despawn** y nunca aparecen fuera de las dungeons.
 - En la lista: ● activo, ○ pausado, ✦ con stats cambiadas, ⌂ en un campamento, ⇄ con ruta de patrulla.
 - **Entidad:** al escribir sale una lista con los mobs del mod (busca también por nombre: "minero" encuentra los dos mineros). Cualquier otra entidad se puede escribir a mano.
-- **Pestaña Stats** (solo mobs del mod): cambia la vida, el daño, la velocidad, la armadura, la regeneración o el nombre de los mobs de ese spawn, por ejemplo para un "Jefe goblin" con más vida. Vacío = el valor normal del mob (se ve en gris). Afecta a las siguientes oleadas.
+- **Pestaña Stats** (solo mobs del mod): cambia la vida, el daño, la velocidad, la armadura, la regeneración, el daño de maná o el nombre de los mobs de ese spawn, por ejemplo para un "Jefe goblin" con más vida. Vacío = el valor normal del mob (se ve en gris). Afecta a las siguientes oleadas.
 - **Pausar** detiene el spawn; **Eliminar** pide confirmación.
 - Si cambias la entidad de un spawn, el mob nuevo no sale hasta que mueran los que ya hay.
 
@@ -165,6 +165,8 @@ Una **mina** es una zona de la dungeon cuyas menas vuelven a salir un tiempo des
 
 Los mobs del mod están pensados para jugadores de **nivel 50–65** de Prominence. Todos avisan antes de sus ataques fuertes. Ninguno daña a los otros mobs del mod.
 
+**Daño de maná:** parte de cada golpe de los mobs del mod es maná, que atraviesa los encantamientos de Protección y los efectos como Resistencia (la armadura sí lo reduce). Si llevas Protección, notarás que entra más daño que con otros mobs, y verás unas chispas moradas cuando el maná atraviesa tus defensas. Sin encantamientos, el golpe es el de siempre. Los mobs normales usan un 20 %, los más duros hasta un 40 %. En la pestaña Stats de cada spawn puedes cambiarlo (de 0 a 100 %; 0 lo desactiva).
+
 | Mob | Dónde | Qué hace |
 |---|---|---|
 | Goblin guerrero | Campamentos | Pequeño y rápido, cuerpo a cuerpo. Hace de pared. |
@@ -173,7 +175,7 @@ Los mobs del mod están pensados para jugadores de **nivel 50–65** de Prominen
 | Gran goblin | Campamentos (tanque) | Grande y duro. Cada poco golpea el suelo y empuja a todos. Con más vida y nombre, hace de jefe del campamento. |
 | Goblin minero | Minas | Con pico; cada tercer golpe atraviesa la armadura. |
 | Gran goblin minero | Minas (jefe) | Enorme, con dos taladros; taladra todo lo que tiene delante. Rodéalo. |
-| Goblin ballestero | Desde el piso 2 | Apunta un segundo (línea roja) y dispara un virote que atraviesa en parte las defensas. Apártate en el último momento; un escudo lo para. |
+| Goblin ballestero | Desde el piso 2 | Apunta un segundo (línea roja) y dispara un virote cargado de maná (el 40 % del golpe atraviesa la Protección). Apártate en el último momento; un escudo lo para. |
 | Goblin piromante | Desde el piso 2 | Bolas de fuego, charcos de llamas y lluvia de brasas. No te quedes quieto. |
 | Goblin jinete de lobo | Patrulla, pisos 3–5 | Rápido, con lanza larga. Golpea, se aleja y vuelve cargando. Si choca contra un muro, se queda aturdido. A media vida aúlla y potencia a los goblins cercanos. |
 | Goblin Berserker | Boss del piso 1 | Dos hachas, torbellino (después se marea: ¡pégale!), hacha bumerán, salto con círculo rojo y furia a media vida, cuando llama a dos guerreros. |

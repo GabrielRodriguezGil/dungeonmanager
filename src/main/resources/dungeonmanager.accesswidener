@@ -1,0 +1,4 @@
+accessWidener v2 named
+
+# Phase 24b (mana damage): read and restore the invulnerability threshold after the mana top-up.
+accessible field net/minecraft/entity/LivingEntity lastDamageTaken F

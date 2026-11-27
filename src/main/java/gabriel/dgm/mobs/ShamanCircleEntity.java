@@ -270,7 +270,7 @@ public class ShamanCircleEntity extends Entity {
 				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
 			double dx = player.getX() - getX();
 			double dz = player.getZ() - getZ();
-			if (dx * dx + dz * dz <= radius * radius && player.damage(source, amount)) {
+			if (dx * dx + dz * dz <= radius * radius && ManaDamage.damage(player, source, amount, ManaDamage.shareOf(attacker))) {
 				player.setOnFireFor(fireSeconds);
 			}
 		}
@@ -292,7 +292,7 @@ public class ShamanCircleEntity extends Entity {
 			if (dx * dx + dz * dz > radius * radius) {
 				continue;
 			}
-			if (player.damage(source, damage)) {
+			if (ManaDamage.damage(player, source, damage, ManaDamage.shareOf(attacker))) {
 				double resistance = 1.0D - player.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE);
 				if (resistance > 0.0D) {
 					Vec3d velocity = player.getVelocity();
