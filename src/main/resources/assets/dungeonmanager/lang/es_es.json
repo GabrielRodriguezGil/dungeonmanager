@@ -397,6 +397,8 @@
   "screen.dungeonmanager.mana_forge.missing": "Faltan: %s",
   "screen.dungeonmanager.mana_forge.short": "Aunque lo deposites todo, faltarán %s",
   "screen.dungeonmanager.mana_forge.complete": "Completo",
+  "screen.dungeonmanager.mana_forge.coins": "Monedas en tu inventario: %s (en valor) de %s",
+  "screen.dungeonmanager.mana_forge.coins_change": "Se cobran al empezar la infusión. Vale cualquier moneda; el cambio vuelve al momento a tu inventario.",
   "screen.dungeonmanager.mana_forge.pick": "Elige una pieza de la lista.",
   "screen.dungeonmanager.mana_forge.no_recipes": "Sin recetas",
   "gear.dungeonmanager.class_tier": "%s · pisos %s–%s",

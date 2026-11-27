@@ -1,6 +1,7 @@
 {
   "result": "dungeonmanager:mage_t1_helmet",
   "duration": 100,
+  "coins": 160000,
   "ingredients": [
     {
       "item": "dungeonmanager:goblin_ear",

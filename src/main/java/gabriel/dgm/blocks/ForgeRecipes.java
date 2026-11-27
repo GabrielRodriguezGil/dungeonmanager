@@ -79,6 +79,7 @@ public final class ForgeRecipes {
 			return null;
 		}
 		int duration = MathHelper.clamp(JsonHelper.getInt(json, "duration", DEFAULT_DURATION), 20, 20 * 600);
+		long coins = Math.max(0L, JsonHelper.getLong(json, "coins", 0L));
 		List<ForgeRecipe.Ingredient> ingredients = new ArrayList<>();
 		for (JsonElement element : JsonHelper.getArray(json, "ingredients")) {
 			JsonObject ingredient = element.getAsJsonObject();
@@ -94,6 +95,6 @@ public final class ForgeRecipes {
 			DungeonManager.LOGGER.warn("Mana forge recipe {}: needs 1–{} ingredients", id, ForgeRecipe.MAX_INGREDIENTS);
 			return null;
 		}
-		return new ForgeRecipe(id, result, duration, ingredients);
+		return new ForgeRecipe(id, result, duration, coins, ingredients);
 	}
 }

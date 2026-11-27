@@ -397,6 +397,8 @@
   "screen.dungeonmanager.mana_forge.missing": "Missing: %s",
   "screen.dungeonmanager.mana_forge.short": "Even depositing everything, %s will be missing",
   "screen.dungeonmanager.mana_forge.complete": "Complete",
+  "screen.dungeonmanager.mana_forge.coins": "Coins in your inventory: %s (by value) of %s",
+  "screen.dungeonmanager.mana_forge.coins_change": "Charged when the infusion starts. Any coin works; the change goes straight back to your inventory.",
   "screen.dungeonmanager.mana_forge.pick": "Pick a piece from the list.",
   "screen.dungeonmanager.mana_forge.no_recipes": "No recipes",
   "gear.dungeonmanager.class_tier": "%s · floors %s–%s",

@@ -184,12 +184,12 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 			}
 			long coins = cost.get().coins();
 			if (coins > 0L) {
-				ItemStack coin = coinIcon(coins);
+				ItemStack coin = CoinDisplay.icon(coins);
 				int cx = x + LEFT_X + 2;
 				int cy = y + COINS_Y;
 				context.drawItem(coin, cx, cy);
 				long have = anvil.availableCoins(carried);
-				context.drawText(textRenderer, compact(Math.min(have, coins)) + "/" + compact(coins), cx + 18, cy + 4,
+				context.drawText(textRenderer, CoinDisplay.compact(Math.min(have, coins)) + "/" + CoinDisplay.compact(coins), cx + 18, cy + 4,
 					have >= coins ? GREEN : RED, true);
 			}
 		} else {
@@ -280,27 +280,6 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		}
 		EntityAttribute attribute = GearStats.attribute(key);
 		return attribute == null ? Text.literal(key) : Text.translatable(attribute.getTranslationKey());
-	}
-
-	/** The highest coin that fits in the price, for the icon (the anvil takes any coin). */
-	private static ItemStack coinIcon(long price) {
-		List<AnvilCosts.Coin> coins = AnvilCosts.coins();
-		for (AnvilCosts.Coin coin : coins) {
-			if (coin.value() <= price) {
-				return new ItemStack(Registries.ITEM.get(coin.item()));
-			}
-		}
-		return coins.isEmpty() ? ItemStack.EMPTY : new ItemStack(Registries.ITEM.get(coins.get(coins.size() - 1).item()));
-	}
-
-	private static String compact(long value) {
-		if (value < 10_000L) {
-			return Long.toString(value);
-		}
-		if (value < 10_000_000L) {
-			return format(value / 1000.0D) + "k";
-		}
-		return format(value / 1_000_000.0D) + "M";
 	}
 
 	private static String format(double value) {

@@ -108,7 +108,7 @@ public class ManaForgeScreenHandler extends ScreenHandler {
 			return true;
 		}
 		if (id == BUTTON_INFUSE) {
-			return forge.startInfusion();
+			return forge.startInfusion(player);
 		}
 		if (id == BUTTON_WITHDRAW) {
 			forge.withdraw(player);

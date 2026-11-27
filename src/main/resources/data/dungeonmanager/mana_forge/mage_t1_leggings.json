@@ -1,6 +1,7 @@
 {
   "result": "dungeonmanager:mage_t1_leggings",
   "duration": 100,
+  "coins": 220000,
   "ingredients": [
     {
       "item": "dungeonmanager:goblin_ear",

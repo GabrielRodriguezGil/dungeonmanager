@@ -177,11 +177,33 @@ public class ManaForgeBlockEntity extends BlockEntity implements GeoBlockEntity,
 		sync();
 	}
 
-	/** Starts the infusion of the selected recipe if the pool holds everything and nothing else is infusing. */
-	public boolean startInfusion() {
+	/**
+	 * Coin value this recipe charges: its {@code coins}, or 0 without known currency coins (then infusions are free,
+	 * like the upgrades of the mana anvil).
+	 */
+	public static long coinPrice(ForgeRecipe recipe) {
+		return AnvilCosts.coins().isEmpty() ? 0L : recipe.coins();
+	}
+
+	/**
+	 * Starts the infusion of the selected recipe if the pool holds everything, the player's inventory covers the coin
+	 * price and nothing else is infusing. The coins are taken with change; if they do not cover it, nothing is spent.
+	 */
+	public boolean startInfusion(PlayerEntity player) {
 		ForgeRecipe recipe = ForgeRecipes.get(selectedRecipe);
 		if (infuseLeft > 0 || recipe == null || !isComplete(recipe)) {
 			return false;
+		}
+		PlayerInventory playerInventory = player.getInventory();
+		long price = coinPrice(recipe);
+		if (price > 0L) {
+			long overpaid = PlayerMaterials.payCoins(playerInventory, price);
+			if (overpaid < 0L) {
+				return false;
+			}
+			if (overpaid > 0L) {
+				AnvilCosts.change(overpaid).forEach(playerInventory::offerOrDrop);
+			}
 		}
 		for (ForgeRecipe.Ingredient ingredient : recipe.ingredients()) {
 			int left = pool.getOrDefault(ingredient.item(), 0) - ingredient.count();

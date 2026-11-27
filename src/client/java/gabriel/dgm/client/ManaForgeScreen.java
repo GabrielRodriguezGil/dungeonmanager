@@ -23,7 +23,8 @@ import net.minecraft.util.math.MathHelper;
 /**
  * Screen of the mana forge: recipe list on the left, the counters of the selected recipe in the middle (stored /
  * needed, green when complete, and under each one how many the player carries: green if that is enough), the
- * infusion bar and the result slot on the right, and the Deposit, Infuse and Withdraw buttons. Every action goes to
+ * infusion bar and the result slot on the right, the coin price under the recipe list (what the player carries /
+ * price, charged when the infusion starts), and the Deposit, Infuse and Withdraw buttons. Every action goes to
  * the server as a vanilla button click; the counters come from the forge block entity.
  */
 public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
@@ -33,7 +34,10 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 	private static final int LIST_Y = 18;
 	private static final int LIST_W = 76;
 	private static final int ROW_H = 20;
-	private static final int VISIBLE_ROWS = 5;
+	private static final int VISIBLE_ROWS = 4;
+	/** Coin price of the selected recipe, under the recipe list. */
+	private static final int COINS_Y = LIST_Y + VISIBLE_ROWS * ROW_H + 4;
+	private static final int COINS_H = 18;
 	private static final int COUNTERS_X = 90;
 	private static final int COUNTERS_Y = 20;
 	private static final int COUNTER_W = 62;
@@ -108,6 +112,11 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 		return client == null || client.player == null ? 0 : PlayerMaterials.count(client.player.getInventory(), item);
 	}
 
+	/** Coin value the player carries (only the 36 main slots, like the server). */
+	private long carriedCoins() {
+		return client == null || client.player == null ? 0L : PlayerMaterials.coinValue(client.player.getInventory());
+	}
+
 	/** Whether the Deposit button would move anything: some ingredient is missing and the player carries it. */
 	private boolean canDeposit(ManaForgeBlockEntity forge, ForgeRecipe recipe) {
 		for (ForgeRecipe.Ingredient ingredient : recipe.ingredients()) {
@@ -124,7 +133,8 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 		ManaForgeBlockEntity forge = forge();
 		ForgeRecipe recipe = selected(forge);
 		depositButton.active = forge != null && recipe != null && canDeposit(forge, recipe);
-		infuseButton.active = forge != null && recipe != null && !forge.isInfusing() && forge.isComplete(recipe);
+		infuseButton.active = forge != null && recipe != null && !forge.isInfusing() && forge.isComplete(recipe)
+			&& carriedCoins() >= ManaForgeBlockEntity.coinPrice(recipe);
 		withdrawButton.active = forge != null && !forge.isInfusing();
 	}
 
@@ -178,6 +188,16 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 		}
 
 		if (selected != null) {
+			long price = ManaForgeBlockEntity.coinPrice(selected);
+			if (price > 0L) {
+				int cx = x + LIST_X;
+				int cy = y + COINS_Y;
+				context.fill(cx - 1, cy - 1, cx + LIST_W + 1, cy + COINS_H + 1, PANEL);
+				context.drawItem(CoinDisplay.icon(price), cx + 1, cy + 1);
+				long have = carriedCoins();
+				context.drawText(textRenderer, CoinDisplay.compact(Math.min(have, price)) + "/" + CoinDisplay.compact(price),
+					cx + 19, cy + 5, have >= price ? GREEN : RED, true);
+			}
 			List<ForgeRecipe.Ingredient> ingredients = selected.ingredients();
 			for (int i = 0; i < ingredients.size(); i++) {
 				ForgeRecipe.Ingredient ingredient = ingredients.get(i);
@@ -241,6 +261,16 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 				if (isIn(mouseX, mouseY, cx, cy, COUNTER_W, COUNTER_H)) {
 					context.drawTooltip(textRenderer, counterTooltip(forge, selected, ingredients.get(i).item()), mouseX, mouseY);
 				}
+			}
+			long price = ManaForgeBlockEntity.coinPrice(selected);
+			if (price > 0L && isIn(mouseX, mouseY, x + LIST_X, y + COINS_Y, LIST_W, COINS_H)) {
+				long have = carriedCoins();
+				List<Text> lines = new ArrayList<>();
+				lines.add(Text.translatable("screen.dungeonmanager.mana_forge.coins", have, price)
+					.styled(style -> style.withColor(have >= price ? GREEN : RED)));
+				lines.add(Text.translatable("screen.dungeonmanager.mana_forge.coins_change")
+					.styled(style -> style.withColor(GREY)));
+				context.drawTooltip(textRenderer, lines, mouseX, mouseY);
 			}
 		}
 		List<ForgeRecipe> recipes = handler.getRecipes();

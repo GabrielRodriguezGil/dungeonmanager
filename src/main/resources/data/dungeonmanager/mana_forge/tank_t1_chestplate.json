@@ -1,6 +1,7 @@
 {
   "result": "dungeonmanager:tank_t1_chestplate",
   "duration": 100,
+  "coins": 260000,
   "ingredients": [
     {
       "item": "dungeonmanager:goblin_ear",

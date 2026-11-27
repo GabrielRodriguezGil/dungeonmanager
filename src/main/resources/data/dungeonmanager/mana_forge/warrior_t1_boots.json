@@ -1,6 +1,7 @@
 {
   "result": "dungeonmanager:warrior_t1_boots",
   "duration": 100,
+  "coins": 160000,
   "ingredients": [
     {
       "item": "dungeonmanager:goblin_ear",

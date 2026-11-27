@@ -205,6 +205,7 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
   1. Elige a la izquierda la pieza que quieres forjar. En el centro verás lo que pide y cuánto has metido ya (en rojo lo que falta, en verde lo que ya está). Debajo de cada material, **cuántos llevas en el inventario**: en verde si te llega para completarlo y en rojo si no.
   2. Pulsa **Depositar** y la forja coge de tu inventario de golpe todo lo que le falta a esa pieza. También puedes hacer **Mayús + clic** sobre un material del inventario para meterlo. En los dos casos, la forja solo se queda con lo que le falta y el resto sigue en tu inventario.
   3. Cuando todo está en verde, pulsa **Infundir**. La forja se enciende unos segundos y deja la pieza en la ranura de abajo.
+- **Monedas:** cada pieza cuesta también monedas del servidor (*Lightman's Currency*). El precio aparece debajo de la lista de piezas, junto a lo que llevas encima (en rojo si no te llega). Se cobran **de tu inventario al pulsar Infundir**, no hace falta depositarlas. Como en el yunque, vale **cualquier moneda** y el cambio vuelve al momento a tu inventario.
 - Lo depositado se queda guardado en la forja aunque cambies de pieza o cierres la pantalla, así que puedes ir completando la pieza poco a poco. **Retirar** te lo devuelve todo.
 - Pasa el ratón por encima de un material para ver cuánto hay en la forja, cuánto llevas encima y cuánto falta.
 
