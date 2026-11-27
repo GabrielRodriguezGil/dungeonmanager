@@ -449,5 +449,15 @@
   "screen.dungeonmanager.mana_anvil.stat.health_regen": "PV/s",
   "screen.dungeonmanager.mana_anvil.stat.dungeon_damage_penalty": "−% daño",
   "gear.dungeonmanager.level": "Mejora: +%s / %s",
-  "gear.dungeonmanager.level_uncapped": "Mejora: +%s"
+  "gear.dungeonmanager.level_uncapped": "Mejora: +%s",
+  "item.dungeonmanager.assassin_t1_helmet": "Capucha de la Sombra de la cueva",
+  "item.dungeonmanager.assassin_t1_helmet.lore": "Solo se le ven los ojos, y casi nunca.",
+  "item.dungeonmanager.assassin_t1_chestplate": "Jubón de la Sombra de la cueva",
+  "item.dungeonmanager.assassin_t1_chestplate.lore": "Cuero ajustado y un cuchillo para cada goblin.",
+  "item.dungeonmanager.assassin_t1_leggings": "Calzas de la Sombra de la cueva",
+  "item.dungeonmanager.assassin_t1_leggings.lore": "No crujen, no tintinean, no avisan.",
+  "item.dungeonmanager.assassin_t1_boots": "Botas de la Sombra de la cueva",
+  "item.dungeonmanager.assassin_t1_boots.lore": "Envueltas en tela para no dejar eco en la roca.",
+  "item.dungeonmanager.assassin_t1_twin_blades": "Dagas gemelas de la Sombra de la cueva",
+  "item.dungeonmanager.assassin_t1_twin_blades.lore": "Dos hojas, una empuñadura y ningún momento de calma."
 }

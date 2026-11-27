@@ -1,0 +1,10 @@
+{
+  "item": "dungeonmanager:assassin_t1_twin_blades",
+  "class": "assassin",
+  "tier": 1,
+  "durability": 6000,
+  "stats": {
+    "attack_damage": 6,
+    "attack_speed": -2.0
+  }
+}

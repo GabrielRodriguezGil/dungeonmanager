@@ -33,6 +33,13 @@ public final class GearItems {
 	public static final DungeonArmorItem WARRIOR_T1_BOOTS = armor("warrior_t1_boots", DungeonArmorMaterial.WARRIOR_T1, ArmorItem.Type.BOOTS);
 	public static final DungeonWeaponItem WARRIOR_T1_GREATSWORD = weapon("warrior_t1_greatsword", 15);
 
+	// Assassin, floors 1–5 (fase 27): "Cave Shadow"
+	public static final DungeonArmorItem ASSASSIN_T1_HELMET = armor("assassin_t1_helmet", DungeonArmorMaterial.ASSASSIN_T1, ArmorItem.Type.HELMET);
+	public static final DungeonArmorItem ASSASSIN_T1_CHESTPLATE = armor("assassin_t1_chestplate", DungeonArmorMaterial.ASSASSIN_T1, ArmorItem.Type.CHESTPLATE);
+	public static final DungeonArmorItem ASSASSIN_T1_LEGGINGS = armor("assassin_t1_leggings", DungeonArmorMaterial.ASSASSIN_T1, ArmorItem.Type.LEGGINGS);
+	public static final DungeonArmorItem ASSASSIN_T1_BOOTS = armor("assassin_t1_boots", DungeonArmorMaterial.ASSASSIN_T1, ArmorItem.Type.BOOTS);
+	public static final DungeonWeaponItem ASSASSIN_T1_TWIN_BLADES = weapon("assassin_t1_twin_blades", 15);
+
 	private static DungeonWeaponItem weapon(String id, int enchantability) {
 		DungeonWeaponItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
 			new DungeonWeaponItem(enchantability, new FabricItemSettings().rarity(Rarity.EPIC)));

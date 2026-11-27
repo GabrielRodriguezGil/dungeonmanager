@@ -110,7 +110,7 @@ public class DungeonWeaponItem extends SwordItem implements GeoItem, DungeonGear
 				default -> EXTRA_UUID;
 			};
 			builder.put(attribute, new EntityAttributeModifier(uuid, "Dungeon weapon " + stat.getKey(),
-				stat.getValue(), EntityAttributeModifier.Operation.ADDITION));
+				stat.getValue(), GearStats.operation(stat.getKey())));
 		}
 		return builder.build();
 	}

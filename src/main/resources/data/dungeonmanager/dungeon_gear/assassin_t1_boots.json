@@ -1,0 +1,15 @@
+{
+  "item": "dungeonmanager:assassin_t1_boots",
+  "class": "assassin",
+  "tier": 1,
+  "durability": 1500,
+  "stats": {
+    "max_health": 22,
+    "armor": 3,
+    "armor_toughness": 1,
+    "health_regen": 0.3,
+    "attack_damage": 2,
+    "attack_speed": 0.1,
+    "movement_speed": 0.05
+  }
+}

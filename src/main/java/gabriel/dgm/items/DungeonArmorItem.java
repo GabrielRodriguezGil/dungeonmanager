@@ -102,7 +102,7 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem, DungeonGear 
 			EntityAttribute attribute = GearStats.attribute(stat.getKey());
 			if (attribute != null && stat.getValue() != 0.0D) {
 				builder.put(attribute, new EntityAttributeModifier(uuid, "Dungeon gear " + stat.getKey(),
-					stat.getValue(), EntityAttributeModifier.Operation.ADDITION));
+					stat.getValue(), GearStats.operation(stat.getKey())));
 			}
 		}
 		return builder.build();

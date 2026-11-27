@@ -1,6 +1,6 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
-# item (fase 25a), the warrior set and greatsword icons (fase 26), plus their item models and lang entries.
+# item (fase 25a), the warrior set and greatsword icons (fase 26), the assassin set and twin blades (fase 27), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -844,6 +844,97 @@ def warrior_t1_greatsword(s):
     s.dot(2, 28, "#E8FFFF")
 
 
+# Assassin set of floors 1-5, "Cave Shadow" (fase 27): tight dark leather, a hood with a cloth mask, straps with
+# knives, dyed goblin cloth, fangs and faint violet-cyan mana veins (tools/generate_assassin_gear.py).
+A_HIDE, A_HIDE_D, A_CLOTH, A_CLOTH_D, A_MASK = "#4C4358", "#2F2836", "#5C4A7A", "#3B2F52", "#24202A"
+A_STEEL, A_VIOLET = "#646B78", "#8E7BF2"
+
+
+def weave(x, y, i, rng):
+    k = i + (1 if (x + 2 * y) % 5 == 0 else 0)
+    return k - 1 if (x * 7 + y * 3) % 13 == 0 else k
+
+
+def a_knife(s, x, y):
+    """A knife handle sticking out of a strap: steel pommel and wrapped grip."""
+    s.part(rect(x, y, x + 1, y + 3), LEATHER, detail=bands((x, y), (x, y + 4), 1), edges=False)
+    s.part(rect(x, y - 1, x + 1, y - 1), STEEL, edges=False)
+
+
+def assassin_t1_helmet(s):
+    s.part(poly([(16, 2), (25, 8), (27, 18), (26, 28.5), (6, 28.5), (5, 18), (7, 8)]), A_CLOTH_D, detail=weave)  # hood
+    s.part(ellipse(16, 17.5, 6.5, 7), SOCKET, edges=False)                           # shadowed face
+    s.part(poly([(9.5, 19), (22.5, 19), (21.5, 25.5), (10.5, 25.5)]), A_MASK, detail=noise(1, 0.1))  # mask
+    s.dot(13, 16, "#C9B8FF")                                                         # eye glints
+    s.dot(19, 16, "#C9B8FF")
+    s.part(curve([(7, 11), (16, 8.5), (25, 11)], 1), A_VIOLET, edges=False)          # vein along the brim
+    s.part(curve([(23, 20), (23.5, 23), (22.5, 26)], lambda t: 1.8 * (1 - t) + 0.5), IVORY)  # fang on the mask
+
+
+def assassin_t1_chestplate(s):
+    s.part(poly([(8, 7), (24, 7), (24.5, 28.5), (7.5, 28.5)]), A_HIDE, detail=noise(1, 0.12))   # jerkin
+    s.part(ellipse(4.5, 10, 4, 4.5) | ellipse(27.5, 10, 4, 4.5), A_HIDE_D)          # shoulder pads
+    s.part(ellipse(16, 7.5, 9.5, 3.4) - ellipse(16, 5.5, 4, 2.4), A_CLOTH, detail=weave)  # scarf
+    s.part(seg((7.5, 24), (24, 10), 2.6), WOOD_D, detail=noise(1, 0.1))              # bandolier
+    for x, y in ((11, 18), (15, 14), (19, 11)):
+        a_knife(s, x, y)
+    s.part(seg((16, 12), (16, 22), 1), A_VIOLET, edges=False)                        # vein down the jerkin
+    s.part(ellipse(16, 9.5, 1.6, 1.6), A_VIOLET)                                     # scarf clasp
+    s.dot(15, 9, "#E8FFFF")
+    s.part(rect(8, 24, 24, 26), A_HIDE_D, edges=False)                               # belt
+    s.part(rect(15, 24, 17, 26), IRON)
+    s.part(curve([(10, 26.5), (10.5, 29), (9.5, 31)], lambda t: 1.8 * (1 - t) + 0.5), IVORY)  # belt fang
+
+
+def assassin_t1_leggings(s):
+    s.part(rect(7, 3, 25, 5), A_HIDE_D, edges=False)                                # belt
+    s.part(poly([(7, 6), (16, 6), (15, 28.5), (8.5, 28.5)]), A_HIDE, detail=noise(1, 0.12))
+    s.part(poly([(16.5, 6), (25, 6), (23.5, 28.5), (17.5, 28.5)]), A_HIDE, detail=noise(1, 0.12))
+    s.part(poly([(13, 6), (19.5, 6), (18.5, 14), (14, 14)]), A_CLOTH, detail=weave)  # cloth flap
+    s.part(rect(7, 12, 15, 13), A_HIDE_D, edges=False)                              # thigh straps
+    s.part(rect(17, 12, 24, 13), A_HIDE_D, edges=False)
+    a_knife(s, 8, 9)
+    for cx in (11.5, 20.5):                                                          # knee pads with veins
+        s.part(ellipse(cx, 19, 2.8, 2.4), A_HIDE_D)
+        s.dot(int(cx), 19, A_VIOLET)
+
+
+def assassin_boot(s, dx, dy):
+    shape = poly([(4 + dx, 9 + dy), (12 + dx, 9 + dy), (12 + dx, 20 + dy), (16 + dx, 22 + dy), (16 + dx, 27 + dy),
+                  (3.5 + dx, 27 + dy)])
+    s.part(shape, A_CLOTH_D, detail=bands((4 + dx, 9 + dy), (4 + dx, 27 + dy), 2, -1))   # wrapped boot
+    s.part(rect(3 + dx, 15 + dy, 12 + dx, 16 + dy), A_HIDE_D, edges=False)           # ankle strap
+    s.part(poly([(11 + dx, 21 + dy), (16 + dx, 23 + dy), (16 + dx, 26 + dy), (11 + dx, 26 + dy)]), A_HIDE)  # toe
+    s.part(seg((6 + dx, 10 + dy), (6 + dx, 14 + dy), 1), A_VIOLET, edges=False)      # vein
+    s.part(rect(3 + dx, 26 + dy, 16 + dx, 27 + dy), "#1C1820", edges=False)          # sole
+
+
+def assassin_t1_boots(s):
+    assassin_boot(s, 13, -3)
+    assassin_boot(s, 0, 2)
+
+
+def assassin_t1_twin_blades(s):
+    a, b = (12.5, 19.5), (19.5, 12.5)                                                # grip (diagonal)
+
+    def edge(p0, p1):
+        def f(x, y, i, rng):
+            _, d = along(p0, p1, x, y)
+            return i + 2 if d < -0.8 else i - 1 if d > 0.8 else i
+        return f
+    s.part(curve([(20.5, 11.5), (24, 9), (27.5, 5.5), (30.5, 1)], lambda t: 4.4 * (1 - t) + 0.8), "#7A8291",
+           detail=edge((20.5, 11.5), (30.5, 1)))                                     # upper curved blade
+    s.part(curve([(11.5, 20.5), (8, 23), (4.5, 26.5), (1.5, 31)], lambda t: 4.4 * (1 - t) + 0.8), "#7A8291",
+           detail=edge((11.5, 20.5), (1.5, 31)))                                     # lower curved blade
+    s.part(seg((21.5, 11), (26.5, 6), 1), A_VIOLET, edges=False)                     # spine veins
+    s.part(seg((10.5, 21), (5.5, 26), 1), A_VIOLET, edges=False)
+    s.part(seg(a, b, 2.8), LEATHER, detail=bands(a, b, 1))                           # leather grip
+    for c in ((20, 12), (12, 20)):                                                   # fang guards
+        s.part(seg((c[0] - 3, c[1] - 3), (c[0] + 3, c[1] + 3), 1.6), IVORY, detail=noise(1, 0.1))
+    s.part(ellipse(16, 16, 1.8, 1.8), A_VIOLET)                                      # grip gem
+    s.dot(15, 15, "#E8FFFF")
+
+
 def mana_forge(s):
     s.part(poly([(4, 28.5), (28, 28.5), (26, 17), (6, 17)]), STONE, detail=combine(noise(1, 0.2), rust(0.03)))
     s.part(rect(12, 21, 20, 26), "#2A1A12", edges=False)                              # fire mouth
@@ -953,6 +1044,21 @@ ITEMS = OrderedDict([
                                "Goblin Hunter Greatsword",
                                "Forjado con el hacha del Berserker. Un tajo, tres goblins.",
                                "Forged from the Berserker's axe. One swing, three goblins.")),
+    ("assassin_t1_helmet", (assassin_t1_helmet, "generated", "Capucha de la Sombra de la cueva", "Cave Shadow Hood",
+                            "Solo se le ven los ojos, y casi nunca.", "Only the eyes show, and hardly ever.")),
+    ("assassin_t1_chestplate", (assassin_t1_chestplate, "generated", "Jubón de la Sombra de la cueva",
+                                "Cave Shadow Jerkin", "Cuero ajustado y un cuchillo para cada goblin.",
+                                "Tight leather and a knife for every goblin.")),
+    ("assassin_t1_leggings", (assassin_t1_leggings, "generated", "Calzas de la Sombra de la cueva",
+                              "Cave Shadow Leggings", "No crujen, no tintinean, no avisan.",
+                              "They do not creak, clink or warn.")),
+    ("assassin_t1_boots", (assassin_t1_boots, "generated", "Botas de la Sombra de la cueva", "Cave Shadow Boots",
+                           "Envueltas en tela para no dejar eco en la roca.",
+                           "Wrapped in cloth to leave no echo on the rock.")),
+    ("assassin_t1_twin_blades", (assassin_t1_twin_blades, None, "Dagas gemelas de la Sombra de la cueva",
+                                 "Cave Shadow Twin Blades",
+                                 "Dos hojas, una empuñadura y ningún momento de calma.",
+                                 "Two blades, one grip and no moment of rest.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
     ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",

@@ -1,0 +1,11 @@
+{
+  "pieces": [
+    "dungeonmanager:assassin_t1_helmet",
+    "dungeonmanager:assassin_t1_chestplate",
+    "dungeonmanager:assassin_t1_leggings",
+    "dungeonmanager:assassin_t1_boots"
+  ],
+  "bonus": {
+    "attack_speed": 0.3
+  }
+}

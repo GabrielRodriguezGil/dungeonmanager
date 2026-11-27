@@ -6,6 +6,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
@@ -49,6 +50,15 @@ public record GearStats(Identifier item, String gearClass, int tier, Map<String,
 				yield id != null && key.indexOf(':') > 0 ? Registries.ATTRIBUTE.get(id) : null;
 			}
 		};
+	}
+
+	/**
+	 * How a stat is applied: {@code movement_speed} is a fraction of the base speed (0.05 = +5 %, shown as a
+	 * percentage in the vanilla tooltip); every other stat is a flat amount.
+	 */
+	public static EntityAttributeModifier.Operation operation(String key) {
+		return "movement_speed".equals(key) || "minecraft:generic.movement_speed".equals(key)
+			? EntityAttributeModifier.Operation.MULTIPLY_BASE : EntityAttributeModifier.Operation.ADDITION;
 	}
 
 	/** First floor of a tier (tier 1 → 1, tier 2 → 6). */

@@ -222,10 +222,16 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Viene con su arma: el **Espadón del Cazador de goblins**, a dos manos, lento y con mucho daño por golpe. Con *Better Combat* (Prominence) ataca con barridos amplios que alcanzan a varios enemigos. Admite los encantamientos de espada (Afilado, etc.), salvo Reparación e Irrompibilidad.
 - Igual que el tanque, es la recompensa por terminar los pisos 1–5 y todas sus piezas piden materiales de los pisos 3–5. El espadón pide además el **hacha del Berserker**.
 
+**Set de asesino de los pisos 1–5: Sombra de la cueva**
+- Capucha, jubón, calzas y botas: cuero oscuro ajustado, máscara de tela, correas con cuchillos y vetas de maná violeta.
+- Es el set más **frágil** de los tres, pero el que más **pega cuerpo a cuerpo**: cada pieza da algo de vida y armadura, **daño de ataque**, **velocidad de ataque** y un **5 % más de velocidad de movimiento**. Con las **4 piezas puestas** atacas todavía más rápido.
+- Viene con su arma: las **Dagas gemelas de la Sombra de la cueva**, una empuñadura con una hoja curva en cada extremo. Pegan menos por golpe que el espadón, pero muchísimo más rápido. Con *Better Combat* (Prominence) encadenan un combo rápido de tajos. Admiten los encantamientos de espada, salvo Reparación e Irrompibilidad.
+- También es la recompensa por terminar los pisos 1–5. Sus piezas piden sobre todo **colmillos de lobo**, y el jubón y las dagas, **dagas oxidadas**.
+
 **Desgaste**
 - El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.
-- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**.
-- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
+- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**, y las del asesino, unos **1500**.
+- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
 - Cuando a una pieza le queda menos del 10 %, sale un aviso. **Si llega a 0, se rompe y desaparece**, con todas sus mejoras.
 - Solo se repara en el [yunque de maná](#yunque-de-maná). Ni el yunque normal ni otros métodos de reparación sirven.
 
@@ -250,7 +256,7 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 - Se cobra igual que la mejora (materiales y monedas del inventario, con cambio). Pulsa **Reparar**: el martillo golpea un par de segundos y la pieza queda como nueva. Su nivel no cambia.
 
 **Cómo sube una pieza**
-- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior, eso mismo y **daño de ataque** (el espadón, su daño). A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
+- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
 - Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza y las armas cuestan más que el resto, y el yelmo y las botas, menos.
 - El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*) y en el tooltip (*Mejora: +4 / 10*).
 - El nivel **es de la pieza** y no se puede pasar a otra. Se pierde si la pieza se rompe por desgaste.

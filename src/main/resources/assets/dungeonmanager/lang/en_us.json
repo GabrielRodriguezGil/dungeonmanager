@@ -449,5 +449,15 @@
   "screen.dungeonmanager.mana_anvil.stat.health_regen": "HP/s",
   "screen.dungeonmanager.mana_anvil.stat.dungeon_damage_penalty": "−% dmg",
   "gear.dungeonmanager.level": "Upgrade: +%s / %s",
-  "gear.dungeonmanager.level_uncapped": "Upgrade: +%s"
+  "gear.dungeonmanager.level_uncapped": "Upgrade: +%s",
+  "item.dungeonmanager.assassin_t1_helmet": "Cave Shadow Hood",
+  "item.dungeonmanager.assassin_t1_helmet.lore": "Only the eyes show, and hardly ever.",
+  "item.dungeonmanager.assassin_t1_chestplate": "Cave Shadow Jerkin",
+  "item.dungeonmanager.assassin_t1_chestplate.lore": "Tight leather and a knife for every goblin.",
+  "item.dungeonmanager.assassin_t1_leggings": "Cave Shadow Leggings",
+  "item.dungeonmanager.assassin_t1_leggings.lore": "They do not creak, clink or warn.",
+  "item.dungeonmanager.assassin_t1_boots": "Cave Shadow Boots",
+  "item.dungeonmanager.assassin_t1_boots.lore": "Wrapped in cloth to leave no echo on the rock.",
+  "item.dungeonmanager.assassin_t1_twin_blades": "Cave Shadow Twin Blades",
+  "item.dungeonmanager.assassin_t1_twin_blades.lore": "Two blades, one grip and no moment of rest."
 }

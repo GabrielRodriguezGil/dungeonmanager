@@ -58,7 +58,7 @@ public final class HealthRegenHandler {
 					if (current == null || current.getValue() != bonus.getValue()) {
 						instance.removeModifier(uuid);
 						instance.addTemporaryModifier(new EntityAttributeModifier(uuid, "Dungeon gear set " + set.id(),
-							bonus.getValue(), EntityAttributeModifier.Operation.ADDITION));
+							bonus.getValue(), GearStats.operation(bonus.getKey())));
 					}
 				} else if (current != null) {
 					instance.removeModifier(uuid);
