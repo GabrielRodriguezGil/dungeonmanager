@@ -16,19 +16,21 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * Screen of the mana forge: a deposit slot, a take-only result slot and the player inventory. The recipe list is the
+ * Screen of the mana forge: a take-only result slot and the player inventory (shift-click on a material sends what
+ * the selected recipe lacks straight into the forge). The recipe list is the
  * one of the server when the screen opened (sent in the opening data). The buttons use the vanilla button packet
- * ({@link #onButtonClick}): 0..n-1 select that recipe, {@link #BUTTON_INFUSE} and {@link #BUTTON_WITHDRAW}; the server
+ * ({@link #onButtonClick}): 0..n-1 select that recipe, {@link #BUTTON_INFUSE}, {@link #BUTTON_WITHDRAW} and
+ * {@link #BUTTON_DEPOSIT} (takes what the recipe lacks from the player's inventory); the server
  * checks the index, the distance and the state before acting.
  */
 public class ManaForgeScreenHandler extends ScreenHandler {
 	public static final int BUTTON_INFUSE = 1000;
 	public static final int BUTTON_WITHDRAW = 1001;
-	public static final int DEPOSIT_X = 224;
-	public static final int DEPOSIT_Y = 22;
+	public static final int BUTTON_DEPOSIT = 1002;
+	public static final int PLAYER_START = 1;
 	public static final int RESULT_X = 224;
 	public static final int RESULT_Y = 92;
-	public static final int INVENTORY_X = 44;
+	public static final int INVENTORY_X = 47;
 	public static final int INVENTORY_Y = 140;
 	private static final double MAX_DISTANCE_SQ = 8.0D * 8.0D;
 
@@ -56,7 +58,6 @@ public class ManaForgeScreenHandler extends ScreenHandler {
 		this.pos = pos;
 		this.recipes = List.copyOf(recipes);
 		this.forge = forge;
-		addSlot(new Slot(inventory, ManaForgeBlockEntity.DEPOSIT_SLOT, DEPOSIT_X, DEPOSIT_Y));
 		addSlot(new Slot(inventory, ManaForgeBlockEntity.RESULT_SLOT, RESULT_X, RESULT_Y) {
 			@Override
 			public boolean canInsert(ItemStack stack) {
@@ -113,9 +114,16 @@ public class ManaForgeScreenHandler extends ScreenHandler {
 			forge.withdraw(player);
 			return true;
 		}
+		if (id == BUTTON_DEPOSIT) {
+			return forge.depositFromInventory(player);
+		}
 		return false;
 	}
 
+	/**
+	 * Shift-click: the result goes to the player; a player stack sends into the forge what the selected recipe lacks
+	 * of it (server side; the client waits for the slot sync).
+	 */
 	@Override
 	public ItemStack quickMove(PlayerEntity player, int index) {
 		Slot slot = slots.get(index);
@@ -124,13 +132,11 @@ public class ManaForgeScreenHandler extends ScreenHandler {
 		}
 		ItemStack stack = slot.getStack();
 		ItemStack original = stack.copy();
-		int playerStart = 2;
-		int playerEnd = slots.size();
-		if (index < playerStart) {
-			if (!insertItem(stack, playerStart, playerEnd, true)) {
+		if (index < PLAYER_START) {
+			if (!insertItem(stack, PLAYER_START, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!insertItem(stack, ManaForgeBlockEntity.DEPOSIT_SLOT, ManaForgeBlockEntity.DEPOSIT_SLOT + 1, false)) {
+		} else if (forge == null || forge.isRemoved() || forge.depositStack(stack) <= 0) {
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {

@@ -15,8 +15,8 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * Screen of the mana anvil: the piece slot (dungeon gear only, locked while upgrading), the deposit slot and the
- * player inventory. The buttons use the vanilla button packet ({@link #onButtonClick}): {@link #BUTTON_UPGRADE} and
+ * Screen of the mana anvil: the piece slot (dungeon gear only, locked while upgrading) and the player inventory
+ * (Upgrade charges the cost straight from it). The buttons use the vanilla button packet ({@link #onButtonClick}): {@link #BUTTON_UPGRADE} and
  * {@link #BUTTON_WITHDRAW}; the server checks the distance and the state before acting. The costs come from
  * {@link AnvilCosts} (synced at login and after /reload).
  */
@@ -25,8 +25,8 @@ public class ManaAnvilScreenHandler extends ScreenHandler {
 	public static final int BUTTON_WITHDRAW = 1;
 	public static final int PIECE_X = 34;
 	public static final int PIECE_Y = 22;
-	public static final int DEPOSIT_X = 224;
-	public static final int DEPOSIT_Y = 22;
+	public static final int BAR_X = 224;
+	public static final int PLAYER_START = 1;
 	public static final int INVENTORY_X = 44;
 	public static final int INVENTORY_Y = 140;
 	private static final double MAX_DISTANCE_SQ = 8.0D * 8.0D;
@@ -71,7 +71,6 @@ public class ManaAnvilScreenHandler extends ScreenHandler {
 				return 1;
 			}
 		});
-		addSlot(new Slot(inventory, ManaAnvilBlockEntity.DEPOSIT_SLOT, DEPOSIT_X, DEPOSIT_Y));
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
 				addSlot(new Slot(playerInventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
@@ -92,7 +91,7 @@ public class ManaAnvilScreenHandler extends ScreenHandler {
 			return false;
 		}
 		if (id == BUTTON_UPGRADE) {
-			return anvil.startUpgrade();
+			return anvil.startUpgrade(player);
 		}
 		if (id == BUTTON_WITHDRAW) {
 			anvil.withdraw(player);
@@ -101,7 +100,7 @@ public class ManaAnvilScreenHandler extends ScreenHandler {
 		return false;
 	}
 
-	/** Shift-click: dungeon gear goes to the piece slot, anything else to the deposit; slots go back to the player. */
+	/** Shift-click: dungeon gear goes to the piece slot (anything else stays); the piece goes back to the player. */
 	@Override
 	public ItemStack quickMove(PlayerEntity player, int index) {
 		Slot slot = slots.get(index);
@@ -110,17 +109,13 @@ public class ManaAnvilScreenHandler extends ScreenHandler {
 		}
 		ItemStack stack = slot.getStack();
 		ItemStack original = stack.copy();
-		int playerStart = 2;
-		int playerEnd = slots.size();
-		if (index < playerStart) {
-			if (!slot.canTakeItems(player) || !insertItem(stack, playerStart, playerEnd, true)) {
+		if (index < PLAYER_START) {
+			if (!slot.canTakeItems(player) || !insertItem(stack, PLAYER_START, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
 		} else {
 			Slot piece = slots.get(ManaAnvilBlockEntity.PIECE_SLOT);
-			boolean toPiece = piece.canInsert(stack) && !piece.hasStack();
-			int target = toPiece ? ManaAnvilBlockEntity.PIECE_SLOT : ManaAnvilBlockEntity.DEPOSIT_SLOT;
-			if (!insertItem(stack, target, target + 1, false)) {
+			if (!piece.canInsert(stack) || piece.hasStack() || !insertItem(stack, 0, PLAYER_START, false)) {
 				return ItemStack.EMPTY;
 			}
 		}

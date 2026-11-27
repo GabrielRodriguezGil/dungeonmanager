@@ -202,10 +202,11 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Está en la pestaña *Dungeon Manager* del creativo y **no se puede craftear**: el staff la coloca para los herreros.
 - En supervivencia **no se puede romper** ni la mueven los pistones, así que los materiales que tiene dentro nunca se pierden.
 - **Clic derecho** para abrirla:
-  1. Elige a la izquierda la pieza que quieres forjar. En el centro verás lo que pide y cuánto llevas (en rojo lo que falta, en verde lo que ya está).
-  2. Deja los materiales en la ranura de **depósito** (arriba a la derecha). La forja se queda solo con lo que le falta a esa pieza; lo demás se queda en la ranura para que lo recojas.
+  1. Elige a la izquierda la pieza que quieres forjar. En el centro verás lo que pide y cuánto has metido ya (en rojo lo que falta, en verde lo que ya está). Debajo de cada material, **cuántos llevas en el inventario**: en verde si te llega para completarlo y en rojo si no.
+  2. Pulsa **Depositar** y la forja coge de tu inventario de golpe todo lo que le falta a esa pieza. También puedes hacer **Mayús + clic** sobre un material del inventario para meterlo. En los dos casos, la forja solo se queda con lo que le falta y el resto sigue en tu inventario.
   3. Cuando todo está en verde, pulsa **Infundir**. La forja se enciende unos segundos y deja la pieza en la ranura de abajo.
-- Lo depositado se queda guardado en la forja aunque cambies de pieza o cierres la pantalla. **Retirar** te lo devuelve todo.
+- Lo depositado se queda guardado en la forja aunque cambies de pieza o cierres la pantalla, así que puedes ir completando la pieza poco a poco. **Retirar** te lo devuelve todo.
+- Pasa el ratón por encima de un material para ver cuánto hay en la forja, cuánto llevas encima y cuánto falta.
 
 **Set de tanque de los pisos 1–5: Baluarte Goblin**
 - Yelmo, coraza, grebas y botas: placas de hierro oscuro con colmillos de gran goblin y vetas de maná.
@@ -224,11 +225,10 @@ Las piezas que salen de la forja se pueden **mejorar** en el **yunque de maná**
 - Como la forja: está en la pestaña *Dungeon Manager* del creativo, **no se puede craftear**, en supervivencia **no se puede romper** y no lo mueven los pistones.
 - **Clic derecho** para abrirlo:
   1. Pon la pieza en la ranura de la **izquierda**. Debajo verás su nivel (por ejemplo, `+3 → +4`) y lo que gana con el siguiente: más vida, armadura y regeneración, en el caso del tanque.
-  2. En el centro aparece lo que cuesta el siguiente nivel y cuánto llevas (en rojo lo que falta, en verde lo que ya está). Debajo de la pieza, las **monedas** que hacen falta.
-  3. Deja los materiales y las monedas en la ranura de **depósito** (arriba a la derecha). El yunque se queda solo con lo que le falta; lo demás se queda en la ranura.
-  4. Cuando todo está en verde, pulsa **Mejorar**. El martillo golpea un par de segundos y la pieza sube de nivel. **Nunca falla.** Mientras dura, la pieza no se puede sacar.
-- **Monedas:** se paga con las monedas del servidor (*Lightman's Currency*). Vale **cualquier moneda**: el yunque cuenta su valor, y lo que sobra se devuelve como **cambio** al pulsar **Retirar**.
-- Lo depositado se queda guardado en el yunque aunque cambies de pieza o cierres la pantalla. **Retirar** te devuelve los materiales y el cambio en monedas.
+  2. En el centro aparece lo que cuesta el siguiente nivel y cuánto **llevas en el inventario** (en rojo lo que no te llega, en verde lo que sí). Debajo de la pieza, las **monedas** que hacen falta. Con **Mayús + clic** sobre una pieza del inventario, la pieza va directa a su ranura.
+  3. Cuando todo está en verde, pulsa **Mejorar**. El yunque cobra el nivel **directamente de tu inventario**, sin tener que dejar nada antes. El martillo golpea un par de segundos y la pieza sube de nivel. **Nunca falla.** Mientras dura, la pieza no se puede sacar.
+- **Monedas:** se paga con las monedas del servidor (*Lightman's Currency*). Vale **cualquier moneda**: el yunque cuenta su valor, usa primero las más pequeñas que hagan falta y te devuelve el **cambio** en el momento.
+- Los yunques de versiones anteriores pueden tener guardados materiales o monedas: se gastan primero al mejorar, y mientras quede algo aparece el botón **Retirar** para recuperarlo.
 
 **Cómo sube una pieza**
 - Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.

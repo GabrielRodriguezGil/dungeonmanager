@@ -1,13 +1,16 @@
 package gabriel.dgm.client;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import gabriel.dgm.blocks.ForgeRecipe;
 import gabriel.dgm.blocks.ManaForgeBlockEntity;
 import gabriel.dgm.blocks.ManaForgeScreenHandler;
+import gabriel.dgm.blocks.PlayerMaterials;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
@@ -18,12 +21,13 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Screen of the mana forge: recipe list on the left, the counters of the selected recipe (stored / needed, green
- * when complete) in the middle, the deposit and result slots on the right, and the Infuse and Withdraw buttons.
- * Every action goes to the server as a vanilla button click; the counters come from the forge block entity.
+ * Screen of the mana forge: recipe list on the left, the counters of the selected recipe in the middle (stored /
+ * needed, green when complete, and under each one how many the player carries: green if that is enough), the
+ * infusion bar and the result slot on the right, and the Deposit, Infuse and Withdraw buttons. Every action goes to
+ * the server as a vanilla button click; the counters come from the forge block entity.
  */
 public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
-	private static final int WIDTH = 248;
+	private static final int WIDTH = 256;
 	private static final int HEIGHT = 222;
 	private static final int LIST_X = 8;
 	private static final int LIST_Y = 18;
@@ -34,6 +38,8 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 	private static final int COUNTERS_Y = 20;
 	private static final int COUNTER_W = 62;
 	private static final int COUNTER_H = 18;
+	private static final int BUTTON_W = 54;
+	private static final int BUTTON_Y = 114;
 	private static final int BG = 0xFF2A2630;
 	private static final int PANEL = 0xFF1B1820;
 	private static final int BORDER = 0xFF5C4A6E;
@@ -42,8 +48,10 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 	private static final int ROW_HOVER = 0xFF3A3442;
 	private static final int GREEN = 0x55FF55;
 	private static final int RED = 0xFF6655;
+	private static final int GREY = 0xC0C0C0;
 	private static final int MANA = 0xFF6CEBFF;
 
+	private ButtonWidget depositButton;
 	private ButtonWidget infuseButton;
 	private ButtonWidget withdrawButton;
 	private int scroll;
@@ -59,12 +67,17 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 	@Override
 	protected void init() {
 		super.init();
+		int bx = x + COUNTERS_X - 2;
+		depositButton = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_forge.deposit_all"),
+			button -> click(ManaForgeScreenHandler.BUTTON_DEPOSIT)).dimensions(bx, y + BUTTON_Y, BUTTON_W, 20)
+			.tooltip(Tooltip.of(Text.translatable("screen.dungeonmanager.mana_forge.deposit_all.tooltip"))).build());
 		infuseButton = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_forge.infuse"),
-			button -> click(ManaForgeScreenHandler.BUTTON_INFUSE)).dimensions(x + COUNTERS_X, y + 114, 60, 20).build());
+			button -> click(ManaForgeScreenHandler.BUTTON_INFUSE))
+			.dimensions(bx + BUTTON_W + 2, y + BUTTON_Y, BUTTON_W, 20).build());
 		withdrawButton = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.dungeonmanager.mana_forge.withdraw"),
-			button -> click(ManaForgeScreenHandler.BUTTON_WITHDRAW)).dimensions(x + COUNTERS_X + 64, y + 114, 60, 20)
-			.tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(
-				Text.translatable("screen.dungeonmanager.mana_forge.withdraw.tooltip"))).build());
+			button -> click(ManaForgeScreenHandler.BUTTON_WITHDRAW))
+			.dimensions(bx + 2 * (BUTTON_W + 2), y + BUTTON_Y, BUTTON_W, 20)
+			.tooltip(Tooltip.of(Text.translatable("screen.dungeonmanager.mana_forge.withdraw.tooltip"))).build());
 	}
 
 	private void click(int id) {
@@ -90,11 +103,27 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 		return null;
 	}
 
+	/** How many of this item the player carries (the screen keeps the player inventory synced). */
+	private int carried(Identifier item) {
+		return client == null || client.player == null ? 0 : PlayerMaterials.count(client.player.getInventory(), item);
+	}
+
+	/** Whether the Deposit button would move anything: some ingredient is missing and the player carries it. */
+	private boolean canDeposit(ManaForgeBlockEntity forge, ForgeRecipe recipe) {
+		for (ForgeRecipe.Ingredient ingredient : recipe.ingredients()) {
+			if (forge.getStored(ingredient.item()) < recipe.required(ingredient.item()) && carried(ingredient.item()) > 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@Override
 	protected void handledScreenTick() {
 		super.handledScreenTick();
 		ManaForgeBlockEntity forge = forge();
 		ForgeRecipe recipe = selected(forge);
+		depositButton.active = forge != null && recipe != null && canDeposit(forge, recipe);
 		infuseButton.active = forge != null && recipe != null && !forge.isInfusing() && forge.isComplete(recipe);
 		withdrawButton.active = forge != null && !forge.isInfusing();
 	}
@@ -114,7 +143,6 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 		context.fill(x + LIST_X - 1, y + LIST_Y - 1, x + LIST_X + LIST_W + 1, y + LIST_Y + VISIBLE_ROWS * ROW_H + 1, PANEL);
 		context.fill(x + COUNTERS_X - 1, y + COUNTERS_Y - 3, x + COUNTERS_X + 2 * COUNTER_W + 1,
 			y + COUNTERS_Y + 5 * COUNTER_H + 1, PANEL);
-		slotBg(context, ManaForgeScreenHandler.DEPOSIT_X, ManaForgeScreenHandler.DEPOSIT_Y);
 		slotBg(context, ManaForgeScreenHandler.RESULT_X, ManaForgeScreenHandler.RESULT_Y);
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
@@ -158,17 +186,25 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 				context.drawItem(new ItemStack(Registries.ITEM.get(ingredient.item())), cx, cy);
 				int stored = forge.getStored(ingredient.item());
 				int need = selected.required(ingredient.item());
-				context.drawText(textRenderer, Math.min(stored, need) + "/" + need, cx + 18, cy + 4,
-					stored >= need ? GREEN : RED, true);
+				context.drawText(textRenderer, Math.min(stored, need) + "/" + need, cx + 18, cy, stored >= need ? GREEN : RED,
+					true);
+				// Under it, how many the player carries: green if deposited + carried covers the recipe.
+				int have = carried(ingredient.item());
+				context.getMatrices().push();
+				context.getMatrices().translate(cx + 18, cy + 10, 0.0F);
+				context.getMatrices().scale(0.75F, 0.75F, 1.0F);
+				context.drawText(textRenderer, Text.translatable("screen.dungeonmanager.mana_forge.have", have), 0, 0,
+					stored + have >= need ? GREEN : RED, true);
+				context.getMatrices().pop();
 			}
 		} else {
 			context.drawText(textRenderer, Text.translatable("screen.dungeonmanager.mana_forge.pick"),
 				x + COUNTERS_X + 2, y + COUNTERS_Y + 4, 0xAAAAAA, false);
 		}
 
-		// Infusion bar between the deposit and the result slot.
-		int barX = x + ManaForgeScreenHandler.DEPOSIT_X + 5;
-		int barTop = y + ManaForgeScreenHandler.DEPOSIT_Y + 22;
+		// Infusion bar above the result slot.
+		int barX = x + ManaForgeScreenHandler.RESULT_X + 5;
+		int barTop = y + COUNTERS_Y;
 		int barBottom = y + ManaForgeScreenHandler.RESULT_Y - 4;
 		context.fill(barX, barTop, barX + 6, barBottom, SLOT_BG);
 		if (forge != null && forge.isInfusing() && client != null && client.world != null) {
@@ -203,8 +239,7 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 				int cx = x + COUNTERS_X + (i / 5) * COUNTER_W;
 				int cy = y + COUNTERS_Y + (i % 5) * COUNTER_H;
 				if (isIn(mouseX, mouseY, cx, cy, COUNTER_W, COUNTER_H)) {
-					context.drawItemTooltip(textRenderer, new ItemStack(Registries.ITEM.get(ingredients.get(i).item())),
-						mouseX, mouseY);
+					context.drawTooltip(textRenderer, counterTooltip(forge, selected, ingredients.get(i).item()), mouseX, mouseY);
 				}
 			}
 		}
@@ -215,10 +250,32 @@ public class ManaForgeScreen extends HandledScreen<ManaForgeScreenHandler> {
 					mouseX, mouseY);
 			}
 		}
-		if (isIn(mouseX, mouseY, x + ManaForgeScreenHandler.DEPOSIT_X, y + ManaForgeScreenHandler.DEPOSIT_Y, 16, 16)
-				&& !handler.slots.get(ManaForgeBlockEntity.DEPOSIT_SLOT).hasStack()) {
-			context.drawTooltip(textRenderer, Text.translatable("screen.dungeonmanager.mana_forge.deposit"), mouseX, mouseY);
+	}
+
+	/** Item name, then deposited / carried / what is still missing. */
+	private List<Text> counterTooltip(ManaForgeBlockEntity forge, ForgeRecipe recipe, Identifier item) {
+		List<Text> lines = new ArrayList<>();
+		lines.add(new ItemStack(Registries.ITEM.get(item)).getName());
+		int stored = forge.getStored(item);
+		int need = recipe.required(item);
+		int have = carried(item);
+		lines.add(Text.translatable("screen.dungeonmanager.mana_forge.stored", Math.min(stored, need), need)
+			.styled(style -> style.withColor(GREY)));
+		lines.add(Text.translatable("screen.dungeonmanager.mana_forge.in_inventory", have)
+			.styled(style -> style.withColor(GREY)));
+		int missing = need - stored;
+		if (missing <= 0) {
+			lines.add(Text.translatable("screen.dungeonmanager.mana_forge.complete").styled(style -> style.withColor(GREEN)));
+		} else if (have >= missing) {
+			lines.add(Text.translatable("screen.dungeonmanager.mana_forge.missing", missing)
+				.styled(style -> style.withColor(GREEN)));
+		} else {
+			lines.add(Text.translatable("screen.dungeonmanager.mana_forge.missing", missing)
+				.styled(style -> style.withColor(RED)));
+			lines.add(Text.translatable("screen.dungeonmanager.mana_forge.short", missing - have)
+				.styled(style -> style.withColor(RED)));
 		}
+		return lines;
 	}
 
 	@Override

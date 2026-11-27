@@ -9,6 +9,7 @@ import java.util.Optional;
 import gabriel.dgm.blocks.AnvilCosts;
 import gabriel.dgm.blocks.ManaAnvilBlockEntity;
 import gabriel.dgm.blocks.ManaAnvilScreenHandler;
+import gabriel.dgm.blocks.PlayerMaterials;
 import gabriel.dgm.items.GearData;
 import gabriel.dgm.items.GearRegistry;
 import gabriel.dgm.items.GearStats;
@@ -27,8 +28,9 @@ import net.minecraft.util.Language;
 
 /**
  * Screen of the mana anvil: the piece slot on the left with its level and a preview of what the next level adds,
- * the counters of the next level's cost (stored / needed, green when complete) in the middle, the coin value under
- * the preview, the deposit slot and the progress bar on the right, and the Upgrade and Withdraw buttons. Every action
+ * the counters of the next level's cost in the middle (what the player carries plus what the anvil still keeps /
+ * needed, green when enough), the coins under the preview, the progress bar on the right, and the Upgrade button
+ * (Withdraw only shows while an anvil from before 1.26 still keeps something). Every action
  * goes to the server as a vanilla button click; the counters come from the anvil block entity.
  */
 public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
@@ -51,6 +53,7 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	private static final int RED = 0xFF6655;
 	private static final int GREY = 0xAAAAAA;
 	private static final int MANA = 0xFF6CEBFF;
+	private static final int GREY_TEXT = 0xC0C0C0;
 
 	private ButtonWidget upgradeButton;
 	private ButtonWidget withdrawButton;
@@ -95,8 +98,14 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		super.handledScreenTick();
 		ManaAnvilBlockEntity anvil = anvil();
 		Optional<AnvilCosts.Cost> cost = ManaAnvilBlockEntity.nextCost(piece());
-		upgradeButton.active = anvil != null && cost.isPresent() && !anvil.isUpgrading() && anvil.isComplete(cost.get());
-		withdrawButton.active = anvil != null && !anvil.isUpgrading() && anvil.hasDeposits();
+		upgradeButton.active = anvil != null && cost.isPresent() && !anvil.isUpgrading() && playerInventory() != null
+			&& anvil.canAfford(cost.get(), playerInventory());
+		withdrawButton.visible = anvil != null && anvil.hasDeposits();
+		withdrawButton.active = withdrawButton.visible && !anvil.isUpgrading();
+	}
+
+	private PlayerInventory playerInventory() {
+		return client == null || client.player == null ? null : client.player.getInventory();
 	}
 
 	@Override
@@ -115,7 +124,6 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		context.fill(x + COUNTERS_X - 1, y + COUNTERS_Y - 3, x + COUNTERS_X + 2 * COUNTER_W + 1,
 			y + COUNTERS_Y + 5 * COUNTER_H + 1, PANEL);
 		slotBg(context, ManaAnvilScreenHandler.PIECE_X, ManaAnvilScreenHandler.PIECE_Y, true);
-		slotBg(context, ManaAnvilScreenHandler.DEPOSIT_X, ManaAnvilScreenHandler.DEPOSIT_Y, false);
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
 				slotBg(context, ManaAnvilScreenHandler.INVENTORY_X + col * 18, ManaAnvilScreenHandler.INVENTORY_Y + row * 18, false);
@@ -131,17 +139,18 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		Optional<AnvilCosts.Cost> cost = ManaAnvilBlockEntity.nextCost(piece);
 		drawPieceInfo(context, gear, piece);
 
-		if (cost.isPresent() && anvil != null) {
+		PlayerInventory carried = playerInventory();
+		if (cost.isPresent() && anvil != null && carried != null) {
 			List<Map.Entry<Identifier, Integer>> ingredients = new ArrayList<>(cost.get().ingredients().entrySet());
 			for (int i = 0; i < ingredients.size() && i < 10; i++) {
 				Map.Entry<Identifier, Integer> ingredient = ingredients.get(i);
 				int cx = x + COUNTERS_X + (i / 5) * COUNTER_W;
 				int cy = y + COUNTERS_Y + (i % 5) * COUNTER_H;
 				context.drawItem(new ItemStack(Registries.ITEM.get(ingredient.getKey())), cx, cy);
-				int stored = anvil.getStored(ingredient.getKey());
+				int have = anvil.available(ingredient.getKey(), carried);
 				int need = ingredient.getValue();
-				context.drawText(textRenderer, Math.min(stored, need) + "/" + need, cx + 18, cy + 4,
-					stored >= need ? GREEN : RED, true);
+				context.drawText(textRenderer, Math.min(have, need) + "/" + need, cx + 18, cy + 4,
+					have >= need ? GREEN : RED, true);
 			}
 			long coins = cost.get().coins();
 			if (coins > 0L) {
@@ -149,9 +158,9 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 				int cx = x + LEFT_X + 2;
 				int cy = y + COINS_Y;
 				context.drawItem(coin, cx, cy);
-				long stored = anvil.getCoinValue();
-				context.drawText(textRenderer, compact(Math.min(stored, coins)) + "/" + compact(coins), cx + 18, cy + 4,
-					stored >= coins ? GREEN : RED, true);
+				long have = anvil.availableCoins(carried);
+				context.drawText(textRenderer, compact(Math.min(have, coins)) + "/" + compact(coins), cx + 18, cy + 4,
+					have >= coins ? GREEN : RED, true);
 			}
 		} else {
 			Text hint = gear == null ? Text.translatable("screen.dungeonmanager.mana_anvil.no_piece")
@@ -160,9 +169,9 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 			context.drawTextWrapped(textRenderer, hint, x + COUNTERS_X + 2, y + COUNTERS_Y + 4, 2 * COUNTER_W - 4, GREY);
 		}
 
-		// Progress bar under the deposit slot.
-		int barX = x + ManaAnvilScreenHandler.DEPOSIT_X + 5;
-		int barTop = y + ManaAnvilScreenHandler.DEPOSIT_Y + 22;
+		// Progress bar on the right.
+		int barX = x + ManaAnvilScreenHandler.BAR_X + 5;
+		int barTop = y + COUNTERS_Y;
 		int barBottom = y + 132;
 		context.fill(barX, barTop, barX + 6, barBottom, SLOT_BG);
 		if (anvil != null && anvil.isUpgrading() && client != null && client.world != null) {
@@ -258,28 +267,50 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 
 	private void renderHoverTooltips(DrawContext context, int mouseX, int mouseY) {
 		Optional<AnvilCosts.Cost> cost = ManaAnvilBlockEntity.nextCost(piece());
+		ManaAnvilBlockEntity anvil = anvil();
+		PlayerInventory carried = playerInventory();
 		if (cost.isPresent()) {
 			List<Identifier> items = new ArrayList<>(cost.get().ingredients().keySet());
 			for (int i = 0; i < items.size() && i < 10; i++) {
 				int cx = x + COUNTERS_X + (i / 5) * COUNTER_W;
 				int cy = y + COUNTERS_Y + (i % 5) * COUNTER_H;
 				if (isIn(mouseX, mouseY, cx, cy, COUNTER_W, COUNTER_H)) {
-					context.drawItemTooltip(textRenderer, new ItemStack(Registries.ITEM.get(items.get(i))), mouseX, mouseY);
+					Identifier item = items.get(i);
+					List<Text> lines = new ArrayList<>();
+					lines.add(new ItemStack(Registries.ITEM.get(item)).getName());
+					if (anvil != null && carried != null) {
+						int need = cost.get().ingredients().get(item);
+						int kept = anvil.getStored(item);
+						int have = anvil.available(item, carried);
+						lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.need", need).styled(s -> s.withColor(GREY_TEXT)));
+						lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.in_inventory", have - kept)
+							.styled(s -> s.withColor(GREY_TEXT)));
+						if (kept > 0) {
+							lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.kept", kept).styled(s -> s.withColor(GREY_TEXT)));
+						}
+						if (have < need) {
+							lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.short", need - have)
+								.styled(s -> s.withColor(RED)));
+						}
+					}
+					context.drawTooltip(textRenderer, lines, mouseX, mouseY);
 				}
 			}
 			if (cost.get().coins() > 0L && isIn(mouseX, mouseY, x + LEFT_X, y + COINS_Y, LEFT_W, 18)) {
-				ManaAnvilBlockEntity anvil = anvil();
-				context.drawTooltip(textRenderer, Text.translatable("screen.dungeonmanager.mana_anvil.coins",
-					anvil == null ? 0L : anvil.getCoinValue(), cost.get().coins()), mouseX, mouseY);
+				long kept = anvil == null ? 0L : anvil.getCoinValue();
+				long inInventory = carried == null ? 0L : PlayerMaterials.coinValue(carried);
+				List<Text> lines = new ArrayList<>();
+				lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.coins", inInventory, cost.get().coins()));
+				if (kept > 0L) {
+					lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.coins_kept", kept).styled(s -> s.withColor(GREY_TEXT)));
+				}
+				lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.coins_change").styled(s -> s.withColor(GREY_TEXT)));
+				context.drawTooltip(textRenderer, lines, mouseX, mouseY);
 			}
 		}
 		if (isIn(mouseX, mouseY, x + ManaAnvilScreenHandler.PIECE_X, y + ManaAnvilScreenHandler.PIECE_Y, 16, 16)
 				&& !handler.slots.get(ManaAnvilBlockEntity.PIECE_SLOT).hasStack()) {
 			context.drawTooltip(textRenderer, Text.translatable("screen.dungeonmanager.mana_anvil.piece"), mouseX, mouseY);
-		}
-		if (isIn(mouseX, mouseY, x + ManaAnvilScreenHandler.DEPOSIT_X, y + ManaAnvilScreenHandler.DEPOSIT_Y, 16, 16)
-				&& !handler.slots.get(ManaAnvilBlockEntity.DEPOSIT_SLOT).hasStack()) {
-			context.drawTooltip(textRenderer, Text.translatable("screen.dungeonmanager.mana_anvil.deposit"), mouseX, mouseY);
 		}
 	}
 

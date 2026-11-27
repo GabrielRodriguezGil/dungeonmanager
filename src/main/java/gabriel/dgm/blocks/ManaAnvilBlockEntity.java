@@ -46,16 +46,17 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Mana anvil: a piece slot, a deposit slot, a pool of deposited materials (one counter per item, kept when the
- * piece changes), the deposited coin value and the upgrade in progress. The server does everything: every tick it
- * moves from the deposit slot into the pool what the next level of the piece still lacks (coins count by value; the
- * change comes back on Withdraw), and it runs the upgrade. The client only gets the counters and the state.
+ * Mana anvil: a piece slot and the upgrade in progress. Upgrade charges the next level straight from the player's
+ * inventory (materials, and coins by value with the change given back at once); the server counts the real
+ * inventory. Anvils from before 1.26 may still keep a pool of materials and a coin value: those are spent first and
+ * Withdraw gives them back. The client only gets that state and the upgrade progress.
  * <p>
  * An upgrade never fails: once started, the cost is paid and the piece gets +1 when the animation ends. While it
  * runs the piece cannot be taken out.
  */
 public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity, ExtendedScreenHandlerFactory {
 	public static final int PIECE_SLOT = 0;
+	/** Only kept to read anvils from before 1.26 (its content goes back to the player when the screen opens). */
 	public static final int DEPOSIT_SLOT = 1;
 	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
 	private static final RawAnimation UPGRADE = RawAnimation.begin().thenLoop("upgrade");
@@ -117,38 +118,16 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 				anvil.finishUpgrade();
 			}
 			anvil.markDirty();
-		} else {
-			anvil.absorbDeposit();
 		}
 	}
 
-	/** Moves from the deposit slot into the pool what the next level of the piece still lacks of that item. */
-	private void absorbDeposit() {
-		ItemStack stack = inventory.getStack(DEPOSIT_SLOT);
-		Optional<AnvilCosts.Cost> cost = nextCost();
-		if (stack.isEmpty() || cost.isEmpty()) {
-			return;
+	/** Anvils from before 1.26 had a deposit slot: whatever was left there goes back to the player. */
+	private void returnOldDeposit(PlayerEntity player) {
+		ItemStack old = inventory.getStack(DEPOSIT_SLOT);
+		if (!old.isEmpty()) {
+			inventory.setStack(DEPOSIT_SLOT, ItemStack.EMPTY);
+			player.getInventory().offerOrDrop(old);
 		}
-		int taken;
-		long value = AnvilCosts.coinValue(stack.getItem());
-		if (value > 0L) {
-			long missing = cost.get().coins() - coinValue;
-			taken = missing <= 0L ? 0 : (int) Math.min(stack.getCount(), (missing + value - 1L) / value);
-			coinValue += taken * value;
-		} else {
-			Identifier item = Registries.ITEM.getId(stack.getItem());
-			taken = Math.min(cost.get().required(item) - pool.getOrDefault(item, 0), stack.getCount());
-			if (taken > 0) {
-				pool.merge(item, taken, Integer::sum);
-			}
-		}
-		if (taken <= 0) {
-			return;
-		}
-		stack.decrement(taken);
-		inventory.setStack(DEPOSIT_SLOT, stack.isEmpty() ? ItemStack.EMPTY : stack);
-		markDirty();
-		sync();
 	}
 
 	private void upgradeEffects(ServerWorld world) {
@@ -167,22 +146,34 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	}
 
 	// ------------------------------------------------------------------------------------------------ actions (server)
-	/** Starts the upgrade of the piece if the pool and the coins cover the next level and nothing is running. */
-	public boolean startUpgrade() {
+	/**
+	 * Starts the upgrade of the piece if nothing is running and the player can pay the next level. The cost comes
+	 * first from what the anvil still keeps from before 1.26 (pool and coin value), then from the player's real
+	 * inventory; coins overpaid come back at once as change.
+	 */
+	public boolean startUpgrade(PlayerEntity player) {
 		ItemStack piece = inventory.getStack(PIECE_SLOT);
 		Optional<AnvilCosts.Cost> cost = nextCost(piece);
-		if (upgradeLeft > 0 || cost.isEmpty() || !isComplete(cost.get())) {
+		PlayerInventory playerInventory = player.getInventory();
+		if (upgradeLeft > 0 || cost.isEmpty() || !canAfford(cost.get(), playerInventory)) {
 			return false;
 		}
-		cost.get().ingredients().forEach((item, count) -> {
-			int left = pool.getOrDefault(item, 0) - count;
+		for (Map.Entry<Identifier, Integer> entry : cost.get().ingredients().entrySet()) {
+			int fromPool = Math.min(entry.getValue(), pool.getOrDefault(entry.getKey(), 0));
+			int left = pool.getOrDefault(entry.getKey(), 0) - fromPool;
 			if (left > 0) {
-				pool.put(item, left);
+				pool.put(entry.getKey(), left);
 			} else {
-				pool.remove(item);
+				pool.remove(entry.getKey());
 			}
-		});
-		coinValue -= cost.get().coins();
+			PlayerMaterials.take(playerInventory, entry.getKey(), entry.getValue() - fromPool);
+		}
+		long fromBalance = Math.min(coinValue, cost.get().coins());
+		coinValue -= fromBalance;
+		long overpaid = PlayerMaterials.payCoins(playerInventory, cost.get().coins() - fromBalance);
+		if (overpaid > 0L) {
+			AnvilCosts.change(overpaid).forEach(playerInventory::offerOrDrop);
+		}
 		GearStats gear = gearOf(piece);
 		upgradeTotal = AnvilCosts.duration(gear == null ? 1 : gear.tier());
 		upgradeLeft = upgradeTotal;
@@ -261,13 +252,24 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		coinValue = 0L;
 	}
 
-	public boolean isComplete(AnvilCosts.Cost cost) {
+	/** Whether what the anvil keeps plus what the player carries covers the cost (materials and coin value). */
+	public boolean canAfford(AnvilCosts.Cost cost, PlayerInventory playerInventory) {
 		for (Map.Entry<Identifier, Integer> entry : cost.ingredients().entrySet()) {
-			if (pool.getOrDefault(entry.getKey(), 0) < entry.getValue()) {
+			if (available(entry.getKey(), playerInventory) < entry.getValue()) {
 				return false;
 			}
 		}
-		return coinValue >= cost.coins();
+		return availableCoins(playerInventory) >= cost.coins();
+	}
+
+	/** This item kept in the anvil plus what the player carries. */
+	public int available(Identifier item, PlayerInventory playerInventory) {
+		return pool.getOrDefault(item, 0) + PlayerMaterials.count(playerInventory, item);
+	}
+
+	/** Coin value kept in the anvil plus the coins the player carries. */
+	public long availableCoins(PlayerInventory playerInventory) {
+		return coinValue + PlayerMaterials.coinValue(playerInventory);
 	}
 
 	private void sync() {
@@ -384,6 +386,7 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 
 	@Override
 	public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+		returnOldDeposit(player);
 		return new ManaAnvilScreenHandler(syncId, playerInventory, this);
 	}
 

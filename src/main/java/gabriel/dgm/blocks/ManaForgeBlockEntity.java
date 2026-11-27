@@ -44,11 +44,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Mana forge: keeps a pool of deposited materials (one counter per item, kept when the recipe changes), the
- * selected recipe, the deposit and result slots and the infusion in progress. The server does everything: every tick
- * it moves what the selected recipe still needs from the deposit slot into the pool, and runs the infusion. The
+ * selected recipe, the result slot and the infusion in progress. The server does everything: the Deposit button and
+ * shift-click move into the pool what the selected recipe still lacks, straight from the player's inventory, and it
+ * runs the infusion. The
  * client only gets the counters and the state (vanilla block entity update) to draw the screen and the animation.
  */
 public class ManaForgeBlockEntity extends BlockEntity implements GeoBlockEntity, ExtendedScreenHandlerFactory {
+	/** Only kept to read forges from before 1.26 (its content goes back to the player when the screen opens). */
 	public static final int DEPOSIT_SLOT = 0;
 	public static final int RESULT_SLOT = 1;
 	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
@@ -85,7 +87,6 @@ public class ManaForgeBlockEntity extends BlockEntity implements GeoBlockEntity,
 
 	// ------------------------------------------------------------------------------------------------ server tick
 	public static void serverTick(World world, BlockPos pos, BlockState state, ManaForgeBlockEntity forge) {
-		forge.absorbDeposit();
 		if (forge.infuseLeft > 0) {
 			forge.infuseLeft--;
 			if (world instanceof ServerWorld serverWorld) {
@@ -98,23 +99,59 @@ public class ManaForgeBlockEntity extends BlockEntity implements GeoBlockEntity,
 		}
 	}
 
-	/** Moves from the deposit slot into the pool what the selected recipe still lacks of that item. */
-	private void absorbDeposit() {
-		ItemStack stack = inventory.getStack(DEPOSIT_SLOT);
+	/**
+	 * Takes from the player's inventory everything the selected recipe still lacks (server side). Returns whether
+	 * anything went in. Allowed during an infusion: its materials were already spent when it started.
+	 */
+	public boolean depositFromInventory(PlayerEntity player) {
+		ForgeRecipe recipe = ForgeRecipes.get(selectedRecipe);
+		if (recipe == null) {
+			return false;
+		}
+		boolean changed = false;
+		for (ForgeRecipe.Ingredient ingredient : recipe.ingredients()) {
+			int missing = recipe.required(ingredient.item()) - pool.getOrDefault(ingredient.item(), 0);
+			if (missing <= 0) {
+				continue;
+			}
+			int taken = PlayerMaterials.take(player.getInventory(), ingredient.item(), missing);
+			if (taken > 0) {
+				pool.merge(ingredient.item(), taken, Integer::sum);
+				changed = true;
+			}
+		}
+		if (changed) {
+			markDirty();
+			sync();
+		}
+		return changed;
+	}
+
+	/** Shift-click: moves from this stack into the pool what the selected recipe still lacks; returns how many. */
+	public int depositStack(ItemStack stack) {
 		ForgeRecipe recipe = ForgeRecipes.get(selectedRecipe);
 		if (stack.isEmpty() || recipe == null) {
-			return;
+			return 0;
 		}
 		Identifier item = Registries.ITEM.getId(stack.getItem());
-		int missing = recipe.required(item) - pool.getOrDefault(item, 0);
-		int taken = Math.min(missing, stack.getCount());
+		int taken = Math.min(recipe.required(item) - pool.getOrDefault(item, 0), stack.getCount());
 		if (taken <= 0) {
-			return;
+			return 0;
 		}
 		pool.merge(item, taken, Integer::sum);
 		stack.decrement(taken);
-		inventory.setStack(DEPOSIT_SLOT, stack.isEmpty() ? ItemStack.EMPTY : stack);
+		markDirty();
 		sync();
+		return taken;
+	}
+
+	/** Forges from before 1.26 had a deposit slot: whatever was left there goes back to the player. */
+	private void returnOldDeposit(PlayerEntity player) {
+		ItemStack old = inventory.getStack(DEPOSIT_SLOT);
+		if (!old.isEmpty()) {
+			inventory.setStack(DEPOSIT_SLOT, ItemStack.EMPTY);
+			player.getInventory().offerOrDrop(old);
+		}
 	}
 
 	private void infusionEffects(ServerWorld world) {
@@ -334,6 +371,7 @@ public class ManaForgeBlockEntity extends BlockEntity implements GeoBlockEntity,
 
 	@Override
 	public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+		returnOldDeposit(player);
 		return new ManaForgeScreenHandler(syncId, playerInventory, this, ForgeRecipes.all());
 	}
 
