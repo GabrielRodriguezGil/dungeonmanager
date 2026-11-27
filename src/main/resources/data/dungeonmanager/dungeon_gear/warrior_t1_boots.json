@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:warrior_t1_boots",
+  "class": "warrior",
+  "tier": 1,
+  "durability": 2000,
+  "stats": {
+    "max_health": 35,
+    "armor": 5,
+    "armor_toughness": 2,
+    "health_regen": 0.5,
+    "attack_damage": 1
+  }
+}

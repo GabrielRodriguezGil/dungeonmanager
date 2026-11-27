@@ -1,17 +1,13 @@
 package gabriel.dgm.items;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
-
-import gabriel.dgm.blocks.AnvilCosts;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
@@ -23,8 +19,6 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Language;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -43,7 +37,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * sprite. The renderer is client only: the client fills {@link #RENDERER_FACTORY} at init, so this class never imports
  * client classes (on a dedicated server the factory stays null and nothing is created).
  */
-public class DungeonArmorItem extends ArmorItem implements GeoItem {
+public class DungeonArmorItem extends ArmorItem implements GeoItem, DungeonGear {
 	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
 	/** Set by the client: gives GeckoLib the render provider of a piece. Null on a dedicated server. */
 	public static BiConsumer<DungeonArmorItem, Consumer<Object>> RENDERER_FACTORY;
@@ -133,60 +127,21 @@ public class DungeonArmorItem extends ArmorItem implements GeoItem {
 	/** The name with the upgrade level: "Goblin Bulwark Helm +4" (nothing at +0). */
 	@Override
 	public Text getName(ItemStack stack) {
-		Text name = super.getName(stack);
-		int level = upgradeLevel(stack);
-		return level > 0 ? Text.empty().append(name).append(" +" + level) : name;
+		return GearTooltip.name(super.getName(stack), this, stack);
 	}
 
 	/** The level the piece counts as: the stored one, capped to its tier. */
 	public int upgradeLevel(ItemStack stack) {
-		GearStats gear = GearRegistry.stats(this);
-		int level = GearData.getLevel(stack);
-		return gear == null ? level : AnvilCosts.clampLevel(gear.tier(), level);
+		return GearTooltip.upgradeLevel(this, stack);
+	}
+
+	@Override
+	public EquipmentSlot gearSlot() {
+		return getSlotType();
 	}
 
 	@Override
 	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-		String loreKey = getTranslationKey() + ".lore";
-		if (Language.getInstance().hasTranslation(loreKey)) {
-			tooltip.add(Text.translatable(loreKey).formatted(Formatting.DARK_GRAY, Formatting.ITALIC));
-		}
-		GearStats gear = GearRegistry.stats(this);
-		if (gear == null) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.no_data").formatted(Formatting.RED));
-			return;
-		}
-		tooltip.add(Text.translatable("gear.dungeonmanager.class_tier",
-			Text.translatable("gear_class.dungeonmanager." + gear.gearClass()),
-			GearStats.firstFloor(gear.tier()), GearStats.lastFloor(gear.tier())).formatted(Formatting.GOLD));
-		AnvilCosts.Tier tier = AnvilCosts.tier(gear.tier());
-		int level = upgradeLevel(stack);
-		if (tier != null && tier.maxLevel() > 0) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.level", level, tier.maxLevel())
-				.formatted(level >= tier.maxLevel() ? Formatting.LIGHT_PURPLE : Formatting.AQUA));
-		} else if (level > 0) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.level_uncapped", level).formatted(Formatting.AQUA));
-		}
-		if (gear.durability() > 0) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.durability", GearDurability.remaining(stack),
-				gear.durability()).formatted(GearDurability.color(stack)));
-		}
-		Optional<GearSet> set = GearRegistry.setOf(this);
-		if (set.isPresent() && !set.get().bonus().isEmpty()) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.set_bonus", set.get().pieces().size())
-				.formatted(Formatting.GRAY));
-			for (Map.Entry<String, Double> bonus : set.get().bonus().entrySet()) {
-				EntityAttribute attribute = GearStats.attribute(bonus.getKey());
-				if (attribute != null) {
-					tooltip.add(Text.literal(" +" + format(bonus.getValue()) + " ")
-						.append(Text.translatable(attribute.getTranslationKey())).formatted(Formatting.DARK_AQUA));
-				}
-			}
-		}
-	}
-
-	private static String format(double value) {
-		return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.2f", value)
-			.replaceAll("0+$", "");
+		GearTooltip.append(this, stack, tooltip);
 	}
 }

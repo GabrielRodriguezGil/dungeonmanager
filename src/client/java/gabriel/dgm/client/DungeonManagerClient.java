@@ -22,6 +22,7 @@ import gabriel.dgm.client.mobs.ShamanCircleRenderer;
 import gabriel.dgm.client.mobs.ShamanRootRenderer;
 import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.client.gear.DungeonArmorRenderer;
+import gabriel.dgm.client.gear.DungeonWeaponRenderer;
 import gabriel.dgm.blocks.AnvilCosts;
 import gabriel.dgm.items.GearRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -70,6 +71,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 		BlockEntityRendererFactories.register(ModBlocks.MANA_ANVIL_ENTITY, ManaAnvilRenderer::new);
 		HandledScreens.register(ModBlocks.MANA_ANVIL_SCREEN, ManaAnvilScreen::new);
 		DungeonArmorRenderer.register();
+		DungeonWeaponRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(GearRegistry.SYNC, (client, handler, buf, responseSender) -> {
 			// Parsed on the network thread (the buffer is released afterwards); the copy is swapped atomically.
 			GearRegistry.readSync(buf);

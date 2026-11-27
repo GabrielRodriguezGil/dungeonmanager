@@ -215,9 +215,16 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Se pueden encantar, salvo con **Reparación** (Mending) e **Irrompibilidad**: el equipo de la dungeon tiene su propio desgaste.
 - El tooltip indica la clase, los pisos para los que están pensadas, su durabilidad y el bonus del set completo.
 
+**Set de warrior de los pisos 1–5: Cazador de goblins**
+- Yelmo, coraza, grebas y botas: cota de malla bajo placas de acero claro, pieles de lobo y trofeos de orejas y colmillos, con vetas de maná.
+- Es el término medio: **aguanta menos que el tanque, pero pega más**. Cada pieza da vida, armadura, algo de regeneración y **daño de ataque**, y con las **4 piezas puestas** el daño sube todavía más.
+- Viene con su arma: el **Espadón del Cazador de goblins**, a dos manos, lento y con mucho daño por golpe. Con *Better Combat* (Prominence) ataca con barridos amplios que alcanzan a varios enemigos. Admite los encantamientos de espada (Afilado, etc.), salvo Reparación e Irrompibilidad.
+- Igual que el tanque, es la recompensa por terminar los pisos 1–5 y todas sus piezas piden materiales de los pisos 3–5. El espadón pide además el **hacha del Berserker**.
+
 **Desgaste**
 - El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.
-- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos. Lo que le queda se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
+- Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**.
+- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
 - Cuando a una pieza le queda menos del 10 %, sale un aviso. **Si llega a 0, se rompe y desaparece**, con todas sus mejoras.
 - Solo se repara en el [yunque de maná](#yunque-de-maná). Ni el yunque normal ni otros métodos de reparación sirven.
 
@@ -230,7 +237,7 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 **El yunque**
 - Como la forja: está en la pestaña *Dungeon Manager* del creativo, **no se puede craftear**, en supervivencia **no se puede romper** y no lo mueven los pistones.
 - **Clic derecho** para abrirlo:
-  1. Pon la pieza en la ranura de la **izquierda**. Debajo verás su nivel (por ejemplo, `+3 → +4`) y lo que gana con el siguiente: más vida, armadura y regeneración, en el caso del tanque.
+  1. Pon la pieza en la ranura de la **izquierda**. Debajo verás su nivel (por ejemplo, `+3 → +4`) y lo que gana con el siguiente: más vida, armadura y regeneración, en el caso del tanque. Las armas también se ponen aquí.
   2. En el centro aparece lo que cuesta el siguiente nivel y cuánto **llevas en el inventario** (en rojo lo que no te llega, en verde lo que sí). Debajo de la pieza, las **monedas** que hacen falta. Con **Mayús + clic** sobre una pieza del inventario, la pieza va directa a su ranura.
   3. Cuando todo está en verde, pulsa **Mejorar**. El yunque cobra el nivel **directamente de tu inventario**, sin tener que dejar nada antes. El martillo golpea un par de segundos y la pieza sube de nivel. **Nunca falla.** Mientras dura, la pieza no se puede sacar.
 - **Monedas:** se paga con las monedas del servidor (*Lightman's Currency*). Vale **cualquier moneda**: el yunque cuenta su valor, usa primero las más pequeñas que hagan falta y te devuelve el **cambio** en el momento.
@@ -242,8 +249,8 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 - Se cobra igual que la mejora (materiales y monedas del inventario, con cambio). Pulsa **Reparar**: el martillo golpea un par de segundos y la pieza queda como nueva. Su nivel no cambia.
 
 **Cómo sube una pieza**
-- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
-- Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza cuesta más que el resto y el yelmo y las botas, menos.
+- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior, eso mismo y **daño de ataque** (el espadón, su daño). A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
+- Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza y las armas cuestan más que el resto, y el yelmo y las botas, menos.
 - El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*) y en el tooltip (*Mejora: +4 / 10*).
 - El nivel **es de la pieza** y no se puede pasar a otra. Se pierde si la pieza se rompe por desgaste.
 

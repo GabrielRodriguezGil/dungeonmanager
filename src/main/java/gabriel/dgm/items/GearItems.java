@@ -7,23 +7,38 @@ import java.util.List;
 import gabriel.dgm.DungeonManager;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.minecraft.item.ArmorItem;
+import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Rarity;
 
 /**
- * Dungeon gear, made in the mana forge. Ids: {@code <class>_t<tier>_<piece>}. Stats in
+ * Dungeon gear (armor and weapons), made in the mana forge. Ids: {@code <class>_t<tier>_<piece>}. Stats in
  * {@code data/dungeonmanager/dungeon_gear/}, recipes in {@code data/dungeonmanager/mana_forge/}.
  */
 public final class GearItems {
-	private static final List<DungeonArmorItem> ALL = new ArrayList<>();
+	private static final List<Item> ALL = new ArrayList<>();
 
 	// Tank, floors 1–5 (fase 25a)
 	public static final DungeonArmorItem TANK_T1_HELMET = armor("tank_t1_helmet", DungeonArmorMaterial.TANK_T1, ArmorItem.Type.HELMET);
 	public static final DungeonArmorItem TANK_T1_CHESTPLATE = armor("tank_t1_chestplate", DungeonArmorMaterial.TANK_T1, ArmorItem.Type.CHESTPLATE);
 	public static final DungeonArmorItem TANK_T1_LEGGINGS = armor("tank_t1_leggings", DungeonArmorMaterial.TANK_T1, ArmorItem.Type.LEGGINGS);
 	public static final DungeonArmorItem TANK_T1_BOOTS = armor("tank_t1_boots", DungeonArmorMaterial.TANK_T1, ArmorItem.Type.BOOTS);
+
+	// Warrior, floors 1–5 (fase 26): "Goblin Hunter"
+	public static final DungeonArmorItem WARRIOR_T1_HELMET = armor("warrior_t1_helmet", DungeonArmorMaterial.WARRIOR_T1, ArmorItem.Type.HELMET);
+	public static final DungeonArmorItem WARRIOR_T1_CHESTPLATE = armor("warrior_t1_chestplate", DungeonArmorMaterial.WARRIOR_T1, ArmorItem.Type.CHESTPLATE);
+	public static final DungeonArmorItem WARRIOR_T1_LEGGINGS = armor("warrior_t1_leggings", DungeonArmorMaterial.WARRIOR_T1, ArmorItem.Type.LEGGINGS);
+	public static final DungeonArmorItem WARRIOR_T1_BOOTS = armor("warrior_t1_boots", DungeonArmorMaterial.WARRIOR_T1, ArmorItem.Type.BOOTS);
+	public static final DungeonWeaponItem WARRIOR_T1_GREATSWORD = weapon("warrior_t1_greatsword", 15);
+
+	private static DungeonWeaponItem weapon(String id, int enchantability) {
+		DungeonWeaponItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
+			new DungeonWeaponItem(enchantability, new FabricItemSettings().rarity(Rarity.EPIC)));
+		ALL.add(item);
+		return item;
+	}
 
 	private static DungeonArmorItem armor(String id, DungeonArmorMaterial material, ArmorItem.Type type) {
 		DungeonArmorItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
@@ -32,7 +47,7 @@ public final class GearItems {
 		return item;
 	}
 
-	public static List<DungeonArmorItem> all() {
+	public static List<Item> all() {
 		return Collections.unmodifiableList(ALL);
 	}
 

@@ -31,6 +31,8 @@ import net.minecraft.util.math.MathHelper;
  * invulnerability window or cancelled by other mods therefore do not wear the gear. Falls, fire or hunger have no
  * attacker and do not count.
  * <p>
+ * Weapons (fase 26) wear by 1 per hit dealt instead ({@link #onWeaponHit}).
+ * <p>
  * Below {@link #LOW_FRACTION} the player gets a warning once (until repaired); at 0 the piece breaks and is gone,
  * with its upgrade level.
  */
@@ -44,6 +46,8 @@ public final class GearDurability {
 	private static final Set<UUID> pendingHits = new HashSet<>();
 	/** {@code timeUntilRegen} of each player at the end of the previous tick. */
 	private static final Map<UUID, Integer> lastRegenTimer = new HashMap<>();
+	/** Server tick of each player's last weapon wear: at most 1 per tick, even if one swing hits several targets. */
+	private static final Map<UUID, Integer> lastWeaponWear = new HashMap<>();
 
 	private GearDurability() {
 	}
@@ -134,6 +138,22 @@ public final class GearDurability {
 	}
 
 	// ------------------------------------------------------------------------------------------------ hits
+	/**
+	 * A melee hit of a dungeon weapon landed ({@link DungeonWeaponItem#postHit}): wears it by 1, once per tick at most
+	 * (Better Combat calls the attack once per target of the same swing). Only the stack in the main hand wears.
+	 */
+	public static void onWeaponHit(ServerPlayerEntity player, ItemStack stack) {
+		if (player.getMainHandStack() != stack || !hasDurability(stack)) {
+			return;
+		}
+		int tick = player.getServer() == null ? 0 : player.getServer().getTicks();
+		Integer previous = lastWeaponWear.put(player.getUuid(), tick);
+		if (previous != null && previous == tick) {
+			return;
+		}
+		wear(player, EquipmentSlot.MAINHAND, stack, 1);
+	}
+
 	/** {@code ServerLivingEntityEvents.ALLOW_DAMAGE}: notes a hit that may wear the armor. Never cancels it. */
 	public static boolean onAllowDamage(LivingEntity entity, DamageSource source, float amount) {
 		if (entity instanceof ServerPlayerEntity player && amount > 0.0F && source.getAttacker() != null
@@ -158,6 +178,7 @@ public final class GearDurability {
 		pendingHits.clear();
 		if (server.getTicks() % 200 == 0) {
 			lastRegenTimer.keySet().retainAll(online);
+			lastWeaponWear.keySet().retainAll(online);
 		}
 	}
 

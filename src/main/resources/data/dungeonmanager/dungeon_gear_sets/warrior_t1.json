@@ -1,0 +1,11 @@
+{
+  "pieces": [
+    "dungeonmanager:warrior_t1_helmet",
+    "dungeonmanager:warrior_t1_chestplate",
+    "dungeonmanager:warrior_t1_leggings",
+    "dungeonmanager:warrior_t1_boots"
+  ],
+  "bonus": {
+    "attack_damage": 3
+  }
+}

@@ -19,13 +19,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import gabriel.dgm.DungeonManager;
+import gabriel.dgm.items.DungeonGear;
 import gabriel.dgm.items.GearRegistry;
 import gabriel.dgm.items.GearStats;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ArmorItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
@@ -369,8 +369,8 @@ public final class AnvilCosts {
 		Map<String, Item> items = new LinkedHashMap<>();
 		for (Item item : Registries.ITEM) {
 			GearStats gear = GearRegistry.stats(item);
-			if (gear != null && item instanceof ArmorItem armor) {
-				String key = gear.gearClass() + "/" + armor.getSlotType().getName() + "/" + gear.tier();
+			if (gear != null && item instanceof DungeonGear piece) {
+				String key = gear.gearClass() + "/" + piece.gearSlot().getName() + "/" + gear.tier();
 				byKey.put(key, gear);
 				items.put(key, item);
 			}

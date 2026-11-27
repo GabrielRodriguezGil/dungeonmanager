@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import gabriel.dgm.items.GearData;
 import gabriel.dgm.items.GearDurability;
+import gabriel.dgm.items.DungeonGear;
 import gabriel.dgm.items.GearRegistry;
 import gabriel.dgm.items.GearStats;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
@@ -18,7 +19,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventories;
 import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ArmorItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -96,10 +96,10 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	}
 
 	// ------------------------------------------------------------------------------------------------ the piece
-	/** Gear stats of the piece in the slot, or null if the slot does not hold dungeon armor with data. */
+	/** Gear stats of the piece in the slot, or null if the slot does not hold dungeon gear (armor or weapon) with data. */
 	@Nullable
 	public static GearStats gearOf(ItemStack stack) {
-		return stack.isEmpty() || !(stack.getItem() instanceof ArmorItem) ? null : GearRegistry.stats(stack.getItem());
+		return DungeonGear.slotOf(stack) == null ? null : GearRegistry.stats(stack.getItem());
 	}
 
 	/** Price of the next level of the piece in the slot, or empty (no piece, no costs for its tier, or at the cap). */
@@ -109,7 +109,7 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 			return Optional.empty();
 		}
 		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(stack));
-		return AnvilCosts.cost(gear, ((ArmorItem) stack.getItem()).getSlotType(), level + 1);
+		return AnvilCosts.cost(gear, DungeonGear.slotOf(stack), level + 1);
 	}
 
 	public Optional<AnvilCosts.Cost> nextCost() {
@@ -123,7 +123,7 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 			return Optional.empty();
 		}
 		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(stack));
-		return AnvilCosts.repairCost(gear, ((ArmorItem) stack.getItem()).getSlotType(), level,
+		return AnvilCosts.repairCost(gear, DungeonGear.slotOf(stack), level,
 			GearDurability.wornFraction(stack));
 	}
 

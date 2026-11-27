@@ -1,0 +1,10 @@
+{
+  "item": "dungeonmanager:warrior_t1_greatsword",
+  "class": "warrior",
+  "tier": 1,
+  "durability": 3000,
+  "stats": {
+    "attack_damage": 12,
+    "attack_speed": -3.0
+  }
+}

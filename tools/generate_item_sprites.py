@@ -1,6 +1,6 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
-# item (fase 25a), plus their item models and lang entries.
+# item (fase 25a), the warrior set and greatsword icons (fase 26), plus their item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -719,6 +719,131 @@ def tank_t1_boots(s):
     boot(s, 0, 2)
 
 
+# Warrior set of floors 1-5, "Goblin Hunter" (fase 26): mail under bright steel plates, grey wolf pelts, goblin ear
+# and fang trophies and cyan mana veins. Same palette as the worn armor (tools/generate_warrior_gear.py).
+W_STEEL, W_STEEL_D, MAIL = "#A7AFB9", "#7D8590", "#6B717A"
+FUR, FUR_D = "#8E8C86", "#5E5D5A"
+
+
+def mail(x, y, i, rng):
+    """Riveted rings: lit rings on even rows, dark gaps on odd rows, offset row by row."""
+    if y % 2 == 0:
+        return i + 1 if x % 2 == 0 else i
+    return i - 1 if x % 2 == 1 else i
+
+
+def tufts(x, y, i, rng):
+    """Pelt: vertical tufts with lit tips."""
+    k = i + (1 if (x * 3) % 5 == 1 else -1 if (x * 5 + y) % 4 == 0 else 0)
+    return k + rng.choice((-1, 1)) if rng.random() < 0.12 else k
+
+
+def ribs(x, y, i, rng):
+    """Spangenhelm: darker rib down the middle of the cap."""
+    return i - 2 if x in (15, 16) else i
+
+
+def goblin_ear_trophy(s, tip, root, w=3.6):
+    s.part(seg(root, tip, w, 0.6), SKIN, detail=noise(1, 0.1))
+    s.part(seg(root, ((root[0] * 2 + tip[0]) / 3, (root[1] * 2 + tip[1]) / 3), 1.2, 0.6), SKIN_IN, edges=False)
+    s.part(rect(int(root[0]) - 1, int(root[1]) - 1, int(root[0]), int(root[1])), LEATHER, edges=False)   # cord
+
+
+def warrior_t1_helmet(s):
+    s.part(poly([(5.5, 13), (26.5, 13), (26, 24), (22, 28.5), (10, 28.5), (6, 24)]), MAIL, detail=mail)  # mail coif
+    s.part(poly([(10.5, 15), (21.5, 15), (21, 24.5), (11, 24.5)]), SOCKET, edges=False)                   # open face
+    dome = {(x, y) for (x, y) in ellipse(16, 13.5, 10, 10) if y <= 13}
+    s.part(dome, W_STEEL, detail=combine(ribs, noise(1, 0.08)))                       # steel cap
+    s.part(rect(5, 12, 26, 14), W_STEEL_D, detail=noise(1, 0.1))                      # brow band
+    s.part(rect(15, 15, 16, 21), W_STEEL)                                             # nasal guard
+    s.part(seg((16, 4.5), (16, 11), 1), VEIN, edges=False)                            # mana vein along the rib
+    s.part(ellipse(16, 13, 1.7, 1.5), VEIN)                                           # brow crystal
+    s.dot(15, 12, "#E8FFFF")
+    goblin_ear_trophy(s, (1, 27), (5.5, 16), 4.6)                                          # ear trophy on the right
+    s.part(curve([(26.5, 14), (28.5, 17), (28, 21.5)], lambda t: 2.2 * (1 - t) + 0.6), IVORY)  # fang on the left
+    rivets(s, [(7, 13), (11, 13), (20, 13), (24, 13)])
+
+
+def warrior_t1_chestplate(s):
+    torso = poly([(8, 7), (24, 7), (25, 28.5), (7, 28.5)])
+    s.part(torso, MAIL, detail=mail)                                                  # mail shirt
+    s.part(poly([(9, 9), (23, 9), (23.5, 18.5), (20, 21.5), (12, 21.5), (8.5, 18.5)]), W_STEEL,
+           detail=noise(1, 0.08))                                                     # breastplate
+    mantle = (ellipse(16, 7.5, 12.5, 4.2) | ellipse(4.5, 10, 4.5, 5) | ellipse(27.5, 10, 4.5, 5)) \
+        - ellipse(16, 5, 4.5, 2.8)
+    mantle = {(x, y) for (x, y) in mantle if not (y >= 13 and (x * 7) % 3 == 0)}      # ragged pelt edge
+    s.part(mantle, FUR, detail=tufts)                                                 # wolf pelt mantle
+    for x0, side in ((2, 1), (30, -1)):                                               # fangs hanging from the pelts
+        s.part(curve([(x0, 14), (x0 + side * 0.5, 17), (x0 + side * 1.5, 19.5)], lambda t: 2.2 * (1 - t) + 0.6),
+               IVORY)
+    s.part(curve([(16, 15), (13.5, 18), (12, 20.5)], 1), VEIN, edges=False)           # mana veins
+    s.part(curve([(16, 15), (18.5, 18), (20, 20.5)], 1), VEIN, edges=False)
+    s.part(ellipse(16, 13.5, 2.2, 2.4), VEIN)                                          # chest crystal
+    s.dot(15, 12, "#E8FFFF")
+    s.part(rect(8, 22, 24, 24), LEATHER, edges=False)                                 # belt
+    s.part(rect(14, 22, 18, 24), W_STEEL_D)
+    goblin_ear_trophy(s, (8, 31), (11, 24.5), 4.2)                                 # belt trophies
+    s.part(curve([(21.5, 25), (22, 27.5), (21, 29.5)], lambda t: 2 * (1 - t) + 0.5), IVORY)
+    rivets(s, [(10, 10), (22, 10), (10, 18), (22, 18)])
+
+
+def warrior_t1_leggings(s):
+    s.part(rect(7, 3, 25, 6), LEATHER, detail=noise(1, 0.12))                        # belt
+    s.part(rect(14, 3, 18, 6), W_STEEL_D)
+    left = poly([(7, 7), (16, 7), (15, 28.5), (8, 28.5)])
+    right = poly([(16.5, 7), (25, 7), (24, 28.5), (17.5, 28.5)])
+    s.part(left, MAIL, detail=mail)                                                   # mail chausses
+    s.part(right, MAIL, detail=mail)
+    s.part(poly([(7.5, 8), (15.5, 8), (15.2, 14), (8, 14)]), W_STEEL, detail=noise(1, 0.08))   # thigh plates
+    s.part(poly([(17, 8), (24.5, 8), (24.2, 14), (17.6, 14)]), W_STEEL, detail=noise(1, 0.08))
+    for cx in (11.5, 21):                                                             # knee cops
+        s.part(ellipse(cx, 18.5, 3.4, 2.8), W_STEEL_D)
+        s.dot(int(cx), 18, VEIN)
+    s.part(seg((11.5, 9), (11.5, 13), 1), VEIN, edges=False)                          # mana veins
+    s.part(seg((21, 9), (21, 13), 1), VEIN, edges=False)
+    s.part(rect(8, 25, 15, 27), LEATHER, edges=False)                                 # leather wraps
+    s.part(rect(17, 25, 24, 27), LEATHER, edges=False)
+    rivets(s, [(9, 9), (14, 9), (18, 9), (23, 9)])
+
+
+def warrior_boot(s, dx, dy):
+    shape = poly([(4 + dx, 10 + dy), (12 + dx, 10 + dy), (12 + dx, 20 + dy), (16 + dx, 22 + dy), (16 + dx, 27 + dy),
+                  (3.5 + dx, 27 + dy)])
+    s.part(shape, LEATHER, detail=noise(1, 0.12))                                     # leather boot
+    cuff = {(x, y) for (x, y) in rect(2 + dx, 7 + dy, 13 + dx, 11 + dy) if not (y == 11 + dy and x % 3 == 0)}
+    s.part(cuff, FUR, detail=tufts)                                                   # pelt cuff
+    s.part(poly([(11 + dx, 21 + dy), (16 + dx, 23 + dy), (16 + dx, 26 + dy), (11 + dx, 26 + dy)]), W_STEEL)  # toe cap
+    s.part(rect(5 + dx, 13 + dy, 9 + dx, 19 + dy), W_STEEL, detail=noise(1, 0.08))   # shin plate
+    s.part(seg((7 + dx, 14 + dy), (7 + dx, 18 + dy), 1), VEIN, edges=False)          # mana vein
+    s.part(rect(3 + dx, 26 + dy, 16 + dx, 27 + dy), "#26222C", edges=False)          # sole
+
+
+def warrior_t1_boots(s):
+    warrior_boot(s, 13, -3)
+    warrior_boot(s, 0, 2)
+
+
+def warrior_t1_greatsword(s):
+    base, tip = (11, 21), (26, 6)
+
+    def bevel(x, y, i, rng):                                                          # lit edge, shaded edge
+        _, d = along(base, tip, x, y)
+        return i + 2 if d < -1.3 else i - 1 if d > 1.3 else i
+    s.part(seg(base, tip, 5, 4.2), W_STEEL, detail=bevel)                             # broad blade
+    s.part(seg(tip, (29.8, 2.2), 4.2, 0.4), W_STEEL, detail=bevel)                    # point
+    s.part(seg((13, 19), (26.5, 5.5), 1), VEIN, edges=False)                          # mana vein along the fuller
+    s.dot(20, 12, "#E8FFFF")
+    s.part(seg((3.5, 28.5), (9.5, 22.5), 2.6), BANDAGE, detail=bands((3.5, 28.5), (9.5, 22.5), 1))  # bandaged grip
+    for end in ((4.5, 15.5), (17, 28)):                                               # great goblin fang guard
+        s.part(curve([(10, 22), ((10 + end[0]) / 2 - 1.5, (22 + end[1]) / 2 - 1.5), end],
+                     lambda t: 3.2 * (1 - t) + 0.8), IVORY, detail=noise(1, 0.1))
+    s.part(ellipse(10, 22, 2.3, 2.3), W_STEEL_D)                                      # guard block
+    s.dot(9, 21, LEATHER)
+    s.dot(11, 23, LEATHER)
+    s.part(poly([(2.5, 26.5), (5, 29), (2.5, 31.5), (0, 29)]), VEIN)                  # pommel crystal
+    s.dot(2, 28, "#E8FFFF")
+
+
 def mana_forge(s):
     s.part(poly([(4, 28.5), (28, 28.5), (26, 17), (6, 17)]), STONE, detail=combine(noise(1, 0.2), rust(0.03)))
     s.part(rect(12, 21, 20, 26), "#2A1A12", edges=False)                              # fire mouth
@@ -809,6 +934,25 @@ ITEMS = OrderedDict([
                           "Placas remachadas sobre cuero de lobo.", "Riveted plates over wolf leather.")),
     ("tank_t1_boots", (tank_t1_boots, "generated", "Botas del Baluarte Goblin", "Goblin Bulwark Boots",
                        "No retroceden aunque empujen cinco goblins.", "They do not budge, even with five goblins pushing.")),
+    ("warrior_t1_helmet", (warrior_t1_helmet, "generated", "Yelmo del Cazador de goblins", "Goblin Hunter Helm",
+                           "Acero claro y una oreja de trofeo por cada campamento.",
+                           "Bright steel and one trophy ear for every camp.")),
+    ("warrior_t1_chestplate", (warrior_t1_chestplate, "generated", "Coraza del Cazador de goblins",
+                               "Goblin Hunter Cuirass", "Malla bajo placas y una piel de lobo al hombro.",
+                               "Mail under plates and a wolf pelt on the shoulder.")),
+    ("warrior_t1_leggings", (warrior_t1_leggings, "generated", "Grebas del Cazador de goblins", "Goblin Hunter Greaves",
+                             "Ligeras para cargar, firmes para aguantar.",
+                             "Light enough to charge, firm enough to stand.")),
+    ("warrior_t1_boots", (warrior_t1_boots, "generated", "Botas del Cazador de goblins", "Goblin Hunter Boots",
+                          "Han pisado el rastro de cada jinete de lobo.",
+                          "They have walked the trail of every wolf rider.")),
+    # GeckoLib weapon (model parent None): textures/item/<id>.png is the GeckoLib texture, so the icon goes to
+    # textures/item/<id>_icon.png; both item models (builtin/entity and <id>_icon) come from
+    # tools/generate_warrior_gear.py, so no item model is written here.
+    ("warrior_t1_greatsword", (warrior_t1_greatsword, None, "Espadón del Cazador de goblins",
+                               "Goblin Hunter Greatsword",
+                               "Forjado con el hacha del Berserker. Un tajo, tres goblins.",
+                               "Forged from the Berserker's axe. One swing, three goblins.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
     ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",
@@ -889,6 +1033,9 @@ def main():
     os.makedirs(f"{ROOT}/textures/item", exist_ok=True)
     es, en = OrderedDict(), OrderedDict()
     for sid, rows, animated in all_sprites():
+        if sid in ITEMS and ITEMS[sid][1] is None:  # GeckoLib item: icon texture apart, model written elsewhere
+            png(f"{ROOT}/textures/item/{sid}_icon.png", rows)
+            continue
         png(f"{ROOT}/textures/item/{sid}.png", rows)
         mcmeta = f"{ROOT}/textures/item/{sid}.png.mcmeta"
         if animated:

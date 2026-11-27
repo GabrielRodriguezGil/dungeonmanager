@@ -1,0 +1,89 @@
+package gabriel.dgm.client.gear;
+
+import java.util.function.Consumer;
+
+import gabriel.dgm.items.DungeonWeaponItem;
+import gabriel.dgm.items.GearItems;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.item.BuiltinModelItemRenderer;
+import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import software.bernie.geckolib.animatable.client.RenderProvider;
+import software.bernie.geckolib.model.DefaultedItemGeoModel;
+import software.bernie.geckolib.renderer.GeoItemRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+
+/**
+ * A dungeon weapon (fase 26). In the hands it is the GeckoLib model ({@code geo/item/<id>.geo.json}, texture with
+ * {@code _glowmask} and {@code animations/item/<id>.animation.json}); in the inventory, on the ground and in item
+ * frames it is the 32×32 pixel-art icon ({@code models/item/<id>_icon.json}), as every other item of the mod.
+ * <p>
+ * The item model ({@code models/item/<id>.json}) is {@code builtin/entity} with identity transforms for the GUI,
+ * ground and frame, so the icon model applies its own ({@code item/generated}) transforms.
+ */
+public class DungeonWeaponRenderer extends GeoItemRenderer<DungeonWeaponItem> {
+	private final Identifier iconModel;
+
+	public DungeonWeaponRenderer(Identifier itemId) {
+		super(new DefaultedItemGeoModel<>(itemId));
+		this.iconModel = iconModel(itemId);
+		addRenderLayer(new AutoGlowingGeoLayer<>(this));
+	}
+
+	private static Identifier iconModel(Identifier itemId) {
+		return new Identifier(itemId.getNamespace(), "item/" + itemId.getPath() + "_icon");
+	}
+
+	@Override
+	public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices,
+			VertexConsumerProvider vertexConsumers, int light, int overlay) {
+		if (mode == ModelTransformationMode.GUI || mode == ModelTransformationMode.GROUND
+				|| mode == ModelTransformationMode.FIXED) {
+			MinecraftClient client = MinecraftClient.getInstance();
+			BakedModel icon = client.getBakedModelManager().getModel(iconModel);
+			if (icon != null && icon != client.getBakedModelManager().getMissingModel()) {
+				matrices.push();
+				// The item renderer already moved by -0.5 for the builtin model; renderItem does it again.
+				matrices.translate(0.5F, 0.5F, 0.5F);
+				client.getItemRenderer().renderItem(stack, mode, false, matrices, vertexConsumers, light, overlay, icon);
+				matrices.pop();
+				return;
+			}
+		}
+		super.render(stack, mode, matrices, vertexConsumers, light, overlay);
+	}
+
+	/** Registers the client side of {@link DungeonWeaponItem}: the icon models and a render provider per weapon. */
+	public static void register() {
+		ModelLoadingPlugin.register(context -> {
+			for (Item item : GearItems.all()) {
+				if (item instanceof DungeonWeaponItem) {
+					context.addModels(iconModel(Registries.ITEM.getId(item)));
+				}
+			}
+		});
+		DungeonWeaponItem.RENDERER_FACTORY = DungeonWeaponRenderer::provide;
+	}
+
+	private static void provide(DungeonWeaponItem item, Consumer<Object> consumer) {
+		Identifier id = Registries.ITEM.getId(item);
+		consumer.accept(new RenderProvider() {
+			private DungeonWeaponRenderer renderer;
+
+			@Override
+			public BuiltinModelItemRenderer getCustomRenderer() {
+				if (renderer == null) {
+					renderer = new DungeonWeaponRenderer(id);
+				}
+				return renderer;
+			}
+		});
+	}
+}
