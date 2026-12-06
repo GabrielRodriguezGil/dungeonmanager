@@ -512,5 +512,9 @@
   "item.dungeonmanager.mage_t1_boots": "Cluster Sorcerer Boots",
   "item.dungeonmanager.mage_t1_boots.lore": "For those who do not mean to stay near the goblin.",
   "item.dungeonmanager.mage_t1_staff": "Cluster Sorcerer Staff",
-  "item.dungeonmanager.mage_t1_staff.lore": "Cave roots cradle a crystal that never touches the wood."
+  "item.dungeonmanager.mage_t1_staff.lore": "Cave roots cradle a crystal that never touches the wood.",
+  "item.dungeonmanager.devourer_staff": "Devourer's Staff",
+  "item.dungeonmanager.devourer_staff.lore": "Every skull tied to it was a shaman who dared to challenge it.",
+  "item.dungeonmanager.corrupted_mana_heart": "Corrupted Mana Heart",
+  "item.dungeonmanager.corrupted_mana_heart.lore": "It still beats with the core it devoured. Blacksmiths ask for it to temper gear."
 }

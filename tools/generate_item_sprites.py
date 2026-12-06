@@ -379,6 +379,53 @@ def berserker_axe(s):
     s.dot(19, 11, STEEL)
 
 
+def devourer_staff(s):
+    """Staff of the Goblin Devourer (fase 30c): gnarled wood, little skulls tied on, green mana crystal on top."""
+    shaft = curve([(4, 30), (9, 23), (12, 19), (17, 12)], 2.6)
+    s.part(shaft, WOOD_D, detail=grain((4, 30), (17, 12)))
+    s.part(seg((5.5, 28.5), (9, 24), 3.4), LEATHER, detail=bands((5.5, 28.5), (9, 24), 1))   # grip
+    claws = curve([(16, 13), (15, 8), (18, 4)], 1.6) | curve([(18, 13), (23, 12), (26, 8)], 1.6)
+    s.part(claws, WOOD, detail=grain((15, 13), (25, 5)))                              # forked head
+    crystal = poly([(21, 3), (24, 5), (23, 10), (20, 11), (18, 8)])
+
+    def facets(x, y, i, rng):
+        return ramp("#7DFFB0")[min(6, i + 1)] if x + y < 27 else ramp(MINT)[max(0, i - 1)]
+    s.part(crystal, MINT, detail=facets)
+    s.dot(20, 5, "#FFFFFF")
+    s.dot(21, 4, "#E8FFF0")
+    skull(s, 11.5, 15.5, 0.55)                                                        # skulls tied to the shaft
+    s.part(curve([(9, 20), (7.5, 22.5), (8.5, 25)], 1), STRING, edges=False)
+    skull(s, 6.5, 25, 0.45)
+    for p in [(13, 12), (25, 14), (16, 2)]:                                           # mana motes
+        s.dot(*p, "#7DFFB0")
+    s.halo("#5FD69A", alpha=55)
+
+
+def corrupted_mana_heart(s):
+    """Boss material of the Goblin Devourer (fase 30c): a heart of cyan mana crystal veined with violet corruption."""
+    heart = ellipse(11, 12, 6.2, 6) | ellipse(21, 12, 6.2, 6) | poly([(5, 14), (27, 14), (16, 29)])
+    cx, cy = 16, 16
+
+    def veins(x, y, i, rng):
+        a = math.atan2(y + 0.5 - cy, x + 0.5 - cx)
+        r = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+        wave = math.sin(a * 5 + r * 0.55)
+        if abs(wave) < 0.16 and r > 3:                                                # violet corruption veins
+            return ramp(AMETHYST)[max(0, min(6, i - 2))]
+        if abs(wave) < 0.3 and r > 3:
+            return ramp("#3A2456")[max(1, i)]
+        if r < 4.2:                                                                   # bright core
+            return ramp("#BFF8FF")[min(6, i + 1)]
+        return ramp(CYAN)[i] if x < cx or y < 13 else ramp("#2F8FB0")[i]
+    s.part(heart, CYAN, detail=combine(veins, sparkle(0.03)))
+    s.part(curve([(12, 6.5), (9, 4), (8.5, 1.5)], 1.4), "#2F8FB0")                     # severed vessels
+    s.part(curve([(20, 6.5), (22, 3.5), (25, 2)], 1.4), "#5A3A8A")
+    for p in [(9, 9), (10, 8), (8, 10)]:                                              # glint
+        s.dot(*p, "#FFFFFF")
+    s.dot(16, 16, "#FFFFFF")
+    s.halo("#7FE8FF", alpha=80, radius=1)
+
+
 # ------------------------------------------------------------------------------------------------- props
 def shaman_gem(s):
     s.part(curve([(11, 9), (11, 3), (21, 3), (21, 9)], 1.6), LEATHER, edges=False)     # cord loop
@@ -1183,6 +1230,12 @@ ITEMS = OrderedDict([
                    "Arrancada del taladro de un gran minero.", "Torn from a great miner's drill.")),
     ("berserker_axe", (berserker_axe, "handheld", "Hacha del Berserker", "Berserker Axe",
                        "Pesa como una condena.", "Heavy as a sentence.")),
+    ("devourer_staff", (devourer_staff, "handheld", "Bastón del devorador", "Devourer's Staff",
+                        "Cada calavera atada fue un chamán que se atrevió a desafiarlo.",
+                        "Every skull tied to it was a shaman who dared to challenge it.")),
+    ("corrupted_mana_heart", (corrupted_mana_heart, "generated", "Corazón de maná corrupto", "Corrupted Mana Heart",
+                              "Aún late con el núcleo que devoró. Los herreros lo piden para templar el equipo.",
+                              "It still beats with the core it devoured. Blacksmiths ask for it to temper gear.")),
     ("goblin_coin", (goblin_coin, "generated", "Moneda goblin", "Goblin Coin",
                      "Acuñada a golpes por los goblins. En el gremio vale algo.",
                      "Hammered out by goblins. Worth something at the guild.")),
@@ -1301,7 +1354,8 @@ def update_lang(path, entries):
 def draw_item(item_id):
     s = Sprite(sum(map(ord, item_id)))
     ITEMS[item_id][0](s)
-    if item_id not in ("shaman_gem", "miner_lamp", "rough_gem", "goblin_crossbow", "eternal_ember"):
+    if item_id not in ("shaman_gem", "miner_lamp", "rough_gem", "goblin_crossbow", "eternal_ember", "devourer_staff",
+                       "corrupted_mana_heart"):
         s.outline()
     else:
         # outline under the halo: redo with the halo removed first

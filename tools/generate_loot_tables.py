@@ -68,7 +68,8 @@ MOBS = {
     "great_goblin_miner": ["small", FANG, ("miner_lamp", 0.10), ("drill_bit", 0.10)],
     "goblin_berserker": ["medium", pool([item("skull_trophy")]), pool([item("goblin_ear", (2, 3), looting=1)]),
                          ("berserker_axe", 0.25)],
-    "goblin_devourer": ["large"],  # floor 5 boss (fase 30a); its heart and trophies come with fase 30c
+    # floor 5 boss (fase 30c): its heart, asked by every forge recipe of the floor 1-5 sets, always drops
+    "goblin_devourer": ["large", pool([item("corrupted_mana_heart")]), ("devourer_staff", 0.25)],
     "luminar_acolyte": ["tiny"],  # church roadmap: its own parts come later
 }
 
@@ -134,7 +135,8 @@ def mine_camp(floor):
 def boss(floor):
     prize = pool([item("rough_gem", (1, 2), weight=lerp(10, 6, floor)),
                   item("berserker_axe", weight=lerp(4, 8, floor)),
-                  item("golden_goblin_idol", weight=lerp(1, 5, floor))])
+                  item("golden_goblin_idol", weight=lerp(1, 5, floor))]
+                 + ([item("devourer_staff", weight=4)] if floor == 5 else []))  # floor 5: the Devourer's staff
     return {"type": "minecraft:chest", "pools": [
         treasures(floor, lerp(1, 3, floor), extra_rolls=2), weapons(camp_weapons(BOSS_WEAPONS, floor), floor), prize]}
 

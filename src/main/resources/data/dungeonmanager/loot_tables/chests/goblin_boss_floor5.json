@@ -131,6 +131,11 @@
           "type": "minecraft:item",
           "name": "dungeonmanager:golden_goblin_idol",
           "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:devourer_staff",
+          "weight": 4
         }
       ]
     }

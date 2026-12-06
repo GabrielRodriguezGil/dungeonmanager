@@ -512,5 +512,9 @@
   "item.dungeonmanager.mage_t1_boots": "Botas del Hechicero del cúmulo",
   "item.dungeonmanager.mage_t1_boots.lore": "Para quien no piensa quedarse cerca del goblin.",
   "item.dungeonmanager.mage_t1_staff": "Bastón del Hechicero del cúmulo",
-  "item.dungeonmanager.mage_t1_staff.lore": "Raíces de la cueva abrazan un cristal que nunca toca la madera."
+  "item.dungeonmanager.mage_t1_staff.lore": "Raíces de la cueva abrazan un cristal que nunca toca la madera.",
+  "item.dungeonmanager.devourer_staff": "Bastón del devorador",
+  "item.dungeonmanager.devourer_staff.lore": "Cada calavera atada fue un chamán que se atrevió a desafiarlo.",
+  "item.dungeonmanager.corrupted_mana_heart": "Corazón de maná corrupto",
+  "item.dungeonmanager.corrupted_mana_heart.lore": "Aún late con el núcleo que devoró. Los herreros lo piden para templar el equipo."
 }

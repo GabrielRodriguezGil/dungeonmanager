@@ -190,10 +190,11 @@ Todo lo que dan los mobs y los cofres de la dungeon es **propio del mod** (nada 
 
 - **Núcleos de maná:** todos los mobs sueltan siempre uno. El **tamaño** depende del mob (diminuto, pequeño, mediano o grande) y el **grado** del piso: Turbio (pisos 1–10), Opaco, Claro, Puro, Brillante, Radiante, Prismático, Astral, Arcano y Primordial (91–100). Cuanto más profundo, más brillan.
 - **Partes:** orejas de goblin, colmillos, trofeo de calaveras… Solo las sueltan los mobs.
-- **Armas rotas** de los mobs (daga oxidada, arco roto, ballesta, lanza, hacha del Berserker…): las sueltan de vez en cuando y también salen en los cofres. Son trofeos para vender, no armas de verdad.
+- **Armas rotas** de los mobs (daga oxidada, arco roto, ballesta, lanza, hacha del Berserker, bastón del devorador…): las sueltan de vez en cuando y también salen en los cofres. Son trofeos para vender, no armas de verdad.
+- **Corazón de maná corrupto:** lo suelta siempre el Chamán devorador, el boss del piso 5. Todas las piezas de los sets de los pisos 1–5 piden uno en la forja.
 - **Tesoros** de los cofres: monedas goblin, anillos robados, cálices, gemas en bruto e ídolos de oro.
 - **Fragmentos de maná:** de los cristales de las minas y de los cofres de los campamentos de mineros.
-- El color del nombre indica el tipo: partes en blanco, armas en amarillo, tesoros en aguamarina y núcleos del color de su grado.
+- El color del nombre indica el tipo: partes en blanco, armas en amarillo, tesoros en aguamarina, materiales de boss en morado y núcleos del color de su grado.
 
 ## Forja de maná y equipo
 
@@ -214,7 +215,7 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Yelmo, coraza, grebas y botas: placas de hierro oscuro con colmillos de gran goblin y vetas de maná.
 - Dan mucha **vida**, **armadura** y **resistencia al empuje**, y **regeneración de vida**: curan unos puntos de vida cada segundo sin necesidad de pociones. Con las **4 piezas puestas** regeneran todavía más.
 - A cambio, **pegas menos**: cada pieza hace que hagas un **7,5 % menos de daño** a las criaturas de la dungeon (un **30 %** con el set completo), con cualquier arma, encantamiento o habilidad. Contra criaturas de fuera de la dungeon pegas normal.
-- Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
+- Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden un **corazón de maná corrupto** del boss del piso 5 y materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
 - Se pueden encantar, salvo con **Reparación** (Mending) e **Irrompibilidad**: el equipo de la dungeon tiene su propio desgaste.
 - El tooltip indica la clase, los pisos para los que están pensadas, su durabilidad y el bonus del set completo.
 
