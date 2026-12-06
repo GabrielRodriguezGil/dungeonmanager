@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"dungeonmanager:block/goblin_props/goblin_loot_sack"},"facing=east":{"model":"dungeonmanager:block/goblin_props/goblin_loot_sack","y":90},"facing=south":{"model":"dungeonmanager:block/goblin_props/goblin_loot_sack","y":180},"facing=west":{"model":"dungeonmanager:block/goblin_props/goblin_loot_sack","y":270}}}

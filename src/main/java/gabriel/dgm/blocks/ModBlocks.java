@@ -19,8 +19,10 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock, the mana forge, the mana anvil and the spiked barricade. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock, the mana forge, the mana anvil, the spiked barricade and the goblin camp props. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -103,6 +105,38 @@ public final class ModBlocks {
 		.sounds(BlockSoundGroup.WOOD)
 		.pistonBehavior(PistonBehavior.BLOCK)));
 
+	// Goblin camp props (fase 32): decorations, creative only and unbreakable in survival. Shapes in pixels, facing north.
+	public static final Block GOBLIN_TOTEM = register("goblin_totem", new GoblinTallPropBlock(
+		propSettings(MapColor.SPRUCE_BROWN, BlockSoundGroup.WOOD).luminance(state -> 7),
+		box(1, 0, 1, 15, 16, 15), VoxelShapes.union(box(1, 0, 1, 15, 2, 15), box(4, 0, 4, 12, 16, 12)),
+		box(2, 0, 2, 14, 16, 14), box(4, 0, 4, 12, 16, 12)));
+	public static final Block GOBLIN_STOOL = register("goblin_stool", new GoblinPropBlock(
+		propSettings(MapColor.SPRUCE_BROWN, BlockSoundGroup.WOOD),
+		box(3.5, 0, 3, 13, 9, 13), box(3.5, 0, 3, 13, 8, 13)));
+	public static final Block GOBLIN_TABLE = register("goblin_table", new GoblinPropBlock(
+		propSettings(MapColor.OAK_TAN, BlockSoundGroup.WOOD),
+		box(0, 0, 0.5, 16, 12, 15.5), box(0, 0, 0.5, 16, 11, 15.5)));
+	public static final Block GOBLIN_COT = register("goblin_cot", new GoblinCotBlock(
+		propSettings(MapColor.YELLOW, BlockSoundGroup.GRASS),
+		box(0, 0, 0, 16, 6, 16), box(0, 0, 0, 16, 5, 16)));
+	public static final Block GOBLIN_STEW_POT = register("goblin_stew_pot", new GoblinPropBlock(
+		propSettings(MapColor.IRON_GRAY, BlockSoundGroup.METAL).luminance(state -> 5),
+		box(1, 0, 1, 15, 16, 15), box(3.5, 0, 3.5, 12.5, 13, 12.5)));
+	public static final Block GOBLIN_SKULL_PIKE = register("goblin_skull_pike", new GoblinTallPropBlock(
+		propSettings(MapColor.SPRUCE_BROWN, BlockSoundGroup.WOOD),
+		box(6, 0, 6, 10, 16, 10), box(6.5, 0, 6.5, 9.5, 16, 9.5),
+		box(3.5, 0, 4.5, 12.5, 12, 11.5), VoxelShapes.union(box(6.5, 0, 6.5, 9.5, 4, 9.5), box(4.5, 3, 4.5, 11.5, 10, 11.5))));
+	public static final Block GOBLIN_BANNER = register("goblin_banner", new GoblinTallPropBlock(
+		propSettings(MapColor.DARK_RED, BlockSoundGroup.WOOL),
+		box(1, 0, 5, 15, 16, 11), box(6.5, 0, 6.5, 9.5, 16, 9.5),
+		box(0, 0, 5, 16, 16, 11), box(6.5, 0, 6.5, 9.5, 16, 9.5)));
+	public static final Block GOBLIN_LOOT_SACK = register("goblin_loot_sack", new GoblinPropBlock(
+		propSettings(MapColor.BROWN, BlockSoundGroup.WOOL),
+		box(2.5, 0, 3, 13.5, 14, 13), box(2.5, 0, 3, 13.5, 12, 13)));
+	public static final Block GOBLIN_BONE_PILE = register("goblin_bone_pile", new GoblinPropBlock(
+		propSettings(MapColor.PALE_YELLOW, BlockSoundGroup.BONE).noCollision(),
+		box(1, 0, 1, 15, 4, 15), VoxelShapes.empty()));
+
 	private ModBlocks() {
 	}
 
@@ -116,6 +150,20 @@ public final class ModBlocks {
 			.sounds(BlockSoundGroup.AMETHYST_CLUSTER)
 			.luminance(state -> light)
 			.pistonBehavior(PistonBehavior.DESTROY);
+	}
+
+	private static AbstractBlock.Settings propSettings(MapColor color, BlockSoundGroup sounds) {
+		return AbstractBlock.Settings.create()
+			.mapColor(color)
+			.nonOpaque()
+			.strength(-1.0F, 3_600_000.0F)
+			.dropsNothing()
+			.sounds(sounds)
+			.pistonBehavior(PistonBehavior.BLOCK);
+	}
+
+	private static VoxelShape box(double x1, double y1, double z1, double x2, double y2, double z2) {
+		return Block.createCuboidShape(x1, y1, z1, x2, y2, z2);
 	}
 
 	private static AbstractBlock.Settings depletedSettings() {

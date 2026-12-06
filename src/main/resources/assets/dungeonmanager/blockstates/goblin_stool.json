@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"dungeonmanager:block/goblin_props/goblin_stool"},"facing=east":{"model":"dungeonmanager:block/goblin_props/goblin_stool","y":90},"facing=south":{"model":"dungeonmanager:block/goblin_props/goblin_stool","y":180},"facing=west":{"model":"dungeonmanager:block/goblin_props/goblin_stool","y":270}}}

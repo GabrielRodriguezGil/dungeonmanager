@@ -112,7 +112,7 @@ Una **zona de boss** es un campamento pensado para un solo boss, como el Goblin 
 
 ## Cofre de campamento y reloj holográfico
 
-Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro de un campamento o una zona de boss y **se asocian solos**. En la misma pestaña está la barricada de pinchos para decorar los campamentos.
+Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro de un campamento o una zona de boss y **se asocian solos**. En la misma pestaña están la barricada de pinchos y los props para decorar los campamentos.
 
 **Cofre de campamento**
 - Está **cerrado con cadenas** mientras quedan enemigos (al intentar abrirlo, dice cuántos quedan) y se **abre al limpiar** el campamento.
@@ -130,6 +130,15 @@ Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro 
 - Estacas afiladas cruzadas y alambre de espino para cerrar los campamentos. Al colocarla, el lado del alambre queda mirando hacia ti; varias en fila forman un muro continuo.
 - **Hace daño a quien choca contra ella** (jugadores y mobs normales), pero no a los goblins de la dungeon, que pueden pegarse a ella. No se puede saltar.
 - No se puede romper en supervivencia ni se mueve con pistones. No tiene que estar dentro de ningún campamento.
+
+**Props de campamento goblin**
+- Decoración para los campamentos, a escala goblin: **Tótem de la Boca de Abajo**, **Taburete goblin**, **Mesita de tablones**, **Camastro de paja**, **Olla de guiso**, **Pica de calavera**, **Estandarte de la tribu**, **Saco de botín** y **Montón de huesos**.
+- Al colocarlos, el frente queda mirando hacia ti (el camastro, con la almohada hacia donde miras, como una cama).
+- El tótem, la pica y el estandarte miden **2 bloques**: se colocan de una vez, como una puerta, y necesitan el bloque de arriba libre.
+- El tótem da una luz verde suave y la olla, la de sus brasas.
+- Al taburete, la mesita, la olla y el saco se puede subir; el montón de huesos se atraviesa.
+- **En el camastro se puede dormir** (clic derecho), como en una cama: solo de noche y sin monstruos cerca, y si duerme todo el mundo pasa la noche. **No cambia el punto de reaparición.**
+- No se pueden romper en supervivencia ni se mueven con pistones. No tienen que estar dentro de ningún campamento.
 
 ## Rutas de patrulla
 
