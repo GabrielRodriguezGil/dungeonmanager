@@ -20,7 +20,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock, the mana forge and the mana anvil. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock, the mana forge, the mana anvil and the spiked barricade. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -93,6 +93,15 @@ public final class ModBlocks {
 	public static final ScreenHandlerType<ManaAnvilScreenHandler> MANA_ANVIL_SCREEN = Registry.register(
 		Registries.SCREEN_HANDLER, new Identifier(DungeonManager.MOD_ID, "mana_anvil"),
 		new ExtendedScreenHandlerType<>(ManaAnvilScreenHandler::new));
+
+	/** Barricade of stakes and barbed wire for the goblin camps (fase 31). Hurts on contact; creative only, unbreakable in survival. */
+	public static final Block SPIKED_BARRICADE = register("spiked_barricade", new SpikedBarricadeBlock(AbstractBlock.Settings.create()
+		.mapColor(MapColor.SPRUCE_BROWN)
+		.nonOpaque()
+		.strength(-1.0F, 3_600_000.0F)
+		.dropsNothing()
+		.sounds(BlockSoundGroup.WOOD)
+		.pistonBehavior(PistonBehavior.BLOCK)));
 
 	private ModBlocks() {
 	}

@@ -112,7 +112,7 @@ Una **zona de boss** es un campamento pensado para un solo boss, como el Goblin 
 
 ## Cofre de campamento y reloj holográfico
 
-Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro de un campamento o una zona de boss y **se asocian solos**.
+Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro de un campamento o una zona de boss y **se asocian solos**. En la misma pestaña está la barricada de pinchos para decorar los campamentos.
 
 **Cofre de campamento**
 - Está **cerrado con cadenas** mientras quedan enemigos (al intentar abrirlo, dice cuántos quedan) y se **abre al limpiar** el campamento.
@@ -125,6 +125,11 @@ Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro 
 **Reloj holográfico**
 - Un pequeño proyector de maná que muestra encima el estado del campamento: **⚔ Activo**, **✔ Reaparece en 14:32** (cuenta atrás), **⏸ Esperando a que no haya nadie dentro** o **⏸ Pausado**.
 - Se lee a 16 bloques y no se ve a través de las paredes. No se puede romper en supervivencia.
+
+**Barricada de pinchos**
+- Estacas afiladas cruzadas y alambre de espino para cerrar los campamentos. Al colocarla, el lado del alambre queda mirando hacia ti; varias en fila forman un muro continuo.
+- **Hace daño a quien choca contra ella** (jugadores y mobs normales), pero no a los goblins de la dungeon, que pueden pegarse a ella. No se puede saltar.
+- No se puede romper en supervivencia ni se mueve con pistones. No tiene que estar dentro de ningún campamento.
 
 ## Rutas de patrulla
 

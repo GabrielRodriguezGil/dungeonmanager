@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dungeonmanager:block/spiked_barricade"
+    },
+    "facing=east": {
+      "model": "dungeonmanager:block/spiked_barricade",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dungeonmanager:block/spiked_barricade",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dungeonmanager:block/spiked_barricade",
+      "y": 270
+    }
+  }
+}

@@ -94,6 +94,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),
 			ModBlocks.DEPLETED_MANA_CRYSTAL_SMALL, ModBlocks.DEPLETED_MANA_CRYSTAL_MEDIUM,
 			ModBlocks.DEPLETED_MANA_CRYSTAL_LARGE);
+		// The barbed wire of the spiked barricade has see-through pixels.
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SPIKED_BARRICADE, RenderLayer.getCutout());
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,
