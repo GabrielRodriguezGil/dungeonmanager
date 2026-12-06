@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:mana_core_large_murky",
+          "functions": [
+            {
+              "function": "dungeonmanager:mana_core_grade"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

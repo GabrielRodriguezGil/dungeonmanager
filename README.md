@@ -179,6 +179,7 @@ Los mobs del mod están pensados para jugadores de **nivel 50–65** de Prominen
 | Goblin piromante | Desde el piso 2 | Bolas de fuego, charcos de llamas y lluvia de brasas. No te quedes quieto. |
 | Goblin jinete de lobo | Patrulla, pisos 3–5 | Rápido, con lanza larga. Golpea, se aleja y vuelve cargando. Si choca contra un muro, se queda aturdido. A media vida aúlla y potencia a los goblins cercanos. |
 | Goblin Berserker | Boss del piso 1 | Dos hachas, torbellino (después se marea: ¡pégale!), hacha bumerán, salto con círculo rojo y furia a media vida, cuando llama a dos guerreros. |
+| Chamán devorador | Boss del piso 5 | Se queda a media distancia: erupciones bajo cada jugador, una línea de zarzas que te atrapa, un temblor si te pegas a él y calaveras en llamas que te persiguen (¡derríbalas de un golpe o una flecha!). A tres cuartos de vida llama a un chamán y un arquero. A media vida se come un cristal de maná y muta: crece y le brotan cristales. |
 | Acólito de la Luz | Facción Luminar | Mago de luz que dispara a distancia. |
 
 Todos tienen su **huevo** en la pestaña *Dungeon Manager* del creativo.

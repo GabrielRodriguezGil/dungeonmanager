@@ -109,6 +109,29 @@ public final class ModMobs {
 			.trackingTickInterval(1)
 			.build("berserker_axe"));
 
+	/** Boss of floor 5 (fase 30a): an old goblin shaman that devours a mana core at half health and mutates. */
+	public static final EntityType<GoblinDevourerEntity> GOBLIN_DEVOURER = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_devourer"),
+		EntityType.Builder.create(GoblinDevourerEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(1.5F, 2.4F)
+			.maxTrackingRange(10)
+			.build("goblin_devourer"));
+
+	public static final Item GOBLIN_DEVOURER_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("goblin_devourer_spawn_egg"),
+		new SpawnEggItem(GOBLIN_DEVOURER, 0x7A1E1A, 0x6CFF4A, new FabricItemSettings()));
+
+	/** Wandering skull thrown by the Goblin Devourer. Not summonable and without attributes. */
+	public static final EntityType<WanderingSkullEntity> WANDERING_SKULL = Registry.register(Registries.ENTITY_TYPE,
+		id("wandering_skull"),
+		EntityType.Builder.<WanderingSkullEntity>create(WanderingSkullEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.6F, 0.6F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("wandering_skull"));
+
 	/** Poor goblin miner with a pickaxe (mine zones). */
 	public static final EntityType<GoblinMinerEntity> GOBLIN_MINER = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_miner"),
@@ -247,6 +270,8 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_BERSERKER,
 			GoblinBerserkerEntity.createGoblinBerserkerAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_DEVOURER,
+			GoblinDevourerEntity.createGoblinDevourerAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_MINER, GoblinMinerEntity.createGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN_MINER,
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
@@ -260,6 +285,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_WOLF_RIDER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_BERSERKER_SPAWN_EGG);
+			entries.add(GOBLIN_DEVOURER_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);

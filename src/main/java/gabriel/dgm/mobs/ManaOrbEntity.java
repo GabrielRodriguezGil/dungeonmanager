@@ -124,6 +124,9 @@ public class ManaOrbEntity extends ProjectileEntity implements GeoEntity {
 			this, owner == null ? this : owner);
 		if (hit instanceof LivingEntity living && canDamage(living, owner)) {
 			living.damage(source, (float) power);
+		} else if (hit instanceof WanderingSkullEntity skull) {
+			// The Goblin Devourer's skulls are not living, but the mage can shoot them down (fase 30a).
+			skull.damage(source, (float) power);
 		}
 		Vec3d center = hit != null ? hit.getPos().add(0.0D, hit.getHeight() / 2.0D, 0.0D) : getPos();
 		float splash = (float) (power * SPLASH_FACTOR);

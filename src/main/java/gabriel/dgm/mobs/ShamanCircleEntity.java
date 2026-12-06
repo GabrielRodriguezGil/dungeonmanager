@@ -108,6 +108,8 @@ public class ShamanCircleEntity extends Entity {
 	private UUID ownerUuid;
 	private LivingEntity owner;
 	private float damage;
+	/** Damage type of an eruption or of the roots; null = the goblin shaman's own (fase 30a: the Goblin Devourer). */
+	private RegistryKey<DamageType> damageType;
 
 	public ShamanCircleEntity(EntityType<? extends ShamanCircleEntity> type, World world) {
 		super(type, world);
@@ -121,6 +123,16 @@ public class ShamanCircleEntity extends Entity {
 	 */
 	public static ShamanCircleEntity cast(ServerWorld world, LivingEntity caster, Vec3d target, Kind kind,
 			float radius, int warmup, float damage) {
+		return cast(world, caster, target, kind, radius, warmup, damage, null);
+	}
+
+	/**
+	 * Same as {@link #cast(ServerWorld, LivingEntity, Vec3d, Kind, float, int, float)}, with the damage type of an
+	 * {@code ERUPTION} or {@code ROOTS} circle ({@code null} = the goblin shaman's), so another caster gets its own
+	 * death messages.
+	 */
+	public static ShamanCircleEntity cast(ServerWorld world, LivingEntity caster, Vec3d target, Kind kind,
+			float radius, int warmup, float damage, RegistryKey<DamageType> damageType) {
 		ShamanCircleEntity circle = new ShamanCircleEntity(ModMobs.SHAMAN_CIRCLE, world);
 		Vec3d ground = findGround(world, target, circle);
 		circle.refreshPositionAndAngles(ground.x, ground.y, ground.z, 0.0F, 0.0F);
@@ -130,6 +142,7 @@ public class ShamanCircleEntity extends Entity {
 		circle.owner = caster;
 		circle.ownerUuid = caster.getUuid();
 		circle.damage = damage;
+		circle.damageType = damageType;
 		world.spawnEntity(circle);
 		if (kind != Kind.WARNING) {
 			world.playSound(null, ground.x, ground.y, ground.z, SoundEvents.ENTITY_EVOKER_PREPARE_ATTACK,
@@ -281,7 +294,8 @@ public class ShamanCircleEntity extends Entity {
 		float radius = getRadius();
 		LivingEntity attacker = getOwner(world);
 		DamageSource source = new DamageSource(
-			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(ERUPTION_DAMAGE_TYPE), this,
+			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(
+				damageType != null ? damageType : ERUPTION_DAMAGE_TYPE), this,
 			attacker != null ? attacker : this);
 		Box area = new Box(getX() - radius, getY() - 0.5D, getZ() - radius,
 			getX() + radius, getY() + HIT_HEIGHT, getZ() + radius);
@@ -307,7 +321,7 @@ public class ShamanCircleEntity extends Entity {
 	/** Roots: the {@link ShamanRootEntity} does the hit; the circle adds the burst of earth and the sound. */
 	private void spawnRoots(ServerWorld world) {
 		float radius = getRadius();
-		ShamanRootEntity.emerge(world, this, getOwner(world), damage, radius);
+		ShamanRootEntity.emerge(world, this, getOwner(world), damage, radius, damageType);
 		BlockState ground = world.getBlockState(BlockPos.ofFloored(getX(), getY() - 0.01D, getZ()));
 		if (ground.isAir()) {
 			ground = Blocks.DIRT.getDefaultState();

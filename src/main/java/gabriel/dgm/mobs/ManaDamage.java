@@ -58,6 +58,7 @@ public final class ManaDamage {
 		Map.entry("goblin_wolf_rider", 0.30F),
 		Map.entry("great_goblin", 0.30F),
 		Map.entry("goblin_berserker", 0.40F),
+		Map.entry("goblin_devourer", 0.30F),
 		Map.entry("goblin_miner", 0.20F),
 		Map.entry("great_goblin_miner", 0.35F),
 		Map.entry("goblin_shaman", 0.20F),

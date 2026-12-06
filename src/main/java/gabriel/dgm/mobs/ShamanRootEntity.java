@@ -56,6 +56,8 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 	private LivingEntity owner;
 	private float damage;
 	private double radius = 1.2D;
+	/** Damage type of the grab; null = {@link #ROOTS_DAMAGE_TYPE}. */
+	private RegistryKey<DamageType> damageType;
 
 	public ShamanRootEntity(EntityType<? extends ShamanRootEntity> type, World world) {
 		super(type, world);
@@ -66,12 +68,19 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 	/** Spawns the roots at the centre of {@code circle}. Server only. */
 	public static void emerge(ServerWorld world, ShamanCircleEntity circle, LivingEntity owner, float damage,
 			double radius) {
+		emerge(world, circle, owner, damage, radius, null);
+	}
+
+	/** Same, with the damage type of the grab ({@code null} = the goblin shaman's roots). Server only. */
+	public static void emerge(ServerWorld world, ShamanCircleEntity circle, LivingEntity owner, float damage,
+			double radius, RegistryKey<DamageType> damageType) {
 		ShamanRootEntity root = new ShamanRootEntity(ModMobs.SHAMAN_ROOT, world);
 		root.refreshPositionAndAngles(circle.getX(), circle.getY(), circle.getZ(),
 			world.random.nextFloat() * 360.0F, 0.0F);
 		root.owner = owner;
 		root.damage = damage;
 		root.radius = radius;
+		root.damageType = damageType;
 		world.spawnEntity(root);
 	}
 
@@ -106,7 +115,8 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 	private void grab(ServerWorld world) {
 		Entity attacker = owner != null ? owner : this;
 		DamageSource source = new DamageSource(
-			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(ROOTS_DAMAGE_TYPE), this, attacker);
+			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(
+				damageType != null ? damageType : ROOTS_DAMAGE_TYPE), this, attacker);
 		Box area = new Box(getX() - radius, getY() - 0.5D, getZ() - radius,
 			getX() + radius, getY() + HEIGHT, getZ() + radius);
 		for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, area,
@@ -120,6 +130,11 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 				player.addStatusEffect(new StatusEffectInstance(ModEffects.ROOTED, ROOT_TICKS, 0, false, false, true),
 					attacker);
 				markRooted(player);
+			}
+			// The brambles of the Goblin Devourer are a row of roots 1.5 blocks apart: a player standing between two
+			// of them would be hit twice by one attack (and wear the armor twice). One hit per player and row.
+			if (owner instanceof GoblinDevourerEntity devourer && !devourer.claimBrambleHit(player)) {
+				continue;
 			}
 			ManaDamage.damage(player, source, damage, ManaDamage.shareOf(owner));
 		}

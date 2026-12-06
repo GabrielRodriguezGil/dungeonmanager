@@ -68,6 +68,7 @@ MOBS = {
     "great_goblin_miner": ["small", FANG, ("miner_lamp", 0.10), ("drill_bit", 0.10)],
     "goblin_berserker": ["medium", pool([item("skull_trophy")]), pool([item("goblin_ear", (2, 3), looting=1)]),
                          ("berserker_axe", 0.25)],
+    "goblin_devourer": ["large"],  # floor 5 boss (fase 30a); its heart and trophies come with fase 30c
     "luminar_acolyte": ["tiny"],  # church roadmap: its own parts come later
 }
 
