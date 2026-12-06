@@ -22,7 +22,8 @@ import net.minecraft.util.math.RotationAxis;
  * hexagram) spinning in opposite directions. While it charges it grows in, pulses and spins faster and faster; when
  * the spell resolves it flashes and fades out. Warning circles ({@code Kind.WARNING}) use the same layers tinted red.
  * The goblin pyromancer's circles ({@code Kind.FLAME_POOL}, {@code Kind.EMBER}) use their own orange layers; a flame
- * pool stays lit, flickering, while the ground burns.
+ * pool stays lit, flickering, while the ground burns. The Goblin Devourer's crystal circles ({@code Kind.CRYSTAL_ROW},
+ * {@code Kind.CRYSTAL_FALL}) use the mint layers tinted cyan.
  */
 public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 	private static final Identifier OUTER =
@@ -38,6 +39,8 @@ public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 	private static final int[] WHITE = {255, 255, 255};
 	/** Multiplies the mint textures into a bright red. */
 	private static final int[] RED = {255, 40, 30};
+	/** Multiplies the mint textures into the cyan of the Goblin Devourer's mana crystals. */
+	private static final int[] CYAN = {90, 235, 255};
 
 	public ShamanCircleRenderer(EntityRendererFactory.Context context) {
 		super(context);
@@ -77,7 +80,7 @@ public class ShamanCircleRenderer extends EntityRenderer<ShamanCircleEntity> {
 		alpha = MathHelper.clamp(alpha, 0.0F, 1.0F);
 		float size = radius * scale;
 
-		int[] tint = kind == ShamanCircleEntity.Kind.WARNING ? RED : WHITE;
+		int[] tint = kind == ShamanCircleEntity.Kind.WARNING ? RED : kind.isCrystal() ? CYAN : WHITE;
 		boolean fire = kind.isFire();
 		matrices.push();
 		drawLayer(matrices, vertexConsumers, fire ? FIRE_OUTER : OUTER, 0.02F, spin, size, alpha, tint);

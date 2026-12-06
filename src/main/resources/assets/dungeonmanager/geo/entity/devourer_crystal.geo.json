@@ -1,0 +1,170 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.devourer_crystal",
+				"texture_width": 64,
+				"texture_height": 64,
+				"visible_bounds_width": 1.5,
+				"visible_bounds_height": 2,
+				"visible_bounds_offset": [
+					0,
+					0.5,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0,
+						0,
+						0
+					]
+				},
+				{
+					"name": "crystal",
+					"parent": "root",
+					"pivot": [
+						0,
+						0,
+						0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-2.5,
+								-2,
+								-2.5
+							],
+							"size": [
+								5,
+								24.005,
+								5
+							],
+							"uv": [
+								0,
+								0
+							],
+							"pivot": [
+								0,
+								-2,
+								0
+							],
+							"rotation": [
+								-0.0,
+								0,
+								1.19
+							]
+						},
+						{
+							"origin": [
+								0.0,
+								-2,
+								-0.5
+							],
+							"size": [
+								3,
+								15.859,
+								3
+							],
+							"uv": [
+								20,
+								0
+							],
+							"pivot": [
+								1.5,
+								-2,
+								1
+							],
+							"rotation": [
+								-9.07,
+								0,
+								16.7
+							]
+						},
+						{
+							"origin": [
+								-3.0,
+								-2,
+								-0.5
+							],
+							"size": [
+								3,
+								13.748,
+								3
+							],
+							"uv": [
+								32,
+								0
+							],
+							"pivot": [
+								-1.5,
+								-2,
+								1
+							],
+							"rotation": [
+								-8.36,
+								0,
+								-17.1
+							]
+						},
+						{
+							"origin": [
+								-1.25,
+								-2,
+								-2.75
+							],
+							"size": [
+								2.5,
+								12.855,
+								2.5
+							],
+							"uv": [
+								44,
+								0
+							],
+							"pivot": [
+								0,
+								-2,
+								-1.5
+							],
+							"rotation": [
+								20.49,
+								0,
+								-4.76
+							]
+						},
+						{
+							"origin": [
+								0.0,
+								-2,
+								-2.0
+							],
+							"size": [
+								2,
+								11.158,
+								2
+							],
+							"uv": [
+								52,
+								0
+							],
+							"pivot": [
+								1,
+								-2,
+								-1
+							],
+							"rotation": [
+								18.28,
+								0,
+								19.29
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

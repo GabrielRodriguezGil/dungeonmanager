@@ -92,14 +92,22 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	 */
 	@Override
 	public boolean damage(DamageSource source, float amount) {
-		if (!getWorld().isClient && source.getAttacker() instanceof PlayerEntity player) {
+		if (!getWorld().isClient) {
+			amount = applyDamagePenalty(source, amount);
+		}
+		return super.damage(source, amount);
+	}
+
+	/** {@code amount} cut by the damage penalty of the player behind {@code source} (also used by the crystal pillar). */
+	public static float applyDamagePenalty(DamageSource source, float amount) {
+		if (source.getAttacker() instanceof PlayerEntity player) {
 			EntityAttributeInstance penalty = player.getAttributeInstance(ModAttributes.DUNGEON_DAMAGE_PENALTY);
 			if (penalty != null) {
 				double percent = MathHelper.clamp(penalty.getValue(), 0.0D, 100.0D);
 				amount *= (float) (1.0D - percent / 100.0D);
 			}
 		}
-		return super.damage(source, amount);
+		return amount;
 	}
 
 	@Override

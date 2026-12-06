@@ -6,9 +6,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
 
 /**
- * Movement of the {@link GoblinDevourerEntity} in a fight: it walks towards its target until it is about
+ * Movement of the {@link GoblinDevourerEntity} in a fight. In phase 1 it walks towards its target until it is about
  * {@link #HOLD_DISTANCE} blocks away and can see it, and then stands its ground. Unlike the goblin shaman it never
- * backs off, so the tank can stick to it (and eat a claw swipe or a tremor).
+ * backs off, so the tank can stick to it (and eat a claw swipe or a tremor). In phase 2 (fase 30b) it fights in
+ * melee: it chases its target until it is in reach of the crystal claw.
  */
 public class GoblinDevourerKeepDistanceGoal extends Goal {
 	/** It stops walking at this distance... */
@@ -16,6 +17,10 @@ public class GoblinDevourerKeepDistanceGoal extends Goal {
 	/** ...and walks again once the target is farther than this. */
 	private static final double RESUME_DISTANCE = 10.0D;
 	private static final int REPATH_TICKS = 10;
+	/** Phase 2: stops at this distance from its edge to the target's... */
+	private static final double MELEE_HOLD_DISTANCE = 1.0D;
+	/** ...and chases again past this one. */
+	private static final double MELEE_RESUME_DISTANCE = 2.0D;
 
 	private final GoblinDevourerEntity actor;
 	private boolean approaching;
@@ -56,11 +61,12 @@ public class GoblinDevourerKeepDistanceGoal extends Goal {
 		if (target == null) {
 			return;
 		}
-		double distance = actor.distanceTo(target);
+		boolean melee = actor.isMutated();
+		double distance = melee ? actor.edgeDistanceTo(target) : actor.distanceTo(target);
 		boolean canSee = actor.getVisibilityCache().canSee(target);
-		if (!canSee || distance > RESUME_DISTANCE) {
+		if (!canSee || distance > (melee ? MELEE_RESUME_DISTANCE : RESUME_DISTANCE)) {
 			approaching = true;
-		} else if (distance <= HOLD_DISTANCE) {
+		} else if (distance <= (melee ? MELEE_HOLD_DISTANCE : HOLD_DISTANCE)) {
 			approaching = false;
 		}
 		if (approaching) {

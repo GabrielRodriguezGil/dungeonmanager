@@ -1,7 +1,10 @@
 package gabriel.dgm.mobs;
 
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
@@ -9,8 +12,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Phase 1 attacks of the {@link GoblinDevourerEntity} (fase 30a; once mutated it keeps using them until fase 30b).
- * One attack at a time, each with its own cooldown and a short gap after any of them. In order of preference:
+ * Attacks of the {@link GoblinDevourerEntity}. One attack at a time, each with its own cooldown and a short gap after
+ * any of them; the cooldowns of a phase start over (with their first delays) when it mutates.
+ * <p>
+ * <b>Phase 1</b> (fase 30a), in order of preference:
  * <ol>
  *   <li><b>Claw swipe</b> when its target is in reach: {@link #SWIPE_WINDUP} ticks (0.4 s) of warning, then the hit
  *       if the target did not step back.</li>
@@ -19,21 +24,46 @@ import net.minecraft.util.math.Vec3d;
  *   <li><b>Wandering skulls</b> while it has skulls on its back.</li>
  *   <li><b>Multiple eruption</b> and <b>brambles</b>.</li>
  * </ol>
+ * <b>Phase 2</b> (fase 30b), in order of preference:
+ * <ol>
+ *   <li><b>Crystal pillars</b> when a new set is due: it drives its staff into the ground and they rise.</li>
+ *   <li><b>Crystal claw</b> when its target is in reach: {@link #CLAW_WINDUP} ticks (0.5 s) of warning.</li>
+ *   <li><b>Mana beam</b>: marks the 90 degree fan in front of it for {@link GoblinDevourerEntity#BEAM_WARMUP} ticks
+ *       and sweeps it from one edge to the other in {@link GoblinDevourerEntity#BEAM_SWEEP_TICKS} ticks.</li>
+ *   <li><b>Crystal row</b> towards the farthest player.</li>
+ * </ol>
  * It cannot be interrupted once started. Ranged attacks need a visible player in range.
  */
 public class GoblinDevourerAttackGoal extends Goal {
 	private static final int SWIPE_WINDUP = 8;
 	private static final int THROW_RELEASE = 12;
+	private static final int CLAW_WINDUP = 10;
+	/** Tick of the "slam" animation at which the staff hits the ground and the pillars rise. */
+	private static final int SUMMON_IMPACT = 24;
+	/** The beam is only cast with a player within its length (plus a little). */
+	private static final double BEAM_TRIGGER_DISTANCE = GoblinDevourerEntity.BEAM_LENGTH + 2.0D;
 	/** Ticks after any attack before the next one can start. */
 	private static final int GAP_TICKS = 20;
 
-	/** One attack: state (animation), how long the boss is busy, cooldown and delay of the first one of a fight. */
+	/**
+	 * One attack: state (animation), how long the boss is busy, cooldown and delay of the first one of a fight (or of
+	 * phase 2).
+	 */
 	private enum Attack {
 		SWIPE(GoblinDevourerEntity.State.SWIPE, 14, 30, 0),
 		TREMOR(GoblinDevourerEntity.State.SLAM, 34, 280, 100),
 		SKULLS(GoblinDevourerEntity.State.THROW, 20, 300, 160),
 		ERUPTION(GoblinDevourerEntity.State.ERUPTION, 30, 200, 40),
-		BRAMBLES(GoblinDevourerEntity.State.BRAMBLES, 30, 240, 120);
+		BRAMBLES(GoblinDevourerEntity.State.BRAMBLES, 30, 240, 120),
+		CLAW(GoblinDevourerEntity.State.CLAW, 16, 40, 0),
+		BEAM(GoblinDevourerEntity.State.BEAM, GoblinDevourerEntity.BEAM_WARMUP + GoblinDevourerEntity.BEAM_SWEEP_TICKS
+			+ 10, 240, 100),
+		CRYSTAL_ROW(GoblinDevourerEntity.State.CRYSTAL_LINE, 30, 200, 60),
+		PILLARS(GoblinDevourerEntity.State.SUMMON, 34, 0, 0);
+
+		boolean isPhaseTwo() {
+			return ordinal() >= CLAW.ordinal();
+		}
 
 		final GoblinDevourerEntity.State state;
 		final int duration;
@@ -51,11 +81,17 @@ public class GoblinDevourerAttackGoal extends Goal {
 	private final GoblinDevourerEntity actor;
 	private final int[] readyAge = new int[Attack.values().length];
 	private boolean inFight;
+	/** Phase the cooldowns were last started for. */
+	private boolean phaseTwo;
 	private int nextAttackAge;
 	private Attack attack;
 	private List<PlayerEntity> players;
 	private Vec3d aim;
 	private int ticks;
+	/** Mana beam: centre of the fan, sweep direction (+1 / -1) and the players already hit. */
+	private float beamYaw;
+	private int beamDirection;
+	private final Set<UUID> beamHits = new HashSet<>();
 
 	public GoblinDevourerAttackGoal(GoblinDevourerEntity actor) {
 		this.actor = actor;
@@ -69,8 +105,9 @@ public class GoblinDevourerAttackGoal extends Goal {
 			inFight = false;
 			return false;
 		}
-		if (!inFight) {
+		if (!inFight || phaseTwo != actor.isMutated()) {
 			inFight = true;
+			phaseTwo = actor.isMutated();
 			for (Attack a : Attack.values()) {
 				readyAge[a.ordinal()] = actor.age + a.firstDelay;
 			}
@@ -83,6 +120,9 @@ public class GoblinDevourerAttackGoal extends Goal {
 	}
 
 	private Attack choose(LivingEntity target) {
+		if (actor.isMutated()) {
+			return choosePhaseTwo(target);
+		}
 		if (isReady(Attack.SWIPE) && actor.edgeDistanceTo(target) <= GoblinDevourerEntity.SWIPE_REACH
 				&& Math.abs(target.getY() - actor.getY()) < 2.0D && actor.getVisibilityCache().canSee(target)) {
 			return Attack.SWIPE;
@@ -102,6 +142,24 @@ public class GoblinDevourerAttackGoal extends Goal {
 			return Attack.ERUPTION;
 		}
 		return isReady(Attack.BRAMBLES) ? Attack.BRAMBLES : null;
+	}
+
+	private Attack choosePhaseTwo(LivingEntity target) {
+		if (actor.isPillarSetDue()) {
+			return Attack.PILLARS;
+		}
+		if (isReady(Attack.CLAW) && actor.edgeDistanceTo(target) <= GoblinDevourerEntity.CRYSTAL_CLAW_REACH
+				&& Math.abs(target.getY() - actor.getY()) < 2.5D && actor.getVisibilityCache().canSee(target)) {
+			return Attack.CLAW;
+		}
+		players = actor.findPlayers(GoblinDevourerEntity.ATTACK_RANGE);
+		if (players.isEmpty()) {
+			return null;
+		}
+		if (isReady(Attack.BEAM) && actor.distanceTo(players.get(0)) <= BEAM_TRIGGER_DISTANCE) {
+			return Attack.BEAM;
+		}
+		return isReady(Attack.CRYSTAL_ROW) ? Attack.CRYSTAL_ROW : null;
 	}
 
 	private boolean isReady(Attack a) {
@@ -139,6 +197,23 @@ public class GoblinDevourerAttackGoal extends Goal {
 				actor.playCastSound();
 				actor.castBrambles(aim);
 			}
+			case CLAW -> actor.playClawWarning();
+			case BEAM -> {
+				// Aimed at its target if it can see it, else at the closest player.
+				Vec3d at = target != null && actor.getVisibilityCache().canSee(target) ? target.getPos()
+					: players.get(0).getPos();
+				beamYaw = actor.yawTowards(at);
+				beamDirection = actor.getRandom().nextBoolean() ? 1 : -1;
+				beamHits.clear();
+				actor.faceYaw(beamYaw);
+				actor.playBeamWarning();
+			}
+			case CRYSTAL_ROW -> {
+				aim = players.get(players.size() - 1).getPos();
+				actor.playCastSound();
+				actor.castCrystalRow(aim);
+			}
+			case PILLARS -> actor.playCastSound();
 		}
 	}
 
@@ -161,7 +236,13 @@ public class GoblinDevourerAttackGoal extends Goal {
 	public void tick() {
 		actor.getNavigation().stop();
 		LivingEntity target = actor.getTarget();
-		if (attack == Attack.SWIPE && target != null && ticks < SWIPE_WINDUP) {
+		if (attack == Attack.BEAM) {
+			tickBeam();
+			return;
+		}
+		boolean windup = (attack == Attack.SWIPE && ticks < SWIPE_WINDUP)
+			|| (attack == Attack.CLAW && ticks < CLAW_WINDUP);
+		if (windup && target != null) {
 			actor.getLookControl().lookAt(target, 30.0F, 30.0F);
 			actor.setBodyYaw(actor.getHeadYaw());
 		} else {
@@ -174,6 +255,30 @@ public class GoblinDevourerAttackGoal extends Goal {
 			actor.tremorImpact();
 		} else if (attack == Attack.SKULLS && ticks == THROW_RELEASE && players != null) {
 			actor.throwSkulls(players);
+		} else if (attack == Attack.CLAW && ticks == CLAW_WINDUP && target != null) {
+			actor.crystalClaw(target);
+		} else if (attack == Attack.PILLARS && ticks == SUMMON_IMPACT) {
+			actor.summonPillars();
 		}
+	}
+
+	/** Mana beam: the warning, then the sweep from one edge of the fan to the other, turning the boss with it. */
+	private void tickBeam() {
+		int warmup = GoblinDevourerEntity.BEAM_WARMUP;
+		int sweep = GoblinDevourerEntity.BEAM_SWEEP_TICKS;
+		float half = GoblinDevourerEntity.BEAM_HALF_ANGLE;
+		float startYaw = beamYaw - beamDirection * half;
+		if (ticks < warmup) {
+			actor.faceYaw(beamYaw);
+			if (ticks % 4 == 0) {
+				actor.drawBeamWarning(beamYaw, startYaw);
+			}
+		} else if (ticks < warmup + sweep) {
+			float progress = (ticks - warmup) / (float) (sweep - 1);
+			float yaw = startYaw + beamDirection * 2.0F * half * progress;
+			actor.faceYaw(yaw);
+			actor.fireBeam(yaw, beamHits);
+		}
+		ticks++;
 	}
 }

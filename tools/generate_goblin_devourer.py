@@ -3,7 +3,8 @@
 #   textures/entity/goblin_devourer_glowmask.png (phase 1: green eyes and magic)
 #   textures/entity/goblin_devourer_mutated_glowmask.png (phase 2: the same in cyan, plus the crystals' cores)
 #   animations/entity/goblin_devourer.animation.json (idle, walk, attack, cast_circle, cast_brambles, slam,
-#   throw_skull, devour, idle_mutated, walk_mutated; the phase 2 attacks come with fase 30b)
+#   throw_skull, devour, idle_mutated, walk_mutated; and the phase 2 ones of fase 30b: claw, beam, crystal_line,
+#   stunned)
 #   geo/entity/wandering_skull.geo.json + animations/entity/wandering_skull.animation.json ("fly"): the skull it
 #   throws, with the same UVs as the skulls on its back, so it is drawn with the boss's own texture.
 # Usage (from the project root):  python tools/generate_goblin_devourer.py
@@ -857,6 +858,57 @@ def devour():
     return {"loop": False, "animation_length": 3.0, "bones": bones_}
 
 
+def claw():
+    # Crystal claw (0.8 s): rears back with the claw high for 0.5 s (the warning) and rakes it across at 0.5 s.
+    T = [0.0, 0.35, 0.5, 0.6, 0.8]
+    return {"loop": False, "animation_length": 0.8, "bones": track(T, {
+        "left_arm": {"rotation": [Z, [-110, -25, -45], [-20, 30, 25], [-10, 35, 25], Z]},
+        "claw": {"rotation": [Z, [-45, 0, 0], [35, 0, 0], [30, 0, 0], Z]},
+        "body": {"rotation": [Z, [-10, -25, 0], [16, 25, 0], [14, 22, 0], Z]},
+        "head": {"rotation": [Z, [6, 12, 0], [-8, -14, 0], [-6, -12, 0], Z]},
+        "right_arm": {"rotation": [Z, [-15, 0, 10], [10, 0, -5], [8, 0, -5], Z]},
+    })}
+
+
+def beam():
+    # Mana beam (3.5 s): throws its head back and spreads its arms for 1 s (the warning), then leans forward and
+    # holds the pose while the beam sweeps (the entity itself turns), and recovers.
+    T = [0.0, 0.5, 1.0, 3.0, 3.5]
+    return {"loop": False, "animation_length": 3.5, "bones": track(T, {
+        "body": {"rotation": [Z, [-15, 0, 0], [-6, 0, 0], [-6, 0, 0], Z]},
+        "head": {"rotation": [Z, [-30, 0, 0], [12, 0, 0], [12, 0, 0], Z]},
+        "left_arm": {"rotation": [Z, [-60, 0, -70], [-80, 0, -50], [-80, 0, -50], Z]},
+        "right_arm": {"rotation": [Z, [-60, 0, 70], [-80, 0, 50], [-80, 0, 50], Z]},
+        "claw": {"rotation": [Z, [-30, 0, 0], [-20, 0, 0], [-20, 0, 0], Z]},
+    })}
+
+
+def crystal_line():
+    # Crystal row (1.5 s): raises claw and staff over its head and drives them into the ground at 0.55 s.
+    T = [0.0, 0.4, 0.55, 0.7, 1.1, 1.5]
+    return {"loop": False, "animation_length": 1.5, "bones": track(T, {
+        "body": {"rotation": [Z, [-12, 0, 0], [25, 0, 0], [22, 0, 0], [10, 0, 0], Z],
+                 "position": [Z, [0, 1, 0], [0, -2.5, 0], [0, -2, 0], [0, -1, 0], Z]},
+        "left_arm": {"rotation": [Z, [-150, 0, 10], [-50, 0, -5], [-45, 0, -5], [-20, 0, -10], Z]},
+        "claw": {"rotation": [Z, [-40, 0, 0], [40, 0, 0], [35, 0, 0], [10, 0, 0], Z]},
+        "right_arm": {"rotation": [Z, [-140, 0, -10], [-50, 0, 0], [-45, 0, 0], [-20, 0, 0], Z]},
+        "head": {"rotation": [Z, [-20, 0, 0], [-10, 0, 0], [-8, 0, 0], [-4, 0, 0], Z]},
+    })}
+
+
+def stunned():
+    # Stunned (1.2 s loop): slumped forward, head and arms hanging, swaying.
+    L, S = 1.2, 12
+    return {"loop": True, "animation_length": L, "bones": {
+        "body": {"rotation": sampled(L, S, lambda p: [28 + 3 * s(p), 0, 6 * s(p)]),
+                 "position": sampled(L, S, lambda p: [0, -2 + 0.3 * s(p, 2), 0])},
+        "head": {"rotation": sampled(L, S, lambda p: [25 + 4 * s(p, 1, 0.5), 0, 8 * s(p)])},
+        "left_arm": {"rotation": sampled(L, S, lambda p: [25 + 5 * s(p), 0, 25])},
+        "right_arm": {"rotation": sampled(L, S, lambda p: [25 + 5 * s(p, 1, 1), 0, -25])},
+        "claw": {"rotation": sampled(L, S, lambda p: [15, 0, 0])},
+    }}
+
+
 def skull_fly():
     # Thrown skull (0.5 s loop): chattering jaw and a little wobble.
     L, S = 0.5, 10
@@ -877,9 +929,13 @@ def write_animations():
         "slam": slam(),
         "throw_skull": throw_skull(),
         "devour": devour(),
-        # Mutated (phase 2 shape until fase 30b brings its own attacks): more hunched, arms wider, heavier breath.
+        # Mutated (phase 2): more hunched, arms wider, heavier breath.
         "idle_mutated": idle_like(8, 12, 2.5, 2.6),
         "walk_mutated": walk_like(10, 12, 1.25, 1.4),
+        "claw": claw(),
+        "beam": beam(),
+        "crystal_line": crystal_line(),
+        "stunned": stunned(),
     }
     with open(ANIM, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"format_version": "1.8.0", "animations": animations}, f, indent="\t")

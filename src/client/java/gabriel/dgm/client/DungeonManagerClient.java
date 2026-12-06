@@ -4,6 +4,8 @@ import org.lwjgl.glfw.GLFW;
 
 import gabriel.dgm.client.mobs.GoblinArcherRenderer;
 import gabriel.dgm.client.mobs.BerserkerAxeRenderer;
+import gabriel.dgm.client.mobs.CrystalPillarRenderer;
+import gabriel.dgm.client.mobs.DevourerCrystalRenderer;
 import gabriel.dgm.client.mobs.GoblinArrowRenderer;
 import gabriel.dgm.client.mobs.GoblinBerserkerRenderer;
 import gabriel.dgm.client.mobs.GoblinDevourerRenderer;
@@ -63,6 +65,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.BERSERKER_AXE, BerserkerAxeRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_DEVOURER, GoblinDevourerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.WANDERING_SKULL, WanderingSkullRenderer::new);
+		EntityRendererRegistry.register(ModMobs.CRYSTAL_PILLAR, CrystalPillarRenderer::new);
+		EntityRendererRegistry.register(ModMobs.DEVOURER_CRYSTAL, DevourerCrystalRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_MINER, GoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GREAT_GOBLIN_MINER, GreatGoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_SHAMAN, GoblinShamanRenderer::new);

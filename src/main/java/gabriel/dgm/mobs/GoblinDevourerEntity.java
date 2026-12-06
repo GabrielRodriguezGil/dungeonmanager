@@ -3,8 +3,10 @@ package gabriel.dgm.mobs;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.joml.Vector3f;
@@ -25,6 +27,7 @@ import net.minecraft.entity.ai.goal.RevengeGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -50,11 +53,17 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
@@ -81,8 +90,20 @@ import software.bernie.geckolib.core.object.PlayState;
  * </ul>
  * <b>Transition (50%)</b> ({@link GoblinDevourerDevourGoal}): once, 3 s invulnerable: it digs its claw into the ground,
  * pulls out a mana crystal, eats it and roars. It grows ({@link #MUTATED_DIMENSIONS}, synced), mana crystals come out
- * of its back, shoulders and arm, its eyes and magic turn cyan, armour +4 and mana damage +20 points. Until fase 30b
- * the mutated boss keeps the phase 1 attacks. The camp combat reset brings it back to phase 1.
+ * of its back, shoulders and arm, its eyes and magic turn cyan, armour +4 and mana damage +20 points. The camp combat
+ * reset brings it back to phase 1.
+ * <p>
+ * <b>Phase 2, the abomination (fase 30b)</b>: its boss bar reads "Cumulus Abomination" (unless the spawn names it),
+ * it fights in melee and walks 30% faster. The phase 1 attacks are gone ({@link GoblinDevourerAttackGoal}):
+ * <ul>
+ *   <li><b>Crystal pillars</b> ({@link CrystalPillarEntity}): {@link #PILLAR_COUNT} rise when it mutates. While any
+ *       stands it takes {@link #PILLAR_DAMAGE_TAKEN} of the damage; breaking the last one stuns it for
+ *       {@link #STUN_TICKS} ticks taking {@link #STUN_DAMAGE_TAKEN} of the damage. A new set rises
+ *       {@link #PILLAR_WAVE_TICKS} ticks after one is broken.</li>
+ *   <li><b>Crystal claw</b>, <b>mana beam</b> (a 90 degree sweep in front of it) and <b>crystal row</b>.</li>
+ *   <li><b>Unstable</b> below {@link #UNSTABLE_HEALTH_FRACTION}: no more pillars, +25% damage and crystals fall from
+ *       the ceiling every {@link #FALL_INTERVAL} ticks.</li>
+ * </ul>
  * <p>
  * None of its attacks hurt the mod's own mobs. Every attack derives from {@code attack_damage}.
  */
@@ -92,6 +113,11 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	public static final RegistryKey<DamageType> TREMOR_DAMAGE_TYPE = damageType("goblin_devourer_tremor");
 	public static final RegistryKey<DamageType> SKULL_DAMAGE_TYPE = damageType("goblin_devourer_skull");
 	public static final RegistryKey<DamageType> CLAW_DAMAGE_TYPE = damageType("goblin_devourer_claw");
+	public static final RegistryKey<DamageType> CRYSTAL_CLAW_DAMAGE_TYPE = damageType("goblin_devourer_crystal_claw");
+	public static final RegistryKey<DamageType> BEAM_DAMAGE_TYPE = damageType("goblin_devourer_beam");
+	public static final RegistryKey<DamageType> CRYSTAL_ROW_DAMAGE_TYPE = damageType("goblin_devourer_crystal_row");
+	public static final RegistryKey<DamageType> FALLING_CRYSTAL_DAMAGE_TYPE =
+		damageType("goblin_devourer_falling_crystal");
 
 	/** Set to false to disable the shaman and the archer called at 75%. */
 	public static final boolean REINFORCEMENTS_ENABLED = true;
@@ -145,10 +171,58 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	/** Visual scale of the model once it has grown (the renderer eases into it over {@link #GROW_TICKS}). */
 	public static final float MUTATED_MODEL_SCALE = 1.3F;
 	private static final int GROW_TICKS = 20;
+	private static final double MUTATED_SPEED_BONUS = 0.3D;
+	private static final UUID MUTATED_SPEED_ID = UUID.fromString("5d0f2b9a-3c4e-4f7a-9a51-30b0de7d3c31");
+
+	/** Pillars per set, their health (share of the boss's max health) and how far from the boss they rise. */
+	public static final int PILLAR_COUNT = 3;
+	public static final float PILLAR_HEALTH_FRACTION = 0.125F;
+	private static final double[] PILLAR_RING_RADII = {7.0D, 5.5D, 4.0D};
+	/** Share of the damage it takes while a pillar stands (-70%). */
+	public static final float PILLAR_DAMAGE_TAKEN = 0.3F;
+	/** Stun after the last pillar of a set breaks (4 s), and the share of the damage it takes meanwhile (+50%). */
+	public static final int STUN_TICKS = 80;
+	public static final float STUN_DAMAGE_TAKEN = 1.5F;
+	/** Ticks from breaking a set of pillars to the next set (25 s). */
+	public static final int PILLAR_WAVE_TICKS = 500;
+	/** Retry when no pillar found room. */
+	private static final int PILLAR_RETRY_TICKS = 100;
+	/** Crystal claw: reach (from the boss's edge), damage = attack_damage x factor and push. */
+	public static final double CRYSTAL_CLAW_REACH = 2.5D;
+	private static final float CRYSTAL_CLAW_DAMAGE_FACTOR = 1.5F;
+	private static final double CRYSTAL_CLAW_KNOCKBACK = 1.2D;
+	private static final double CRYSTAL_CLAW_LIFT = 0.3D;
+	/** Mana beam: length, half of the swept angle, warning and sweep (ticks), damage and half-width. */
+	public static final double BEAM_LENGTH = 12.0D;
+	public static final float BEAM_HALF_ANGLE = 45.0F;
+	public static final int BEAM_WARMUP = 20;
+	public static final int BEAM_SWEEP_TICKS = 40;
+	private static final float BEAM_DAMAGE_FACTOR = 1.2F;
+	private static final double BEAM_HIT_RADIUS = 0.9D;
+	private static final double BEAM_KNOCKBACK = 0.5D;
+	/** Crystal row: circles of this radius every {@link #CRYSTAL_ROW_SPACING} blocks up to the length. */
+	public static final float CRYSTAL_ROW_RADIUS = 1.2F;
+	public static final double CRYSTAL_ROW_SPACING = 1.5D;
+	public static final double CRYSTAL_ROW_LENGTH = 14.0D;
+	public static final int CRYSTAL_ROW_WARMUP = 18;
+	public static final int CRYSTAL_ROW_STEP_TICKS = 2;
+	private static final float CRYSTAL_ROW_DAMAGE_FACTOR = 0.9F;
+	/** Unstable: below this fraction of its max health; damage bonus; ceiling crystals. */
+	public static final float UNSTABLE_HEALTH_FRACTION = 0.2F;
+	private static final double UNSTABLE_DAMAGE_BONUS = 0.25D;
+	private static final UUID UNSTABLE_DAMAGE_ID = UUID.fromString("5d0f2b9a-3c4e-4f7a-9a51-30b0de7d3c32");
+	public static final int FALL_INTERVAL = 60;
+	private static final float FALL_RADIUS = 1.5F;
+	private static final int FALL_WARMUP = 30;
+	private static final float FALL_DAMAGE_FACTOR = 1.0F;
+	/** The extra ceiling crystal lands this far (min-max) from a random player. */
+	private static final double FALL_RANDOM_MIN = 2.0D;
+	private static final double FALL_RANDOM_MAX = 6.0D;
 
 	/** Green of its phase 1 magic and cyan of the mana core (RGB 0-1). */
 	private static final DustParticleEffect GREEN_DUST = new DustParticleEffect(new Vector3f(0.45F, 1.0F, 0.3F), 1.3F);
 	private static final DustParticleEffect CYAN_DUST = new DustParticleEffect(new Vector3f(0.25F, 0.95F, 1.0F), 1.4F);
+	private static final DustParticleEffect RED_DUST = new DustParticleEffect(new Vector3f(1.0F, 0.15F, 0.1F), 1.2F);
 
 	/** Skull positions on its back, in model pixels: x (+ = its left), height, behind (see the model script). */
 	private static final double[][] SKULL_OFFSETS = {
@@ -156,7 +230,9 @@ public class GoblinDevourerEntity extends GoblinEntity {
 
 	/** What the devourer is doing, synced to the client for the animations. */
 	public enum State {
-		NONE, SWIPE, ERUPTION, BRAMBLES, SLAM, THROW, CALL, DEVOUR;
+		NONE, SWIPE, ERUPTION, BRAMBLES, SLAM, THROW, CALL, DEVOUR,
+		/** Phase 2 (fase 30b). */
+		CLAW, BEAM, CRYSTAL_LINE, SUMMON, STUNNED;
 
 		private static final State[] VALUES = values();
 
@@ -181,6 +257,10 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	private static final RawAnimation SLAM = RawAnimation.begin().thenPlay("slam");
 	private static final RawAnimation THROW_SKULL = RawAnimation.begin().thenPlay("throw_skull");
 	private static final RawAnimation DEVOUR = RawAnimation.begin().thenPlayAndHold("devour");
+	private static final RawAnimation CLAW = RawAnimation.begin().thenPlay("claw");
+	private static final RawAnimation BEAM = RawAnimation.begin().thenPlay("beam");
+	private static final RawAnimation CRYSTAL_LINE = RawAnimation.begin().thenPlay("crystal_line");
+	private static final RawAnimation STUNNED = RawAnimation.begin().thenLoop("stunned");
 	private static final String MUTATED_NBT_KEY = "DevourerMutated";
 	private static final String CALLED_NBT_KEY = "DevourerCalled";
 	private static final String REINFORCEMENTS_NBT_KEY = "DevourerReinforcements";
@@ -196,6 +276,18 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	private int fightEpoch;
 	/** Age of the boss when each player was last hurt by its brambles (one hit per row, see {@link #claimBrambleHit}). */
 	private final Map<UUID, Integer> brambleHits = new HashMap<>();
+	/** Same for the crystal row of phase 2. */
+	private final Map<UUID, Integer> crystalRowHits = new HashMap<>();
+	/** Pillars of the current set (server). */
+	private final List<CrystalPillarEntity> pillars = new ArrayList<>();
+	/** A set of pillars is up (until its last pillar breaks). */
+	private boolean pillarSetUp;
+	/** Age from which a new set of pillars may rise. */
+	private int nextPillarSetAge;
+	/** Ticks of stun left (server). */
+	private int stunTicks;
+	/** Age of the next fall of ceiling crystals (unstable). */
+	private int nextFallAge;
 	/** Client: 0-1 growth of the model towards its mutated size. */
 	private float growth;
 	private float prevGrowth;
@@ -229,6 +321,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		goalSelector.add(0, new SwimGoal(this));
 		goalSelector.add(0, new GoblinDevourerDevourGoal(this));
 		goalSelector.add(0, new GoblinDevourerTribeCallGoal(this));
+		goalSelector.add(0, new GoblinDevourerStunGoal(this));
 		goalSelector.add(1, new GoblinDevourerAttackGoal(this));
 		goalSelector.add(2, new GoblinDevourerKeepDistanceGoal(this));
 		goalSelector.add(5, new WanderAroundFarGoal(this, 0.8D));
@@ -326,6 +419,35 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		return Math.sqrt(dx * dx + dz * dz) - (getWidth() + entity.getWidth()) / 2.0D;
 	}
 
+	/** Below {@link #UNSTABLE_HEALTH_FRACTION} once mutated: no more pillars, more damage, ceiling crystals. */
+	public boolean isUnstable() {
+		return isMutated() && getHealth() < getMaxHealth() * UNSTABLE_HEALTH_FRACTION;
+	}
+
+	/** True while a pillar of the current set stands (server). */
+	public boolean hasStandingPillars() {
+		for (CrystalPillarEntity pillar : pillars) {
+			if (pillar.isAlive() && !pillar.isRemoved()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Phase 2: a new set of pillars is due (not while unstable). */
+	public boolean isPillarSetDue() {
+		return isMutated() && !pillarSetUp && !isUnstable() && age >= nextPillarSetAge;
+	}
+
+	/** Phase 2 name of the boss bar, unless the spawn gave it a name of its own. */
+	@Override
+	public Text getName() {
+		if (isMutated() && !hasCustomName()) {
+			return Text.translatable("entity.dungeonmanager.goblin_devourer.mutated");
+		}
+		return super.getName();
+	}
+
 	// ------------------------------------------------------------------ attacks
 
 	/** Multiple eruption: a circle under every player and one between the first two. Server only. */
@@ -355,11 +477,20 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	 * does, so standing between two roots is one hit, not two. A row lasts ~1 s and the brambles recharge in 12 s.
 	 */
 	public boolean claimBrambleHit(PlayerEntity player) {
-		Integer last = brambleHits.get(player.getUuid());
+		return claimRowHit(brambleHits, player);
+	}
+
+	/** Same as {@link #claimBrambleHit} for the crystal row of phase 2. */
+	public boolean claimCrystalRowHit(PlayerEntity player) {
+		return claimRowHit(crystalRowHits, player);
+	}
+
+	private boolean claimRowHit(Map<UUID, Integer> hits, PlayerEntity player) {
+		Integer last = hits.get(player.getUuid());
 		if (last != null && age - last < BRAMBLE_HIT_WINDOW) {
 			return false;
 		}
-		brambleHits.put(player.getUuid(), age);
+		hits.put(player.getUuid(), age);
 		return true;
 	}
 
@@ -511,6 +642,278 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		return new Vec3d(getX() + lx * left - fx * behind, getY() + up, getZ() + lz * left - fz * behind);
 	}
 
+	// ------------------------------------------------------------------ phase 2 attacks (fase 30b)
+
+	/** Crystal claw on {@code target} if it is still in reach: heavy damage and push. Server only. */
+	public void crystalClaw(LivingEntity target) {
+		if (!(getWorld() instanceof ServerWorld world) || !canHurt(target)
+				|| edgeDistanceTo(target) > CRYSTAL_CLAW_REACH + 0.5D || Math.abs(target.getY() - getY()) > 3.0D) {
+			playSound(SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 1.0F, 0.5F);
+			return;
+		}
+		double dx = target.getX() - getX();
+		double dz = target.getZ() - getZ();
+		if (ManaDamage.damage(target, source(world, CRYSTAL_CLAW_DAMAGE_TYPE),
+				attackDamage() * CRYSTAL_CLAW_DAMAGE_FACTOR, getManaShare())) {
+			pushAway(target, dx, dz, Math.sqrt(dx * dx + dz * dz), CRYSTAL_CLAW_KNOCKBACK, CRYSTAL_CLAW_LIFT);
+		}
+		world.spawnParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), target.getBodyY(0.5D), target.getZ(), 1,
+			0.0D, 0.0D, 0.0D, 0.0D);
+		world.spawnParticles(CYAN_DUST, target.getX(), target.getBodyY(0.5D), target.getZ(), 12, 0.4D, 0.4D, 0.4D,
+			0.0D);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, getSoundCategory(),
+			1.5F, 0.5F);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, getSoundCategory(),
+			1.0F, 0.8F);
+	}
+
+	/** Warning before the crystal claw: a growl and a glint on the claw. */
+	public void playClawWarning() {
+		playSound(SoundEvents.ENTITY_RAVAGER_ATTACK, 1.4F, 0.6F);
+		if (getWorld() instanceof ServerWorld world) {
+			Vec3d claw = modelPoint(0.9D * MUTATED_MODEL_SCALE, getHeight() * 0.75D, -0.3D);
+			world.spawnParticles(CYAN_DUST, claw.x, claw.y, claw.z, 10, 0.2D, 0.2D, 0.2D, 0.0D);
+		}
+	}
+
+	/** Crystal row: cyan circles from the boss towards {@code target}, each bursting into a spike. Server only. */
+	public void castCrystalRow(Vec3d target) {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		Vec3d direction = flatDirection(target);
+		float damage = attackDamage() * CRYSTAL_ROW_DAMAGE_FACTOR;
+		int steps = (int) Math.floor(CRYSTAL_ROW_LENGTH / CRYSTAL_ROW_SPACING);
+		double start = getWidth() / 2.0D;
+		for (int i = 1; i <= steps; i++) {
+			Vec3d point = getPos().add(direction.multiply(start + i * CRYSTAL_ROW_SPACING)).add(0.0D, 1.0D, 0.0D);
+			ShamanCircleEntity.cast(world, this, point, ShamanCircleEntity.Kind.CRYSTAL_ROW, CRYSTAL_ROW_RADIUS,
+				CRYSTAL_ROW_WARMUP + (i - 1) * CRYSTAL_ROW_STEP_TICKS, damage, CRYSTAL_ROW_DAMAGE_TYPE);
+		}
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, getSoundCategory(),
+			1.6F, 0.7F);
+	}
+
+	/** Horizontal unit vector from the boss towards {@code target} (its facing if they overlap). */
+	private Vec3d flatDirection(Vec3d target) {
+		Vec3d flat = new Vec3d(target.x - getX(), 0.0D, target.z - getZ());
+		if (flat.lengthSquared() < 1.0E-4D) {
+			flat = getRotationVector().multiply(1.0D, 0.0D, 1.0D);
+		}
+		return flat.normalize();
+	}
+
+	/** Yaw (degrees, Minecraft convention) that faces {@code target}. */
+	public float yawTowards(Vec3d target) {
+		Vec3d direction = flatDirection(target);
+		return (float) (MathHelper.atan2(direction.z, direction.x) * (180.0D / Math.PI)) - 90.0F;
+	}
+
+	private static Vec3d yawVector(float yaw) {
+		float radians = yaw * ((float) Math.PI / 180.0F);
+		return new Vec3d(-MathHelper.sin(radians), 0.0D, MathHelper.cos(radians));
+	}
+
+	/** Turns the whole boss to {@code yaw} (the beam sweeps with it). */
+	public void faceYaw(float yaw) {
+		setYaw(yaw);
+		setBodyYaw(yaw);
+		setHeadYaw(yaw);
+		prevYaw = yaw;
+	}
+
+	/**
+	 * Mana beam warning: red lines on the ground along both edges of the swept fan and its arc, and the cyan line where
+	 * the beam starts. Server only.
+	 */
+	public void drawBeamWarning(float centerYaw, float startYaw) {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		double y = getY() + 0.15D;
+		for (float edge : new float[] {centerYaw - BEAM_HALF_ANGLE, centerYaw + BEAM_HALF_ANGLE}) {
+			Vec3d direction = yawVector(edge);
+			for (double d = 1.0D; d <= BEAM_LENGTH; d += 0.6D) {
+				world.spawnParticles(RED_DUST, getX() + direction.x * d, y, getZ() + direction.z * d, 1,
+					0.0D, 0.0D, 0.0D, 0.0D);
+			}
+		}
+		for (float a = -BEAM_HALF_ANGLE; a <= BEAM_HALF_ANGLE; a += 4.0F) {
+			Vec3d direction = yawVector(centerYaw + a);
+			world.spawnParticles(RED_DUST, getX() + direction.x * BEAM_LENGTH, y, getZ() + direction.z * BEAM_LENGTH,
+				1, 0.0D, 0.0D, 0.0D, 0.0D);
+		}
+		Vec3d start = yawVector(startYaw);
+		for (double d = 1.0D; d <= BEAM_LENGTH; d += 0.5D) {
+			world.spawnParticles(CYAN_DUST, getX() + start.x * d, y + 0.1D, getZ() + start.z * d, 1,
+				0.0D, 0.0D, 0.0D, 0.0D);
+		}
+	}
+
+	/** Start of the beam: the charge sound. */
+	public void playBeamWarning() {
+		playSound(SoundEvents.ENTITY_GUARDIAN_ATTACK, 2.0F, 0.6F);
+		playSound(SoundEvents.BLOCK_BEACON_POWER_SELECT, 1.5F, 0.6F);
+	}
+
+	/**
+	 * One tick of the mana beam along {@code yaw}: drawn with particles up to the first block, and it hurts every
+	 * player it touches, once per beam ({@code hit} keeps who was hit). Server only.
+	 */
+	public void fireBeam(float yaw, Set<UUID> hit) {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		Vec3d direction = yawVector(yaw);
+		Vec3d origin = getPos().add(direction.multiply(getWidth() * 0.4D)).add(0.0D, getHeight() * 0.55D, 0.0D);
+		Vec3d end = origin.add(direction.multiply(BEAM_LENGTH));
+		BlockHitResult blocked = world.raycast(new RaycastContext(origin, end, RaycastContext.ShapeType.COLLIDER,
+			RaycastContext.FluidHandling.NONE, this));
+		if (blocked.getType() != HitResult.Type.MISS) {
+			end = blocked.getPos();
+		}
+		double length = end.distanceTo(origin);
+		for (double d = 0.0D; d <= length; d += 0.5D) {
+			Vec3d at = origin.add(direction.multiply(d));
+			world.spawnParticles(CYAN_DUST, at.x, at.y, at.z, 1, 0.03D, 0.03D, 0.03D, 0.0D);
+			if (((int) (d * 2.0D)) % 3 == 0) {
+				world.spawnParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.05D, 0.05D, 0.05D, 0.0D);
+			}
+		}
+		if (age % 6 == 0) {
+			world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_BEACON_AMBIENT, getSoundCategory(), 2.0F,
+				1.4F);
+		}
+		DamageSource source = source(world, BEAM_DAMAGE_TYPE);
+		float damage = attackDamage() * BEAM_DAMAGE_FACTOR;
+		Box area = new Box(origin, end).expand(BEAM_HIT_RADIUS + 0.5D, 2.0D, BEAM_HIT_RADIUS + 0.5D);
+		for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, area,
+				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
+			if (hit.contains(player.getUuid())) {
+				continue;
+			}
+			// Vertical: the beam is at chest height; the player's box must reach it.
+			if (player.getY() > origin.y + 0.5D || player.getY() + player.getHeight() < origin.y - 0.5D) {
+				continue;
+			}
+			// Horizontal distance from the player to the segment.
+			double px = player.getX() - origin.x;
+			double pz = player.getZ() - origin.z;
+			double along = MathHelper.clamp(px * direction.x + pz * direction.z, 0.0D, length);
+			double ox = px - direction.x * along;
+			double oz = pz - direction.z * along;
+			if (ox * ox + oz * oz > BEAM_HIT_RADIUS * BEAM_HIT_RADIUS) {
+				continue;
+			}
+			hit.add(player.getUuid());
+			if (ManaDamage.damage(player, source, damage, getManaShare())) {
+				double dx = player.getX() - getX();
+				double dz = player.getZ() - getZ();
+				pushAway(player, dx, dz, Math.sqrt(dx * dx + dz * dz), BEAM_KNOCKBACK, 0.2D);
+				world.spawnParticles(ParticleTypes.END_ROD, player.getX(), player.getBodyY(0.5D), player.getZ(), 8,
+					0.3D, 0.4D, 0.3D, 0.05D);
+			}
+		}
+	}
+
+	/** Raises a set of {@link #PILLAR_COUNT} crystal pillars in a ring around it. Server only. */
+	public void summonPillars() {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		discardPillars();
+		float health = getMaxHealth() * PILLAR_HEALTH_FRACTION;
+		double base = random.nextDouble() * Math.PI * 2.0D;
+		for (int i = 0; i < PILLAR_COUNT; i++) {
+			double angle = base + i * Math.PI * 2.0D / PILLAR_COUNT;
+			Vec3d at = findPillarSpot(world, angle);
+			if (at != null) {
+				pillars.add(CrystalPillarEntity.raise(world, this, at, health));
+			}
+		}
+		pillarSetUp = !pillars.isEmpty();
+		if (!pillarSetUp) {
+			nextPillarSetAge = age + PILLAR_RETRY_TICKS;
+			return;
+		}
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, getSoundCategory(),
+			2.0F, 0.5F);
+		world.spawnParticles(CYAN_DUST, getX(), getY() + 0.3D, getZ(), 40, 2.0D, 0.2D, 2.0D, 0.0D);
+	}
+
+	/** Ground spot for a pillar in direction {@code angle}: farthest ring first, inside its zone, with room. */
+	private Vec3d findPillarSpot(ServerWorld world, double angle) {
+		EntityDimensions size = ModMobs.CRYSTAL_PILLAR.getDimensions();
+		BlockBox area = getCampArea();
+		for (double radius : PILLAR_RING_RADII) {
+			double x = getX() + Math.cos(angle) * radius;
+			double z = getZ() + Math.sin(angle) * radius;
+			int baseY = MathHelper.floor(getY());
+			for (int dy = 3; dy >= -4; dy--) {
+				BlockPos pos = BlockPos.ofFloored(x, baseY + dy, z);
+				if (area != null && !area.contains(pos)) {
+					continue;
+				}
+				BlockPos below = pos.down();
+				if (!world.getBlockState(below).isSideSolidFullSquare(world, below, Direction.UP)) {
+					continue;
+				}
+				Box box = size.getBoxAt(x, pos.getY(), z);
+				if (world.isSpaceEmpty(box) && !world.containsFluid(box)) {
+					return new Vec3d(x, pos.getY(), z);
+				}
+			}
+		}
+		return null;
+	}
+
+	private void discardPillars() {
+		for (CrystalPillarEntity pillar : pillars) {
+			if (!pillar.isRemoved()) {
+				pillar.discard();
+			}
+		}
+		pillars.clear();
+		pillarSetUp = false;
+	}
+
+	/** The last pillar broke: stunned for {@link #STUN_TICKS} ticks, taking more damage. */
+	private void stun(ServerWorld world) {
+		stunTicks = STUN_TICKS;
+		setState(State.STUNNED);
+		getNavigation().stop();
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_RAVAGER_STUNNED, getSoundCategory(), 2.0F,
+			0.6F);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, getSoundCategory(), 2.0F,
+			0.4F);
+		world.spawnParticles(CYAN_DUST, getX(), getY() + getHeight() * 0.6D, getZ(), 60, 1.0D, 1.0D, 1.0D, 0.0D);
+	}
+
+	/** Unstable: a ceiling crystal over every player and one more near one of them. Server only. */
+	private void dropCeilingCrystals(ServerWorld world) {
+		List<PlayerEntity> players = findPlayers(ATTACK_RANGE);
+		if (players.isEmpty()) {
+			return;
+		}
+		float damage = attackDamage() * FALL_DAMAGE_FACTOR;
+		int count = Math.min(players.size(), 4);
+		for (int i = 0; i < count; i++) {
+			ShamanCircleEntity.cast(world, this, players.get(i).getPos(), ShamanCircleEntity.Kind.CRYSTAL_FALL,
+				FALL_RADIUS, FALL_WARMUP, damage, FALLING_CRYSTAL_DAMAGE_TYPE);
+		}
+		PlayerEntity near = players.get(random.nextInt(players.size()));
+		double angle = random.nextDouble() * Math.PI * 2.0D;
+		double r = FALL_RANDOM_MIN + random.nextDouble() * (FALL_RANDOM_MAX - FALL_RANDOM_MIN);
+		Vec3d extra = near.getPos().add(Math.cos(angle) * r, 0.0D, Math.sin(angle) * r);
+		if (getCampArea() != null) {
+			extra = clampIntoCampArea(extra);
+		}
+		ShamanCircleEntity.cast(world, this, extra, ShamanCircleEntity.Kind.CRYSTAL_FALL, FALL_RADIUS, FALL_WARMUP,
+			damage, FALLING_CRYSTAL_DAMAGE_TYPE);
+		world.playSound(null, getX(), getY() + 4.0D, getZ(), SoundEvents.BLOCK_POINTED_DRIPSTONE_FALL,
+			getSoundCategory(), 2.0F, 0.5F);
+	}
+
 	/** Call of the tribe: a goblin shaman and a goblin archer join the fight. Server only. */
 	public void callTribe() {
 		if (!(getWorld() instanceof ServerWorld world)) {
@@ -622,23 +1025,37 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, getSoundCategory(),
 			2.0F, 0.6F);
 		setMutated(true);
+		summonPillars();
 	}
 
 	private void setMutated(boolean mutated) {
 		dataTracker.set(MUTATED, mutated);
-		applyMutationArmor(mutated);
+		applyMutationAttributes(mutated);
 		calculateDimensions();
 	}
 
-	private void applyMutationArmor(boolean mutated) {
-		EntityAttributeInstance armor = getAttributeInstance(EntityAttributes.GENERIC_ARMOR);
-		if (armor == null) {
+	/** Armour +4 and speed +30% once mutated. */
+	private void applyMutationAttributes(boolean mutated) {
+		setModifier(EntityAttributes.GENERIC_ARMOR, MUTATED_ARMOR_ID, "Goblin Devourer mutation",
+			mutated ? MUTATED_ARMOR_BONUS : 0.0D, EntityAttributeModifier.Operation.ADDITION);
+		setModifier(EntityAttributes.GENERIC_MOVEMENT_SPEED, MUTATED_SPEED_ID, "Goblin Devourer mutation speed",
+			mutated ? MUTATED_SPEED_BONUS : 0.0D, EntityAttributeModifier.Operation.MULTIPLY_BASE);
+	}
+
+	/** Puts (or with {@code amount} 0 removes) a persistent modifier. */
+	private void setModifier(EntityAttribute attribute, UUID id, String name,
+			double amount, EntityAttributeModifier.Operation operation) {
+		EntityAttributeInstance instance = getAttributeInstance(attribute);
+		if (instance == null) {
 			return;
 		}
-		armor.removeModifier(MUTATED_ARMOR_ID);
-		if (mutated) {
-			armor.addPersistentModifier(new EntityAttributeModifier(MUTATED_ARMOR_ID, "Goblin Devourer mutation",
-				MUTATED_ARMOR_BONUS, EntityAttributeModifier.Operation.ADDITION));
+		EntityAttributeModifier current = instance.getModifier(id);
+		if (current != null && current.getValue() == amount) {
+			return;
+		}
+		instance.removeModifier(id);
+		if (amount != 0.0D) {
+			instance.addPersistentModifier(new EntityAttributeModifier(id, name, amount, operation));
 		}
 	}
 
@@ -705,6 +1122,62 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			world.spawnParticles(CYAN_DUST, getX(), getY() + getHeight() * 0.6D, getZ(), 1, getWidth() * 0.4D,
 				getHeight() * 0.3D, getWidth() * 0.4D, 0.0D);
 		}
+		if (getWorld() instanceof ServerWorld world) {
+			tickPhaseTwo(world);
+		}
+	}
+
+	/** Pillars, stun, unstable state and ceiling crystals (server). */
+	private void tickPhaseTwo(ServerWorld world) {
+		boolean unstable = isUnstable();
+		setModifier(EntityAttributes.GENERIC_ATTACK_DAMAGE, UNSTABLE_DAMAGE_ID, "Goblin Devourer unstable",
+			unstable ? UNSTABLE_DAMAGE_BONUS : 0.0D, EntityAttributeModifier.Operation.MULTIPLY_TOTAL);
+		if (!isMutated()) {
+			return;
+		}
+		pillars.removeIf(pillar -> pillar.isRemoved() || !pillar.isAlive());
+		if (pillarSetUp && pillars.isEmpty()) {
+			// The last pillar of the set broke: the damage window, and the next set later.
+			pillarSetUp = false;
+			nextPillarSetAge = age + PILLAR_WAVE_TICKS;
+			if (getState() == State.NONE) {
+				stun(world);
+			} else {
+				stunTicks = -1;   // stunned as soon as the running attack ends
+			}
+		}
+		if (stunTicks < 0 && getState() == State.NONE) {
+			stun(world);
+		}
+		if (getState() == State.STUNNED) {
+			if (--stunTicks <= 0) {
+				stunTicks = 0;
+				setState(State.NONE);
+			} else if (age % 4 == 0) {
+				world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + getHeight() + 0.2D, getZ(), 3,
+					0.4D, 0.1D, 0.4D, 0.02D);
+			}
+		}
+		if (!pillars.isEmpty() && age % 3 == 0) {
+			// Shield of the pillars: a shell of cyan sparks around it.
+			for (int i = 0; i < 3; i++) {
+				double angle = random.nextDouble() * Math.PI * 2.0D;
+				double h = random.nextDouble() * getHeight();
+				double r = getWidth() * 0.75D;
+				world.spawnParticles(ParticleTypes.END_ROD, getX() + Math.cos(angle) * r, getY() + h,
+					getZ() + Math.sin(angle) * r, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+			}
+		}
+		if (unstable) {
+			if (age % 2 == 0) {
+				world.spawnParticles(CYAN_DUST, getX(), getY() + getHeight() * 0.5D, getZ(), 2, getWidth() * 0.5D,
+					getHeight() * 0.4D, getWidth() * 0.5D, 0.0D);
+			}
+			if (getTarget() != null && getState() != State.DEVOUR && age >= nextFallAge) {
+				nextFallAge = age + FALL_INTERVAL;
+				dropCeilingCrystals(world);
+			}
+		}
 	}
 
 	/** Invulnerable while it devours the core (only /kill and the void get through). */
@@ -717,6 +1190,19 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			}
 			return false;
 		}
+		if (!getWorld().isClient && isMutated() && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			if (hasStandingPillars()) {
+				amount *= PILLAR_DAMAGE_TAKEN;
+				if (getWorld() instanceof ServerWorld world) {
+					world.spawnParticles(ParticleTypes.END_ROD, getX(), getBodyY(0.6D), getZ(), 4, 0.5D, 0.6D, 0.5D,
+						0.02D);
+					world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_HIT,
+						getSoundCategory(), 1.2F, 0.8F);
+				}
+			} else if (getState() == State.STUNNED) {
+				amount *= STUN_DAMAGE_TAKEN;
+			}
+		}
 		return super.damage(source, amount);
 	}
 
@@ -727,6 +1213,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 				&& getWorld() instanceof ServerWorld world) {
 			dismissReinforcements(world);
 			discardSkulls();
+			discardPillars();
 		}
 		super.remove(reason);
 	}
@@ -764,8 +1251,14 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		discardSkulls();
 		dataTracker.set(SKULLS_GONE, (byte) 0);
 		called = false;
+		discardPillars();
+		nextPillarSetAge = 0;
+		stunTicks = 0;
+		nextFallAge = 0;
 		setState(State.NONE);
 		setMutated(false);
+		setModifier(EntityAttributes.GENERIC_ATTACK_DAMAGE, UNSTABLE_DAMAGE_ID, "Goblin Devourer unstable", 0.0D,
+			EntityAttributeModifier.Operation.MULTIPLY_TOTAL);
 	}
 
 	@Override
@@ -785,7 +1278,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		super.readCustomDataFromNbt(nbt);
 		boolean mutated = nbt.getBoolean(MUTATED_NBT_KEY);
 		dataTracker.set(MUTATED, mutated);
-		applyMutationArmor(mutated);
+		applyMutationAttributes(mutated);
 		called = nbt.getBoolean(CALLED_NBT_KEY);
 		reinforcements.clear();
 		for (NbtElement element : nbt.getList(REINFORCEMENTS_NBT_KEY, NbtElement.INT_ARRAY_TYPE)) {
@@ -803,7 +1296,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 
 	@Override
 	public boolean isPushable() {
-		return getState() != State.DEVOUR && super.isPushable();
+		return getState() != State.DEVOUR && getState() != State.STUNNED && super.isPushable();
 	}
 
 	// ------------------------------------------------------------------ sounds (placeholders: deep zombie)
@@ -842,6 +1335,11 @@ public class GoblinDevourerEntity extends GoblinEntity {
 				case SLAM -> SLAM;
 				case THROW -> THROW_SKULL;
 				case DEVOUR -> DEVOUR;
+				case CLAW -> CLAW;
+				case BEAM -> BEAM;
+				case CRYSTAL_LINE -> CRYSTAL_LINE;
+				case SUMMON -> SLAM;
+				case STUNNED -> STUNNED;
 				case NONE -> null;
 			};
 			if (animation != null) {

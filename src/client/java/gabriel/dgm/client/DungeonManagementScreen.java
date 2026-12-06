@@ -1873,13 +1873,16 @@ public class DungeonManagementScreen extends Screen {
 
 	// ------------------------------------------------------------------ entity autocomplete
 
-	/** Mobs of the dungeonmanager namespace (entities with attributes, so projectiles are left out), sorted by id. */
+	/**
+	 * Mobs of the dungeonmanager namespace (summonable entities with attributes, so projectiles and the Goblin
+	 * Devourer's crystal pillar are left out), sorted by id.
+	 */
 	private static List<Identifier> modMobIds() {
 		List<Identifier> ids = new ArrayList<>();
 		for (Identifier id : Registries.ENTITY_TYPE.getIds()) {
 			if (DungeonManager.MOD_ID.equals(id.getNamespace())) {
 				EntityType<?> type = Registries.ENTITY_TYPE.get(id);
-				if (DefaultAttributeRegistry.hasDefinitionFor(type)) {
+				if (type.isSummonable() && DefaultAttributeRegistry.hasDefinitionFor(type)) {
 					ids.add(id);
 				}
 			}
