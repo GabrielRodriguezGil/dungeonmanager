@@ -7,5 +7,7 @@
     "armor_toughness",
     "health_regen"
   ],
-  "flat_per_level": {}
+  "flat_per_level": {},
+  "heavy_levels_from": 11,
+  "heavy_level_weight": 2
 }

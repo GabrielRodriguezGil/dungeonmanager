@@ -188,8 +188,13 @@ public final class GearRegistry {
 		if (!Double.isFinite(percent) || percent < 0.0D || percent > 1000.0D) {
 			throw new IllegalArgumentException("percent_per_level must be 0–1000");
 		}
+		int heavyFrom = Math.max(1, JsonHelper.getInt(json, "heavy_levels_from", GearUpgrade.DEFAULT_HEAVY_FROM));
+		double heavyWeight = JsonHelper.getDouble(json, "heavy_level_weight", 1.0D);
+		if (!Double.isFinite(heavyWeight) || heavyWeight < 0.0D || heavyWeight > 100.0D) {
+			throw new IllegalArgumentException("heavy_level_weight must be 0–100");
+		}
 		return new GearUpgrade(JsonHelper.getString(json, "class"), percent, scaled,
-			parseStatMap(JsonHelper.getObject(json, "flat_per_level", new JsonObject())));
+			parseStatMap(JsonHelper.getObject(json, "flat_per_level", new JsonObject())), heavyFrom, heavyWeight);
 	}
 
 	private static Map<String, Double> parseStatMap(JsonObject json) {
@@ -233,6 +238,8 @@ public final class GearRegistry {
 			buf.writeVarInt(upgrade.scaledStats().size());
 			upgrade.scaledStats().forEach(buf::writeString);
 			writeStatMap(buf, upgrade.flatPerLevel());
+			buf.writeVarInt(upgrade.heavyLevelsFrom());
+			buf.writeDouble(upgrade.heavyLevelWeight());
 		}
 		ServerPlayNetworking.send(player, SYNC, buf);
 	}
@@ -269,7 +276,10 @@ public final class GearRegistry {
 			for (int s = 0; s < scaledCount; s++) {
 				scaled.add(buf.readString(128));
 			}
-			readUpgrades.put(gearClass, new GearUpgrade(gearClass, percent, scaled, readStatMap(buf)));
+			Map<String, Double> flat = readStatMap(buf);
+			int heavyFrom = Math.max(1, buf.readVarInt());
+			double heavyWeight = buf.readDouble();
+			readUpgrades.put(gearClass, new GearUpgrade(gearClass, percent, scaled, flat, heavyFrom, heavyWeight));
 		}
 		stats = Map.copyOf(readStats);
 		sets = List.copyOf(readSets);

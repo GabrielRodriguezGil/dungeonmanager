@@ -35,6 +35,10 @@ import net.minecraft.util.Language;
  * and Repair (fase 25d), choose which price the counters, the coins and the action button show; the tab is only
  * client state. Every action goes to the server as a vanilla button click; the counters come from the anvil block
  * entity.
+ * <p>
+ * Fase 33: the level line shows the chance of the next upgrade. While an upgrade runs, the counters give way to the
+ * chance wheel ({@link AnvilWheel}), which spins and then slows down onto the outcome the server rolled; the result
+ * stays a couple of seconds under it.
  */
 public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	private static final int WIDTH = 248;
@@ -63,6 +67,13 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 	private ButtonWidget repairTab;
 	private boolean repairing;
 	private ButtonWidget withdrawButton;
+	private final AnvilWheel wheel = new AnvilWheel();
+	/** Serial of the last result this screen has seen ({@link ManaAnvilBlockEntity#getResultSerial}); -1 = not read yet. */
+	private int knownSerial = -1;
+	/** Ticks the last result is still shown under the wheel. */
+	private int resultTicks;
+	private static final int RESULT_SHOW_TICKS = 50;
+	private static final int WHEEL_RADIUS = 34;
 
 	public ManaAnvilScreen(ManaAnvilScreenHandler handler, PlayerInventory inventory, Text title) {
 		super(handler, inventory, title);
@@ -124,8 +135,20 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		super.handledScreenTick();
 		ManaAnvilBlockEntity anvil = anvil();
 		Optional<AnvilCosts.Cost> cost = currentCost(piece());
+		boolean needsRepair = !repairing && ManaAnvilBlockEntity.needsRepairToUpgrade(piece());
 		actionButton.active = anvil != null && cost.isPresent() && !anvil.isUpgrading() && playerInventory() != null
-			&& anvil.canAfford(cost.get(), playerInventory());
+			&& anvil.canAfford(cost.get(), playerInventory()) && !needsRepair;
+		actionButton.setTooltip(needsRepair ? Tooltip.of(Text.translatable("screen.dungeonmanager.mana_anvil.repair_first")) : null);
+		if (anvil != null) {
+			int serial = anvil.getResultSerial();
+			if (knownSerial >= 0 && serial != knownSerial && anvil.getLastResult() != ManaAnvilBlockEntity.RESULT_NONE) {
+				resultTicks = RESULT_SHOW_TICKS;
+			}
+			knownSerial = serial;
+		}
+		if (resultTicks > 0 && (anvil == null || !anvil.isUpgrading())) {
+			resultTicks--;
+		}
 		withdrawButton.visible = anvil != null && anvil.hasDeposits();
 		withdrawButton.active = withdrawButton.visible && !anvil.isUpgrading();
 	}
@@ -170,7 +193,9 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		}
 
 		PlayerInventory carried = playerInventory();
-		if (cost.isPresent() && anvil != null && carried != null) {
+		if (anvil != null && drawWheel(context, anvil, delta)) {
+			// The wheel takes the place of the counters while an upgrade runs.
+		} else if (cost.isPresent() && anvil != null && carried != null) {
 			List<Map.Entry<Identifier, Integer>> ingredients = new ArrayList<>(cost.get().ingredients().entrySet());
 			for (int i = 0; i < ingredients.size() && i < 10; i++) {
 				Map.Entry<Identifier, Integer> ingredient = ingredients.get(i);
@@ -212,6 +237,65 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		}
 	}
 
+	/**
+	 * The chance wheel over the counters panel while an upgrade spins or reveals its outcome, and the result under it
+	 * for a moment after. Returns false (draws nothing) otherwise.
+	 */
+	private boolean drawWheel(DrawContext context, ManaAnvilBlockEntity anvil, float delta) {
+		if (client == null || client.world == null) {
+			return false;
+		}
+		long time = client.world.getTime();
+		int outcome = anvil.getOutcome();
+		if (anvil.isSpinning()) {
+			wheel.spin(anvil.getClientSpinTicks(time, delta));
+		} else if (outcome != ManaAnvilBlockEntity.OUTCOME_NONE) {
+			wheel.reveal(anvil.getAttemptChance(), outcome == ManaAnvilBlockEntity.OUTCOME_SUCCESS,
+				anvil.getClientRevealProgress(time, delta));
+		} else if (resultTicks <= 0) {
+			wheel.reset();
+			return false;
+		}
+		int cx = x + COUNTERS_X + COUNTER_W;
+		int cy = y + COUNTERS_Y + 6 + WHEEL_RADIUS;
+		wheel.draw(context, textRenderer, cx, cy, WHEEL_RADIUS, anvil.getAttemptChance());
+		if (anvil.isUpgrading()) {
+			Text pity = pityLine(piece());
+			if (pity != null) {
+				context.drawCenteredTextWithShadow(textRenderer, pity, cx, cy + WHEEL_RADIUS + 5, 0xFFE070);
+			}
+		}
+		if (resultTicks > 0 && !anvil.isUpgrading()) {
+			int kind = anvil.getLastResult();
+			Text text = switch (kind) {
+				case ManaAnvilBlockEntity.RESULT_SUCCESS -> Text.translatable("screen.dungeonmanager.mana_anvil.wheel_success",
+					GearData.levelLabel(anvil.getLastResultLevel()));
+				case ManaAnvilBlockEntity.RESULT_FAIL_DOWNGRADE -> Text.translatable("screen.dungeonmanager.mana_anvil.wheel_fail_down",
+					GearData.levelLabel(anvil.getLastResultLevel()));
+				default -> Text.translatable("screen.dungeonmanager.mana_anvil.wheel_fail");
+			};
+			int color = kind == ManaAnvilBlockEntity.RESULT_SUCCESS ? GREEN : RED;
+			context.drawCenteredTextWithShadow(textRenderer, text, cx, cy + WHEEL_RADIUS + 5, color);
+		}
+		return true;
+	}
+
+	/** Under the spinning wheel: "Pity 1/4", or "Success guaranteed!" on the pity attempt; null for levels without pity. */
+	private static Text pityLine(ItemStack piece) {
+		GearStats gear = ManaAnvilBlockEntity.gearOf(piece);
+		if (gear == null) {
+			return null;
+		}
+		int target = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(piece)) + 1;
+		AnvilCosts.Level odds = AnvilCosts.level(gear.tier(), target);
+		if (odds == null || odds.pity() <= 0) {
+			return null;
+		}
+		int fails = GearData.getFails(piece, target);
+		return fails >= odds.pity() - 1 ? Text.translatable("screen.dungeonmanager.mana_anvil.pity_sure")
+			: Text.translatable("screen.dungeonmanager.mana_anvil.pity_short", fails, odds.pity() - 1);
+	}
+
 	/** Why the Repair tab has no price: the piece does not wear out, its tier has no repair price, or it is full. */
 	private static Text repairHint(GearStats gear, ItemStack piece) {
 		AnvilCosts.Tier tier = AnvilCosts.tier(gear.tier());
@@ -251,12 +335,16 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(piece));
 		AnvilCosts.Tier tier = AnvilCosts.tier(gear.tier());
 		boolean capped = tier != null && level >= tier.maxLevel();
-		Text line = capped ? Text.translatable("screen.dungeonmanager.mana_anvil.level_max", level)
-			: Text.literal("+" + level + " → +" + (level + 1));
+		Text line = capped ? Text.translatable("screen.dungeonmanager.mana_anvil.level_max", GearData.levelLabel(level))
+			: Text.empty().append(GearData.levelLabel(level)).append(" → ").append(GearData.levelLabel(level + 1));
 		context.drawText(textRenderer, line, left, top, capped ? 0xFF7FD0 : 0xFFD87A, true);
 		if (capped || tier == null) {
 			return;
 		}
+		double chance = ManaAnvilBlockEntity.nextChance(piece);
+		String percent = AnvilWheel.formatChance(chance);
+		context.drawText(textRenderer, percent, x + LEFT_X + LEFT_W - 2 - textRenderer.getWidth(percent), top,
+			chanceColor(chance), true);
 		Map<String, Double> now = GearRegistry.statsAt(gear, level);
 		Map<String, Double> next = GearRegistry.statsAt(gear, level + 1);
 		int row = 0;
@@ -270,6 +358,54 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 				top + 12 + row * 10, 0x9FE8F0, false);
 			row++;
 		}
+	}
+
+	private static int chanceColor(double chance) {
+		return chance >= 100.0D ? GREEN : chance >= 50.0D ? 0xFFE070 : chance >= 20.0D ? 0xFFA040 : RED;
+	}
+
+	/** Tooltip of the chance on the level line: base, bonus of the failed attempts and what a failure costs. */
+	private List<Text> chanceTooltip(ItemStack piece) {
+		List<Text> lines = new ArrayList<>();
+		GearStats gear = ManaAnvilBlockEntity.gearOf(piece);
+		if (gear == null) {
+			return lines;
+		}
+		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(piece));
+		AnvilCosts.Level odds = AnvilCosts.level(gear.tier(), level + 1);
+		if (odds == null) {
+			return lines;
+		}
+		double chance = ManaAnvilBlockEntity.nextChance(piece);
+		lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.chance", AnvilWheel.formatChance(chance)));
+		int fails = GearData.getFails(piece, level + 1);
+		boolean sure = odds.pity() > 0 && fails >= odds.pity() - 1;
+		if (sure) {
+			lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.pity_sure").styled(st -> st.withColor(GREEN)));
+		} else if (fails > 0 && odds.failBonus() > 0.0D) {
+			lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.chance_stacks", AnvilWheel.formatChance(odds.chance()),
+				AnvilWheel.formatChance(chance - odds.chance()), fails).styled(st -> st.withColor(GREY_TEXT)));
+		}
+		if (odds.pity() > 0) {
+			lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.pity", Math.min(fails, odds.pity() - 1), odds.pity() - 1,
+				odds.pity()).styled(st -> st.withColor(GREY_TEXT)));
+		}
+		if (chance < 100.0D) {
+			if (odds.failBonus() > 0.0D) {
+				lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.chance_bonus", AnvilWheel.formatChance(odds.failBonus()))
+					.styled(st -> st.withColor(GREY_TEXT)));
+			}
+			lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.fail_cost").styled(st -> st.withColor(RED)));
+			if (odds.durabilityLoss() > 0.0D && GearDurability.hasDurability(piece)) {
+				lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.fail_durability",
+					GearDurability.upgradeLoss(piece, odds.durabilityLoss())).styled(st -> st.withColor(RED)));
+			}
+			if (odds.downgrade() && level > 0) {
+				lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.fail_downgrade", GearData.levelLabel(level - 1))
+					.styled(st -> st.withColor(RED)));
+			}
+		}
+		return lines;
 	}
 
 	/** Short stat name for the preview (falls back to the attribute name). */
@@ -306,7 +442,9 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 		PlayerInventory carried = playerInventory();
 		if (cost.isPresent()) {
 			List<Identifier> items = new ArrayList<>(cost.get().ingredients().keySet());
-			for (int i = 0; i < items.size() && i < 10; i++) {
+			boolean wheelShown = anvil != null && (anvil.isSpinning()
+				|| anvil.getOutcome() != ManaAnvilBlockEntity.OUTCOME_NONE || resultTicks > 0);
+			for (int i = 0; i < items.size() && i < 10 && !wheelShown; i++) {
 				int cx = x + COUNTERS_X + (i / 5) * COUNTER_W;
 				int cy = y + COUNTERS_Y + (i % 5) * COUNTER_H;
 				if (isIn(mouseX, mouseY, cx, cy, COUNTER_W, COUNTER_H)) {
@@ -340,6 +478,12 @@ public class ManaAnvilScreen extends HandledScreen<ManaAnvilScreenHandler> {
 					lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.coins_kept", kept).styled(s -> s.withColor(GREY_TEXT)));
 				}
 				lines.add(Text.translatable("screen.dungeonmanager.mana_anvil.coins_change").styled(s -> s.withColor(GREY_TEXT)));
+				context.drawTooltip(textRenderer, lines, mouseX, mouseY);
+			}
+		}
+		if (!repairing && isIn(mouseX, mouseY, x + LEFT_X, y + ManaAnvilScreenHandler.PIECE_Y + 20, LEFT_W, 11)) {
+			List<Text> lines = chanceTooltip(piece());
+			if (!lines.isEmpty()) {
 				context.drawTooltip(textRenderer, lines, mouseX, mouseY);
 			}
 		}

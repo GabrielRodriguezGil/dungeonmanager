@@ -25,10 +25,10 @@ public final class GearTooltip {
 		return gear == null ? level : AnvilCosts.clampLevel(gear.tier(), level);
 	}
 
-	/** The name with the upgrade level: "Goblin Bulwark Helm +4" (nothing at +0). */
+	/** The name with the upgrade level: "Goblin Bulwark Helm +4", "… PRI" (nothing at +0). */
 	public static Text name(Text name, Item item, ItemStack stack) {
 		int level = upgradeLevel(item, stack);
-		return level > 0 ? Text.empty().append(name).append(" +" + level) : name;
+		return level > 0 ? Text.empty().append(name).append(" ").append(GearData.levelLabel(level)) : name;
 	}
 
 	/** Lore, class and floors, upgrade level, durability and set bonus. */
@@ -48,10 +48,26 @@ public final class GearTooltip {
 		AnvilCosts.Tier tier = AnvilCosts.tier(gear.tier());
 		int level = upgradeLevel(item, stack);
 		if (tier != null && tier.maxLevel() > 0) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.level", level, tier.maxLevel())
+			tooltip.add(Text.translatable("gear.dungeonmanager.level", GearData.levelLabel(level),
+				GearData.levelLabel(tier.maxLevel()))
 				.formatted(level >= tier.maxLevel() ? Formatting.LIGHT_PURPLE : Formatting.AQUA));
 		} else if (level > 0) {
-			tooltip.add(Text.translatable("gear.dungeonmanager.level_uncapped", level).formatted(Formatting.AQUA));
+			tooltip.add(Text.translatable("gear.dungeonmanager.level_uncapped", GearData.levelLabel(level))
+				.formatted(Formatting.AQUA));
+		}
+		Map<Integer, Integer> fails = GearData.allFails(stack);
+		if (!fails.isEmpty()) {
+			Text line = Text.empty();
+			boolean first = true;
+			for (Map.Entry<Integer, Integer> entry : fails.entrySet()) {
+				AnvilCosts.Level odds = AnvilCosts.level(gear.tier(), entry.getKey());
+				String count = odds != null && odds.pity() > 0 ? Math.min(entry.getValue(), odds.pity() - 1) + "/" + (odds.pity() - 1)
+					: Integer.toString(entry.getValue());
+				line = Text.empty().append(line).append(first ? "" : " · ").append(GearData.levelLabel(entry.getKey()))
+					.append(" " + count);
+				first = false;
+			}
+			tooltip.add(Text.translatable("gear.dungeonmanager.fails", line).formatted(Formatting.YELLOW));
 		}
 		if (gear.durability() > 0) {
 			tooltip.add(Text.translatable("gear.dungeonmanager.durability", GearDurability.remaining(stack),

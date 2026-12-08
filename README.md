@@ -273,16 +273,23 @@ Los administradores pueden cambiar las recetas y las estadísticas de las piezas
 
 ## Yunque de maná
 
-Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yunque de maná**, también reservado a los herreros. Cada mejora sube la pieza un nivel (**+1, +2…**) hasta **+10**.
+Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yunque de maná**, también reservado a los herreros. Cada mejora sube la pieza un nivel (**+1, +2…** hasta **+10**, y después **PRI, DUO, TRI, TET y PEN**), pero a partir del +4 **puede fallar**.
 
 **El yunque**
 - Como la forja: está en la pestaña *Dungeon Manager* del creativo, **no se puede craftear**, en supervivencia **no se puede romper** y no lo mueven los pistones.
 - **Clic derecho** para abrirlo:
-  1. Pon la pieza en la ranura de la **izquierda**. Debajo verás su nivel (por ejemplo, `+3 → +4`) y lo que gana con el siguiente: más vida, armadura y regeneración, en el caso del tanque. Las armas también se ponen aquí.
+  1. Pon la pieza en la ranura de la **izquierda**. Debajo verás su nivel (por ejemplo, `+3 → +4`), a la derecha la **probabilidad de éxito** y lo que gana con el siguiente: más vida, armadura y regeneración, en el caso del tanque. Las armas también se ponen aquí.
   2. En el centro aparece lo que cuesta el siguiente nivel y cuánto **llevas en el inventario** (en rojo lo que no te llega, en verde lo que sí). Debajo de la pieza, las **monedas** que hacen falta. Con **Mayús + clic** sobre una pieza del inventario, la pieza va directa a su ranura.
-  3. Cuando todo está en verde, pulsa **Mejorar**. El yunque cobra el nivel **directamente de tu inventario**, sin tener que dejar nada antes. El martillo golpea un par de segundos y la pieza sube de nivel. **Nunca falla.** Mientras dura, la pieza no se puede sacar.
+  3. Cuando todo está en verde, pulsa **Mejorar**. El yunque cobra el nivel **directamente de tu inventario**, sin tener que dejar nada antes. En el centro aparece una **ruleta**: la parte verde es la probabilidad de éxito y la roja la de fallo. Gira mientras el martillo golpea, frena y cae en verde (**¡ÉXITO!**, la pieza sube de nivel) o en rojo (**FALLO**). Mientras dura, la pieza no se puede sacar. Puedes cerrar la pantalla: el resultado se aplica igual.
 - **Monedas:** se paga con las monedas del servidor (*Lightman's Currency*). Vale **cualquier moneda**: el yunque cuenta su valor, usa primero las más pequeñas que hagan falta y te devuelve el **cambio** en el momento.
 - Los yunques de versiones anteriores pueden tener guardados materiales o monedas: se gastan primero al mejorar, y mientras quede algo aparece el botón **Retirar** para recuperarlo.
+
+**Probabilidad y fallos**
+- Del +1 al +3 la mejora **siempre sale**. Desde el +4, cada nivel es más difícil: 90 % el +4, 30 % el +10, 20 % PRI… y solo un 3 % PEN.
+- **Cada fallo hace más fácil el siguiente intento** de ese mismo nivel en esa pieza. Los fallos se guardan **por nivel** y no se pierden aunque la pieza baje: si fallas DUO y lo vuelves a intentar más tarde, sigues donde lo dejaste.
+- **Pity de PRI a PEN:** después de varios fallos en el mismo nivel, el siguiente intento **sale seguro** (PRI al 4.º intento, DUO al 5.º, TRI al 6.º, TET al 8.º y PEN al 10.º). En la ruleta ves, por ejemplo, *Pity 2/4*, y en el intento seguro, *¡Éxito asegurado!*. El tooltip de la pieza enseña los fallos que tiene guardados.
+- **Al fallar** se pierde lo pagado y la pieza pierde algo de **durabilidad** (un 10 % de la máxima; en PRI, un 15 %). Si la pieza ya está en **DUO o más**, además **baja un nivel** (por ejemplo, fallar el paso a TRI deja la pieza en PRI). Fallar el paso a DUO no baja: te quedas en PRI.
+- **Un fallo nunca rompe la pieza.** Si no le queda durabilidad suficiente, el yunque no deja mejorar: repárala antes.
 
 **Reparar**
 - Arriba hay dos pestañas, **Mejorar** y **Reparar**. En **Reparar**, debajo de la pieza ves su durabilidad, y en el centro lo que cuesta dejarla entera.
@@ -292,14 +299,15 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 **Cómo sube una pieza**
 - Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño), el ranger, eso mismo y **daño a distancia** (el arco también), y el mago, eso mismo y **poder mágico** (el bastón también). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
 - Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza y las armas cuestan más que el resto, y el yelmo y las botas, menos.
-- El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*) y en el tooltip (*Mejora: +4 / 10*).
+- Los niveles **PRI, DUO, TRI, TET y PEN** son los cinco que van después del +10, y cada uno sube el doble que un nivel normal.
+- El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*, *… PRI*) y en el tooltip (*Mejora: +4 / PEN*).
 - El nivel **es de la pieza** y no se puede pasar a otra. Se pierde si la pieza se rompe por desgaste.
 
 **Con Zenith (Prominence)**
 - Las piezas se pueden **reforjar** y llevar **gemas**, y conservan su nivel. Si reforjar les cambia el nombre, el nivel sigue apareciendo en el tooltip.
 - **Cuidado con el desguace de Zenith:** si desguazas una pieza mejorada, pierdes la pieza y todas sus mejoras.
 
-Los administradores pueden cambiar con un datapack cuánto sube cada nivel, el nivel máximo, los costes de mejora y de reparación, cuántos golpes aguanta cada pieza y qué monedas acepta el yunque.
+Los administradores pueden cambiar con un datapack cuánto sube cada nivel, el nivel máximo, la probabilidad de cada nivel y qué pasa al fallar, los costes de mejora y de reparación, cuántos golpes aguanta cada pieza y qué monedas acepta el yunque.
 
 ## Datos y copias de seguridad
 

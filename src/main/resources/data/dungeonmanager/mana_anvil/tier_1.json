@@ -1,6 +1,6 @@
 {
   "tier": 1,
-  "max_level": 10,
+  "max_level": 15,
   "duration": 40,
   "slot_multiplier": {
     "head": 0.8,
@@ -22,280 +22,219 @@
   "levels": [
     {
       "coins": 5000,
+      "chance": 100,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 10
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:mana_core_tiny_murky",
-          "count": 8
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 10},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 2},
+        {"item": "dungeonmanager:mana_core_tiny_murky", "count": 8}
       ]
     },
     {
       "coins": 7500,
+      "chance": 100,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 14
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 3
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:mana_core_tiny_murky",
-          "count": 12
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 14},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 3},
+        {"item": "dungeonmanager:wolf_fang", "count": 2},
+        {"item": "dungeonmanager:mana_core_tiny_murky", "count": 12}
       ]
     },
     {
       "coins": 11000,
+      "chance": 100,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 18
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 4
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 3
-        },
-        {
-          "item": "dungeonmanager:mana_core_tiny_murky",
-          "count": 16
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 1
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 18},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 4},
+        {"item": "dungeonmanager:wolf_fang", "count": 3},
+        {"item": "dungeonmanager:mana_core_tiny_murky", "count": 16},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 1}
       ]
     },
     {
       "coins": 17000,
+      "chance": 90,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 24
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 5
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 4
-        },
-        {
-          "item": "dungeonmanager:mana_core_tiny_murky",
-          "count": 20
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 2
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 24},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 5},
+        {"item": "dungeonmanager:wolf_fang", "count": 4},
+        {"item": "dungeonmanager:mana_core_tiny_murky", "count": 20},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 2}
       ]
     },
     {
       "coins": 25000,
+      "chance": 80,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 30
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 6
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 5
-        },
-        {
-          "item": "dungeonmanager:goblin_club",
-          "count": 1
-        },
-        {
-          "item": "dungeonmanager:mana_core_tiny_murky",
-          "count": 24
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 3
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 30},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 6},
+        {"item": "dungeonmanager:wolf_fang", "count": 5},
+        {"item": "dungeonmanager:goblin_club", "count": 1},
+        {"item": "dungeonmanager:mana_core_tiny_murky", "count": 24},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 3}
       ]
     },
     {
       "coins": 38000,
+      "chance": 70,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 36
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 8
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 6
-        },
-        {
-          "item": "dungeonmanager:goblin_club",
-          "count": 1
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 5
-        },
-        {
-          "item": "dungeonmanager:mana_core_medium_murky",
-          "count": 1
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 36},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 8},
+        {"item": "dungeonmanager:wolf_fang", "count": 6},
+        {"item": "dungeonmanager:goblin_club", "count": 1},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 5},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 1}
       ]
     },
     {
       "coins": 57000,
+      "chance": 60,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 44
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 10
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 8
-        },
-        {
-          "item": "dungeonmanager:goblin_club",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:skull_trophy",
-          "count": 1
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 6
-        },
-        {
-          "item": "dungeonmanager:mana_core_medium_murky",
-          "count": 1
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 44},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 10},
+        {"item": "dungeonmanager:wolf_fang", "count": 8},
+        {"item": "dungeonmanager:goblin_club", "count": 2},
+        {"item": "dungeonmanager:skull_trophy", "count": 1},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 6},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 1}
       ]
     },
     {
       "coins": 85000,
+      "chance": 50,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 52
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 12
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 10
-        },
-        {
-          "item": "dungeonmanager:goblin_crossbow",
-          "count": 1
-        },
-        {
-          "item": "dungeonmanager:skull_trophy",
-          "count": 1
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 8
-        },
-        {
-          "item": "dungeonmanager:mana_core_medium_murky",
-          "count": 2
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 52},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 12},
+        {"item": "dungeonmanager:wolf_fang", "count": 10},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 1},
+        {"item": "dungeonmanager:skull_trophy", "count": 1},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 8},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 2}
       ]
     },
     {
       "coins": 128000,
+      "chance": 40,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 60
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 14
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 12
-        },
-        {
-          "item": "dungeonmanager:goblin_crossbow",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:skull_trophy",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:mana_core_small_murky",
-          "count": 10
-        },
-        {
-          "item": "dungeonmanager:mana_core_medium_murky",
-          "count": 3
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 60},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 14},
+        {"item": "dungeonmanager:wolf_fang", "count": 12},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 2},
+        {"item": "dungeonmanager:skull_trophy", "count": 2},
+        {"item": "dungeonmanager:mana_core_small_murky", "count": 10},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 3}
       ]
     },
     {
       "coins": 192000,
+      "chance": 30,
+      "fail_bonus": 5,
+      "durability_loss": 10,
       "ingredients": [
-        {
-          "item": "dungeonmanager:goblin_ear",
-          "count": 70
-        },
-        {
-          "item": "dungeonmanager:great_goblin_fang",
-          "count": 16
-        },
-        {
-          "item": "dungeonmanager:wolf_fang",
-          "count": 14
-        },
-        {
-          "item": "dungeonmanager:goblin_crossbow",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:skull_trophy",
-          "count": 2
-        },
-        {
-          "item": "dungeonmanager:mana_core_medium_murky",
-          "count": 4
-        },
-        {
-          "item": "dungeonmanager:mana_core_large_murky",
-          "count": 1
-        }
+        {"item": "dungeonmanager:goblin_ear", "count": 70},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 16},
+        {"item": "dungeonmanager:wolf_fang", "count": 14},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 2},
+        {"item": "dungeonmanager:skull_trophy", "count": 2},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 4},
+        {"item": "dungeonmanager:mana_core_large_murky", "count": 1}
+      ]
+    },
+    {
+      "coins": 288000,
+      "chance": 20,
+      "fail_bonus": 3,
+      "durability_loss": 15,
+      "pity": 4,
+      "ingredients": [
+        {"item": "dungeonmanager:goblin_ear", "count": 80},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 18},
+        {"item": "dungeonmanager:wolf_fang", "count": 16},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 3},
+        {"item": "dungeonmanager:skull_trophy", "count": 3},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 5},
+        {"item": "dungeonmanager:mana_core_large_murky", "count": 1}
+      ]
+    },
+    {
+      "coins": 432000,
+      "chance": 15,
+      "fail_bonus": 2.5,
+      "durability_loss": 15,
+      "pity": 5,
+      "ingredients": [
+        {"item": "dungeonmanager:goblin_ear", "count": 90},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 20},
+        {"item": "dungeonmanager:wolf_fang", "count": 18},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 3},
+        {"item": "dungeonmanager:skull_trophy", "count": 3},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 6},
+        {"item": "dungeonmanager:mana_core_large_murky", "count": 2}
+      ]
+    },
+    {
+      "coins": 648000,
+      "chance": 10,
+      "fail_bonus": 2,
+      "durability_loss": 15,
+      "downgrade": true,
+      "pity": 6,
+      "ingredients": [
+        {"item": "dungeonmanager:goblin_ear", "count": 100},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 22},
+        {"item": "dungeonmanager:wolf_fang", "count": 20},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 4},
+        {"item": "dungeonmanager:skull_trophy", "count": 4},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 8},
+        {"item": "dungeonmanager:mana_core_large_murky", "count": 2},
+        {"item": "dungeonmanager:corrupted_mana_heart", "count": 1}
+      ]
+    },
+    {
+      "coins": 972000,
+      "chance": 6,
+      "fail_bonus": 1.5,
+      "durability_loss": 15,
+      "downgrade": true,
+      "pity": 8,
+      "ingredients": [
+        {"item": "dungeonmanager:goblin_ear", "count": 110},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 24},
+        {"item": "dungeonmanager:wolf_fang", "count": 22},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 4},
+        {"item": "dungeonmanager:skull_trophy", "count": 4},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 10},
+        {"item": "dungeonmanager:mana_core_large_murky", "count": 3},
+        {"item": "dungeonmanager:corrupted_mana_heart", "count": 1}
+      ]
+    },
+    {
+      "coins": 1458000,
+      "chance": 3,
+      "fail_bonus": 1,
+      "durability_loss": 15,
+      "downgrade": true,
+      "pity": 10,
+      "ingredients": [
+        {"item": "dungeonmanager:goblin_ear", "count": 128},
+        {"item": "dungeonmanager:great_goblin_fang", "count": 28},
+        {"item": "dungeonmanager:wolf_fang", "count": 24},
+        {"item": "dungeonmanager:goblin_crossbow", "count": 5},
+        {"item": "dungeonmanager:skull_trophy", "count": 5},
+        {"item": "dungeonmanager:mana_core_medium_murky", "count": 12},
+        {"item": "dungeonmanager:mana_core_large_murky", "count": 4},
+        {"item": "dungeonmanager:corrupted_mana_heart", "count": 2}
       ]
     }
   ]

@@ -104,6 +104,26 @@ public final class GearDurability {
 		return MathHelper.hsvToRgb(f / 3.0F, 1.0F, 1.0F);
 	}
 
+	/** Hits a failed upgrade takes from the piece (fase 33): {@code percent} % of its maximum, rounded up; 0 without durability. */
+	public static int upgradeLoss(ItemStack stack, double percent) {
+		int max = max(stack);
+		return max <= 0 || percent <= 0.0D ? 0 : (int) Math.ceil(max * percent / 100.0D - 1.0E-9D);
+	}
+
+	/** Whether the piece keeps at least 1 hit after losing {@link #upgradeLoss}: a failed upgrade never breaks it. */
+	public static boolean canLoseOnUpgrade(ItemStack stack, double percent) {
+		int loss = upgradeLoss(stack, percent);
+		return loss <= 0 || remaining(stack) > loss;
+	}
+
+	/** Takes the loss of a failed upgrade, leaving at least 1 hit (never breaks the piece). */
+	public static void loseOnUpgrade(ItemStack stack, double percent) {
+		int loss = upgradeLoss(stack, percent);
+		if (loss > 0) {
+			GearData.setWear(stack, Math.min(max(stack) - 1, GearData.getWear(stack) + loss));
+		}
+	}
+
 	/** Full again (the mana anvil). */
 	public static void repair(ItemStack stack) {
 		GearData.setWear(stack, 0);

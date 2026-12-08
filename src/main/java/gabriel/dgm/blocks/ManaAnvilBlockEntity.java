@@ -34,6 +34,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.collection.DefaultedList;
@@ -52,8 +53,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * inventory. Anvils from before 1.26 may still keep a pool of materials and a coin value: those are spent first and
  * Withdraw gives them back. The client only gets that state and the upgrade progress.
  * <p>
- * An upgrade never fails: once started, the cost is paid and the piece gets +1 when the animation ends. While it
- * runs the piece cannot be taken out.
+ * An upgrade can fail (fase 33): once started, the cost is paid and the anvil works for {@code duration} ticks (the
+ * wheel of the screen spins); then the server rolls against the chance of the attempt ({@link AnvilCosts#chance}, with
+ * the failed attempts of the piece) and keeps the outcome for {@link #REVEAL_TICKS} more ticks (the wheel slows down
+ * onto it). When those end, the outcome is applied: +1 on a success; on a failure the piece loses durability (never
+ * breaking), one more failure is saved for that level (chance and pity) and, from TRI on, it drops one level. While it runs the piece cannot be taken out.
  * <p>
  * Repair (fase 25d) works the same way: it charges the worn fraction of the repair price of the tier
  * ({@link AnvilCosts#repairCost}) and the piece is full again when the animation ends. {@code Job} says which of the
@@ -73,6 +77,22 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	private static final String JOB_KEY = "Job";
 	public static final int JOB_UPGRADE = 0;
 	public static final int JOB_REPAIR = 1;
+	/** Ticks the wheel takes to slow down onto the outcome, after the spin. */
+	public static final int REVEAL_TICKS = 30;
+	public static final int OUTCOME_NONE = -1;
+	public static final int OUTCOME_FAIL = 0;
+	public static final int OUTCOME_SUCCESS = 1;
+	public static final int RESULT_NONE = 0;
+	public static final int RESULT_SUCCESS = 1;
+	public static final int RESULT_FAIL = 2;
+	public static final int RESULT_FAIL_DOWNGRADE = 3;
+	private static final String CHANCE_KEY = "Chance";
+	private static final String REVEAL_LEFT_KEY = "RevealLeft";
+	private static final String OUTCOME_KEY = "Outcome";
+	private static final String RESULT_KEY = "LastResult";
+	private static final String RESULT_LEVEL_KEY = "LastResultLevel";
+	private static final String RESULT_SERIAL_KEY = "ResultSerial";
+	private static final String STARTER_KEY = "Starter";
 
 	private final Map<Identifier, Integer> pool = new LinkedHashMap<>();
 	private long coinValue;
@@ -86,6 +106,17 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	private int upgradeLeft;
 	private int upgradeTotal;
 	private int job = JOB_UPGRADE;
+	/** Chance (0..100) of the upgrade running, fixed when it starts (what the wheel shows). */
+	private double attemptChance = 100.0D;
+	private int revealLeft;
+	private int outcome = OUTCOME_NONE;
+	/** Last applied outcome, for the screen: {@link #RESULT_SUCCESS}, {@link #RESULT_FAIL}… and the level it left. */
+	private int lastResult = RESULT_NONE;
+	private int lastResultLevel;
+	/** Goes up with every applied outcome, so an open screen knows a new one arrived. */
+	private int resultSerial;
+	@Nullable
+	private java.util.UUID starter;
 
 	// Client side: when the last state arrived (to count the upgrade down locally).
 	private long clientReceivedAt;
@@ -112,6 +143,30 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		return AnvilCosts.cost(gear, DungeonGear.slotOf(stack), level + 1);
 	}
 
+	/** Chance (0..100) of the next upgrade of this piece, with its failed attempts; 100 without odds. */
+	public static double nextChance(ItemStack stack) {
+		GearStats gear = gearOf(stack);
+		if (gear == null) {
+			return 100.0D;
+		}
+		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(stack));
+		return AnvilCosts.chance(gear.tier(), level + 1, GearData.getFails(stack, level + 1));
+	}
+
+	/**
+	 * Whether the next upgrade may fail and the piece has not enough durability left to lose its share: then it has
+	 * to be repaired first, so a failure never breaks it.
+	 */
+	public static boolean needsRepairToUpgrade(ItemStack stack) {
+		GearStats gear = gearOf(stack);
+		if (gear == null || nextChance(stack) >= 100.0D) {
+			return false;
+		}
+		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(stack));
+		AnvilCosts.Level odds = AnvilCosts.level(gear.tier(), level + 1);
+		return odds != null && !GearDurability.canLoseOnUpgrade(stack, odds.durabilityLoss());
+	}
+
 	public Optional<AnvilCosts.Cost> nextCost() {
 		return nextCost(inventory.getStack(PIECE_SLOT));
 	}
@@ -135,10 +190,28 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 				anvil.upgradeEffects(serverWorld);
 			}
 			if (anvil.upgradeLeft == 0) {
+				if (anvil.job == JOB_UPGRADE) {
+					anvil.roll(world);
+				} else {
+					anvil.finishUpgrade();
+				}
+			}
+			anvil.markDirty();
+		} else if (anvil.revealLeft > 0) {
+			anvil.revealLeft--;
+			if (anvil.revealLeft == 0) {
 				anvil.finishUpgrade();
 			}
 			anvil.markDirty();
 		}
+	}
+
+	/** End of the spin: rolls the outcome against the chance fixed at the start and starts the reveal. */
+	private void roll(World world) {
+		outcome = world.getRandom().nextDouble() * 100.0D < attemptChance ? OUTCOME_SUCCESS : OUTCOME_FAIL;
+		revealLeft = REVEAL_TICKS;
+		upgradeTotal = 0;
+		sync();
 	}
 
 	/** Anvils from before 1.26 had a deposit slot: whatever was left there goes back to the player. */
@@ -172,7 +245,11 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	 * inventory; coins overpaid come back at once as change.
 	 */
 	public boolean startUpgrade(PlayerEntity player) {
-		return start(player, nextCost(inventory.getStack(PIECE_SLOT)), JOB_UPGRADE);
+		ItemStack piece = inventory.getStack(PIECE_SLOT);
+		if (needsRepairToUpgrade(piece)) {
+			return false;
+		}
+		return start(player, nextCost(piece), JOB_UPGRADE);
 	}
 
 	/** Starts the repair of the piece if nothing is running, it is worn and the player can pay the repair. */
@@ -183,12 +260,15 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	private boolean start(PlayerEntity player, Optional<AnvilCosts.Cost> cost, int newJob) {
 		ItemStack piece = inventory.getStack(PIECE_SLOT);
 		PlayerInventory playerInventory = player.getInventory();
-		if (upgradeLeft > 0 || cost.isEmpty() || !canAfford(cost.get(), playerInventory)) {
+		if (isUpgrading() || cost.isEmpty() || !canAfford(cost.get(), playerInventory)) {
 			return false;
 		}
 		charge(cost.get(), playerInventory);
 		GearStats gear = gearOf(piece);
 		job = newJob;
+		attemptChance = newJob == JOB_UPGRADE ? nextChance(piece) : 100.0D;
+		outcome = OUTCOME_NONE;
+		starter = player.getUuid();
 		upgradeTotal = AnvilCosts.duration(gear == null ? 1 : gear.tier());
 		upgradeLeft = upgradeTotal;
 		if (world != null) {
@@ -223,15 +303,28 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		ItemStack piece = inventory.getStack(PIECE_SLOT);
 		GearStats gear = gearOf(piece);
 		upgradeTotal = 0;
-		if (gear != null && job == JOB_REPAIR) {
+		revealLeft = 0;
+		// Anvils saved in the middle of an upgrade before fase 33 have no outcome: it counts as a success, as then.
+		boolean failed = job == JOB_UPGRADE && outcome == OUTCOME_FAIL;
+		boolean wasRepair = job == JOB_REPAIR;
+		outcome = OUTCOME_NONE;
+		job = JOB_UPGRADE;
+		if (gear != null && wasRepair) {
 			GearDurability.repair(piece);
 			inventory.setStack(PIECE_SLOT, piece);
+		} else if (gear != null && failed) {
+			fail(piece, gear);
+			return;
 		} else if (gear != null) {
 			int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(piece));
-			GearData.setLevel(piece, AnvilCosts.clampLevel(gear.tier(), level + 1));
+			int reached = AnvilCosts.clampLevel(gear.tier(), level + 1);
+			GearData.setLevel(piece, reached);
+			GearData.setFails(piece, reached, 0);
 			inventory.setStack(PIECE_SLOT, piece);
+			result(RESULT_SUCCESS, reached);
+			notifyStarter(Text.translatable("screen.dungeonmanager.mana_anvil.result_success", piece.getName())
+				.formatted(Formatting.GREEN));
 		}
-		job = JOB_UPGRADE;
 		if (world instanceof ServerWorld serverWorld) {
 			double x = pos.getX() + 0.5D;
 			double y = pos.getY() + 1.1D;
@@ -244,9 +337,59 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		sync();
 	}
 
+	/**
+	 * A failed upgrade: the piece loses the durability of the level (never breaking), saves one more failure for the
+	 * level it tried (a better chance and closer to the pity next time, even after a downgrade) and, if the level says
+	 * so (TRI on: the piece is at DUO or above), drops one level.
+	 */
+	private void fail(ItemStack piece, GearStats gear) {
+		int level = AnvilCosts.clampLevel(gear.tier(), GearData.getLevel(piece));
+		AnvilCosts.Level odds = AnvilCosts.level(gear.tier(), level + 1);
+		boolean downgrade = odds != null && odds.downgrade() && level > 0;
+		if (odds != null) {
+			GearDurability.loseOnUpgrade(piece, odds.durabilityLoss());
+		}
+		GearData.setFails(piece, level + 1, GearData.getFails(piece, level + 1) + 1);
+		int left = downgrade ? level - 1 : level;
+		if (downgrade) {
+			GearData.setLevel(piece, left);
+		}
+		inventory.setStack(PIECE_SLOT, piece);
+		result(downgrade ? RESULT_FAIL_DOWNGRADE : RESULT_FAIL, left);
+		notifyStarter((downgrade
+			? Text.translatable("screen.dungeonmanager.mana_anvil.result_fail_down", piece.getName(), GearData.levelLabel(left))
+			: Text.translatable("screen.dungeonmanager.mana_anvil.result_fail", piece.getName())).formatted(Formatting.RED));
+		if (world instanceof ServerWorld serverWorld) {
+			double x = pos.getX() + 0.5D;
+			double y = pos.getY() + 1.1D;
+			double z = pos.getZ() + 0.5D;
+			serverWorld.playSound(null, pos, SoundEvents.BLOCK_ANVIL_DESTROY, SoundCategory.BLOCKS, 0.8F, 1.0F);
+			serverWorld.playSound(null, pos, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 0.5F, 1.2F);
+			serverWorld.spawnParticles(ParticleTypes.LARGE_SMOKE, x, y, z, 14, 0.25D, 0.15D, 0.25D, 0.02D);
+			serverWorld.spawnParticles(ParticleTypes.LAVA, x, y, z, 4, 0.2D, 0.05D, 0.2D, 0.0D);
+		}
+		markDirty();
+		sync();
+	}
+
+	private void result(int kind, int level) {
+		lastResult = kind;
+		lastResultLevel = level;
+		resultSerial++;
+	}
+
+	/** Action bar message to the player who started the upgrade, if online. */
+	private void notifyStarter(Text text) {
+		if (starter != null && world instanceof ServerWorld serverWorld
+				&& serverWorld.getPlayerByUuid(starter) instanceof ServerPlayerEntity player) {
+			player.sendMessage(text, true);
+		}
+		starter = null;
+	}
+
 	/** Gives the pool and the coin value (as change, highest coins first) back to the player. */
 	public void withdraw(PlayerEntity player) {
-		if (upgradeLeft > 0 || (pool.isEmpty() && coinValue <= 0L)) {
+		if (isUpgrading() || (pool.isEmpty() && coinValue <= 0L)) {
 			return;
 		}
 		for (Map.Entry<Identifier, Integer> entry : pool.entrySet()) {
@@ -333,8 +476,54 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		return !pool.isEmpty() || coinValue > 0L;
 	}
 
+	/** Whether an upgrade or repair is running (the spin or the reveal of the outcome). */
 	public boolean isUpgrading() {
-		return upgradeLeft > 0;
+		return upgradeLeft > 0 || revealLeft > 0;
+	}
+
+	/** Chance (0..100) of the upgrade running, as fixed when it started. */
+	public double getAttemptChance() {
+		return attemptChance;
+	}
+
+	/** The rolled outcome while it is being revealed ({@link #OUTCOME_SUCCESS} / {@link #OUTCOME_FAIL}), else none. */
+	public int getOutcome() {
+		return revealLeft > 0 ? outcome : OUTCOME_NONE;
+	}
+
+	/** Whether the wheel is spinning: an upgrade (not a repair) before its roll. */
+	public boolean isSpinning() {
+		return upgradeLeft > 0 && job == JOB_UPGRADE;
+	}
+
+	public int getLastResult() {
+		return lastResult;
+	}
+
+	public int getLastResultLevel() {
+		return lastResultLevel;
+	}
+
+	public int getResultSerial() {
+		return resultSerial;
+	}
+
+	/** Client side: progress of the reveal, 0..1 (counted down locally since the last update); 0 when not revealing. */
+	public float getClientRevealProgress(long worldTime, float delta) {
+		if (revealLeft <= 0) {
+			return 0.0F;
+		}
+		float left = Math.max(0.0F, revealLeft - (worldTime - clientReceivedAt) - delta);
+		return 1.0F - left / REVEAL_TICKS;
+	}
+
+	/** Client side: ticks (with partial tick) the spin has run; 0 when not spinning. */
+	public float getClientSpinTicks(long worldTime, float delta) {
+		if (upgradeTotal <= 0 || upgradeLeft <= 0) {
+			return 0.0F;
+		}
+		long left = Math.max(0L, upgradeLeft - (worldTime - clientReceivedAt));
+		return upgradeTotal - left + delta;
 	}
 
 	/** What is running: {@link #JOB_UPGRADE} or {@link #JOB_REPAIR} (upgrade when idle). */
@@ -356,6 +545,9 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 	protected void writeNbt(NbtCompound nbt) {
 		super.writeNbt(nbt);
 		writeState(nbt);
+		if (starter != null) {
+			nbt.putUuid(STARTER_KEY, starter);
+		}
 		Inventories.writeNbt(nbt, toList(), true);
 	}
 
@@ -367,6 +559,12 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		nbt.putInt(UPGRADE_LEFT_KEY, upgradeLeft);
 		nbt.putInt(UPGRADE_TOTAL_KEY, upgradeTotal);
 		nbt.putInt(JOB_KEY, job);
+		nbt.putDouble(CHANCE_KEY, attemptChance);
+		nbt.putInt(REVEAL_LEFT_KEY, revealLeft);
+		nbt.putInt(OUTCOME_KEY, outcome);
+		nbt.putInt(RESULT_KEY, lastResult);
+		nbt.putInt(RESULT_LEVEL_KEY, lastResultLevel);
+		nbt.putInt(RESULT_SERIAL_KEY, resultSerial);
 	}
 
 	@Override
@@ -385,6 +583,13 @@ public class ManaAnvilBlockEntity extends BlockEntity implements GeoBlockEntity,
 		upgradeLeft = Math.max(0, nbt.getInt(UPGRADE_LEFT_KEY));
 		upgradeTotal = Math.max(0, nbt.getInt(UPGRADE_TOTAL_KEY));
 		job = nbt.getInt(JOB_KEY) == JOB_REPAIR ? JOB_REPAIR : JOB_UPGRADE;
+		attemptChance = nbt.contains(CHANCE_KEY) ? Math.max(0.0D, Math.min(100.0D, nbt.getDouble(CHANCE_KEY))) : 100.0D;
+		revealLeft = Math.max(0, nbt.getInt(REVEAL_LEFT_KEY));
+		outcome = nbt.contains(OUTCOME_KEY) ? nbt.getInt(OUTCOME_KEY) : OUTCOME_NONE;
+		lastResult = nbt.getInt(RESULT_KEY);
+		lastResultLevel = nbt.getInt(RESULT_LEVEL_KEY);
+		resultSerial = nbt.getInt(RESULT_SERIAL_KEY);
+		starter = nbt.containsUuid(STARTER_KEY) ? nbt.getUuid(STARTER_KEY) : null;
 		if (nbt.contains("Items")) {
 			DefaultedList<ItemStack> items = DefaultedList.ofSize(inventory.size(), ItemStack.EMPTY);
 			Inventories.readNbt(nbt, items);
