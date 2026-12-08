@@ -8,12 +8,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 
 /** How the mana forge and the mana anvil show a coin price: the icon of a coin and the value shortened with k / M. */
-final class CoinDisplay {
+public final class CoinDisplay {
 	private CoinDisplay() {
 	}
 
 	/** The highest coin that fits in the price, for the icon (forge and anvil take any coin). */
-	static ItemStack icon(long price) {
+	public static ItemStack icon(long price) {
 		List<AnvilCosts.Coin> coins = AnvilCosts.coins();
 		for (AnvilCosts.Coin coin : coins) {
 			if (coin.value() <= price) {
@@ -24,7 +24,7 @@ final class CoinDisplay {
 	}
 
 	/** 9999, 10k, 566.5k, 10M… */
-	static String compact(long value) {
+	public static String compact(long value) {
 		if (value < 10_000L) {
 			return Long.toString(value);
 		}

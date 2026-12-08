@@ -1,0 +1,351 @@
+{
+  "textures": {
+    "particle": "minecraft:block/oak_planks",
+    "w": "minecraft:block/oak_planks",
+    "d": "minecraft:block/dark_oak_planks",
+    "i": "minecraft:block/iron_block"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        2,
+        4
+      ],
+      "to": [
+        12,
+        3,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            13,
+            12,
+            14
+          ],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [
+            4,
+            13,
+            12,
+            14
+          ],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [
+            4,
+            13,
+            12,
+            14
+          ],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [
+            4,
+            13,
+            12,
+            14
+          ],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        3,
+        7
+      ],
+      "to": [
+        9,
+        28,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            5,
+            9,
+            13
+          ],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [
+            7,
+            5,
+            9,
+            13
+          ],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [
+            7,
+            5,
+            9,
+            13
+          ],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [
+            7,
+            5,
+            9,
+            13
+          ],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        22,
+        7
+      ],
+      "to": [
+        13,
+        24,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            9,
+            13,
+            11
+          ],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [
+            3,
+            9,
+            13,
+            11
+          ],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [
+            7,
+            9,
+            9,
+            11
+          ],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [
+            7,
+            9,
+            9,
+            11
+          ],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [
+            3,
+            7,
+            13,
+            9
+          ],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [
+            3,
+            7,
+            13,
+            9
+          ],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        12,
+        7
+      ],
+      "to": [
+        10,
+        14,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ],
+          "texture": "#i"
+        },
+        "south": {
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ],
+          "texture": "#i"
+        },
+        "east": {
+          "uv": [
+            7,
+            2,
+            9,
+            4
+          ],
+          "texture": "#i"
+        },
+        "west": {
+          "uv": [
+            7,
+            2,
+            9,
+            4
+          ],
+          "texture": "#i"
+        },
+        "up": {
+          "uv": [
+            6,
+            7,
+            10,
+            9
+          ],
+          "texture": "#i"
+        },
+        "down": {
+          "uv": [
+            6,
+            7,
+            10,
+            9
+          ],
+          "texture": "#i"
+        }
+      }
+    }
+  ],
+  "parent": "minecraft:block/block"
+}

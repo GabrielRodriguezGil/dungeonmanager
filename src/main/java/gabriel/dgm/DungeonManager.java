@@ -184,6 +184,8 @@ public class DungeonManager implements ModInitializer {
 			}));
 		ModEffects.register();
 		ModMobs.register();
+		// Villages and NPCs (phase 34): their own package, registered before the creative tab lists the items.
+		gabriel.dgm.village.VillageManager.init();
 		ModItemGroup.register();
 	}
 

@@ -51,6 +51,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		DungeonClientNetworking.registerReceivers();
+		gabriel.dgm.client.village.VillageClient.init();
 		SpawnHighlightRenderer.register();
 		EntityRendererRegistry.register(ModMobs.GOBLIN, GoblinRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_ARCHER, GoblinArcherRenderer::new);
@@ -106,7 +107,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (dungeonScreenKey.wasPressed()) {
 				if (client.player != null) {
-					client.setScreen(new DungeonManagementScreen());
+					client.setScreen(new DungeonHubScreen());
 				}
 			}
 		});

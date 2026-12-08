@@ -24,8 +24,9 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 12. [Loot](#loot)
 13. [Forja de maná y equipo](#forja-de-maná-y-equipo)
 14. [Yunque de maná](#yunque-de-maná)
-15. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
-16. [Compilar](#compilar)
+15. [Pueblos y NPCs](#pueblos-y-npcs)
+16. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
+17. [Compilar](#compilar)
 
 ---
 
@@ -38,14 +39,15 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 
 ## Abrir la interfaz
 
-- Escribe **`/dungeon`**. Es el único comando del mod.
-- También hay un atajo de teclado en *Controles → Dungeon Manager*, pero viene **sin tecla**: asígnale una si lo quieres usar.
+- Escribe **`/dungeon`**. Es el único comando del mod. Abre un menú con dos botones: **Mazmorra** (todo lo de las dungeons) y **Pueblo y NPCs**.
+- `/dungeon dungeon` abre directamente la mazmorra y `/dungeon npcs` el pueblo.
+- También hay un atajo de teclado en *Controles → Dungeon Manager* (abre el menú), pero viene **sin tecla**: asígnale una si lo quieres usar.
 - La ventana no pausa el juego y recuerda lo que tenías seleccionado. Abajo, una barra dice si cada acción ha ido bien (✔ verde) o no (✖ rojo) y por qué. **↻** recarga los datos y **✕** cierra.
 
 ## Primeros pasos: una dungeon con un spawn
 
 ```text
-1. /dungeon                                       (sale la vista "Nueva dungeon")
+1. /dungeon dungeon                               (sale la vista "Nueva dungeon")
 2. Ponte en una esquina de la zona  → Esquina 1 · Mi posición
 3. Ve a la esquina opuesta          → Esquina 2 · Mi posición
 4. Escribe un nombre ("cripta")     → Crear dungeon
@@ -314,14 +316,57 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 
 Los administradores pueden cambiar con un datapack cuánto sube cada nivel, el nivel máximo, la probabilidad de cada nivel y qué pasa al fallar, los costes de mejora y de reparación, cuántos golpes aguanta cada pieza y qué monedas acepta el yunque.
 
+## Pueblos y NPCs
+
+Un pueblo es una zona del mundo con vecinos propios del mod: viven, trabajan, duermen, van a misa, a la taberna y compran en las tiendas de los jugadores.
+
+### Crear un pueblo
+1. Coge la **vara de pueblo** (pestaña del mod en creativo). Solo funciona para operadores.
+2. Con la vara en modo **Esquinas**, haz clic derecho en dos esquinas opuestas del pueblo. Tras la primera, el rectángulo sigue a tu mira hasta que clicas la segunda.
+3. `/dungeon npcs` → pestaña **Pueblos** → escribe un nombre → **Crear pueblo**.
+4. Designa con la vara. **Mayús + clic derecho** abre el selector de modos; **Mayús + clic izquierdo** deshace el último cambio; volver a clicar lo mismo lo quita. Al clicar una puerta o una cama, la vara se pone sola en el modo que toca. Mientras la llevas, arriba a la izquierda ves el modo, el pueblo, la casa o mesa seleccionada y qué hacer después; el bloque al que apuntas se resalta.
+   - **Casas** de clase baja, media o alta: clica la puerta y después sus camas (la vara pasa sola de casa a cama y vuelve a casa con otra puerta).
+   - **Zonas**: marca dos esquinas y en la pantalla elige el tipo (iglesia, convento, taberna, tienda) y pulsa **Crear zona**. En la tienda pon el nombre de su dueño.
+   - Dentro de ellas: **altar** (iglesia), **barra**, **cocina**, **mesas** y **asientos** (taberna). Las camas que pongas dentro del convento son de los monjes y monjas; las de la taberna, la posada de los aventureros.
+   - **Puestos de trabajo** (campanero, guardia, barrendero, pescador, granjero, tabernero, camarero), **puntos de interés** (fuente, plaza…) y **entradas** del pueblo.
+5. Con la vara en la mano (o con **Resaltar**) ves todo lo designado.
+
+### Poner vecinos
+Pestaña **Población**: escribe cuántos monjes, monjas y vecinos de clase baja, media y alta quieres y pulsa **Generar**. Solo se crean los que tienen cama libre de su clase y un aspecto libre (ningún aspecto se repite en el servidor; la pestaña **Pool** dice cuántos quedan). En **Pueblos** puedes renombrarlos, quitarlos, ir hasta ellos o traerlos.
+
+### Qué hacen
+- Duermen de noche, trabajan o rezan por la mañana, pasean y charlan, van a la taberna por la tarde y se meten en casa cuando llueve. Solo se mueven si hay algún jugador cerca.
+- No se les puede hacer daño; si desaparecen, vuelven a aparecer.
+- Clic derecho: te dicen algo según quiénes son (los monjes y monjas, frases de la Biblia del Aeternismo).
+- **Misa**: cada 7 días, por la mañana, suenan las campanas y todos van a la iglesia a una misa dirigida por un monje o una monja.
+- **El cura convoca**: un operador (o el jugador puesto como sacerdote del pueblo) toca una campana dentro de la iglesia y los vecinos van a sentarse; al volver a tocarla, se van.
+
+### La taberna
+Con una taberna (barra, mesas con asientos), un **tabernero** y un **camarero**, los vecinos van por la tarde y piden. Tú puedes pedir: clic derecho al tabernero o al camarero dentro de la taberna, elige de la carta y paga con tus monedas. Te lo traen y te lo tomas allí (no se te da ningún objeto).
+
+### Tiendas
+- Dentro de una zona de tienda, su dueño coloca **expositores**: maniquí (armaduras), espadero (armas), armero de pared (arcos, bastones…), estante (comida) y botellero (pociones y vinos).
+- Clic derecho en tu expositor: pon el objeto que llevas en la mano, la cantidad por venta y el precio, y mete o saca existencias de tu inventario. Las ganancias se quedan en el expositor hasta que las retiras.
+- Los demás jugadores hacen clic derecho y compran con sus monedas.
+- **Los vecinos también compran**, según su clase y su dinero, si el objeto tiene precio en la pestaña **Precios** y no es demasiado caro. Al entrar al servidor ves un resumen de lo que vendiste mientras no estabas.
+- Solo el dueño (o un operador) puede romper un expositor; su contenido y su dinero vuelven al dueño.
+
+### Precios y economía
+- **Precios**: todos los objetos del juego (con buscador y filtro por mod) y la carta de la taberna. Pon a cada uno un precio de referencia y su categoría. Sin precio, los vecinos no lo compran. **Exportar/Importar** usan un archivo en la carpeta del mundo.
+- **Economía**: cuánto pueden gastar los vecinos, la demanda de cada tipo de objeto, el día de mercado y cuántos aventureros llegan. Son valores **provisionales**.
+
+### Aventureros
+Si el pueblo tiene **entradas** y camas en la **posada**, de vez en cuando llega un aventurero por el camino, se aloja unos días, compra armas, armaduras y pociones, y se va. Si no encuentra nada para él, se marcha antes y lo dice.
+
 ## Datos y copias de seguridad
 
 Todo se guarda en la carpeta del mundo:
 
 - `dungeon_manager.json`: las dungeons, sus spawns, campamentos, rutas y minas.
 - `dungeon_manager_settings.json`: el escalado por piso.
+- `dungeon_manager_villages.json`: los pueblos, sus vecinos, los precios y la economía.
 
-Para hacer una copia, copia esos dos archivos con el servidor apagado. Si vienes de una versión anterior del mod, tus datos se cargan igual.
+Para hacer una copia, copia esos archivos con el servidor apagado. Si vienes de una versión anterior del mod, tus datos se cargan igual.
 
 ## Compilar
 

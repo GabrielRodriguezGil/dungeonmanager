@@ -1,0 +1,27 @@
+{
+  "phrases": {
+    "peasant": 8,
+    "middle": 6,
+    "upper": 6,
+    "folk": 5,
+    "job.bell_ringer": 3,
+    "job.guard": 3,
+    "job.sweeper": 3,
+    "job.fisher": 3,
+    "job.farmer": 3,
+    "job.tavernkeeper": 3,
+    "job.waiter": 3,
+    "night": 2,
+    "rain": 2,
+    "deity.luminar": 4,
+    "deity.sundara": 4,
+    "deity.atlas": 4,
+    "deity.vacuo": 4,
+    "deity.vitios": 4,
+    "clergy": 6,
+    "adventurer": 6,
+    "adventurer_complaint": 2,
+    "farewell": 1
+  },
+  "mass": "CACCSCACCKCACVCCCA"
+}

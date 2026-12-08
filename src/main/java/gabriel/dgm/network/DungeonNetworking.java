@@ -36,8 +36,15 @@ public final class DungeonNetworking {
 	private DungeonNetworking() {
 	}
 
-	public static void sendOpenGui(ServerPlayerEntity player) {
-		ServerPlayNetworking.send(player, OPEN_GUI, PacketByteBufs.empty());
+	/** Screens that {@link #OPEN_GUI} can open: the /dungeon menu, the dungeon GUI and the village/NPC GUI. */
+	public static final int SCREEN_MENU = 0;
+	public static final int SCREEN_DUNGEON = 1;
+	public static final int SCREEN_NPCS = 2;
+
+	public static void sendOpenGui(ServerPlayerEntity player, int screen) {
+		PacketByteBuf buf = PacketByteBufs.create();
+		buf.writeByte(screen);
+		ServerPlayNetworking.send(player, OPEN_GUI, buf);
 	}
 
 	public static void registerServerReceivers() {

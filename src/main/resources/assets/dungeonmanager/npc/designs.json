@@ -1,0 +1,591 @@
+{
+	"models": {
+		"male": {
+			"accessories": [
+				"beard",
+				"straw_hat",
+				"hood",
+				"beret",
+				"long_hair",
+				"belt",
+				"pouch",
+				"apron",
+				"chain",
+				"cape"
+			]
+		},
+		"female": {
+			"accessories": [
+				"beard",
+				"straw_hat",
+				"hood",
+				"beret",
+				"long_hair",
+				"bun",
+				"braid",
+				"kerchief",
+				"circlet",
+				"belt",
+				"pouch",
+				"apron",
+				"necklace",
+				"shawl"
+			]
+		},
+		"noble_male": {
+			"accessories": [
+				"beard",
+				"straw_hat",
+				"hood",
+				"beret",
+				"long_hair",
+				"belt",
+				"pouch",
+				"apron",
+				"chain",
+				"cape"
+			]
+		},
+		"noble_female": {
+			"accessories": [
+				"beard",
+				"straw_hat",
+				"hood",
+				"beret",
+				"long_hair",
+				"bun",
+				"braid",
+				"kerchief",
+				"circlet",
+				"belt",
+				"pouch",
+				"apron",
+				"necklace",
+				"shawl"
+			]
+		},
+		"monk": {
+			"accessories": [
+				"beard",
+				"hood",
+				"cowl"
+			]
+		},
+		"nun": {
+			"accessories": []
+		}
+	},
+	"designs": [
+		{
+			"id": "peasant_m_01",
+			"group": "peasant",
+			"model": "male",
+			"accessories": [
+				"beard",
+				"straw_hat",
+				"belt"
+			]
+		},
+		{
+			"id": "peasant_m_02",
+			"group": "peasant",
+			"model": "male",
+			"accessories": [
+				"hood",
+				"apron",
+				"pouch",
+				"belt"
+			]
+		},
+		{
+			"id": "peasant_f_01",
+			"group": "peasant",
+			"model": "female",
+			"accessories": [
+				"kerchief",
+				"apron",
+				"belt",
+				"braid"
+			]
+		},
+		{
+			"id": "middle_m_01",
+			"group": "middle",
+			"model": "male",
+			"accessories": [
+				"beard",
+				"belt",
+				"pouch",
+				"cape"
+			]
+		},
+		{
+			"id": "middle_f_01",
+			"group": "middle",
+			"model": "female",
+			"accessories": [
+				"bun",
+				"necklace",
+				"pouch",
+				"belt",
+				"shawl"
+			]
+		},
+		{
+			"id": "noble_m_01",
+			"group": "upper",
+			"model": "noble_male",
+			"accessories": [
+				"beard",
+				"cape",
+				"chain",
+				"beret",
+				"belt"
+			]
+		},
+		{
+			"id": "noble_f_01",
+			"group": "upper",
+			"model": "noble_female",
+			"accessories": [
+				"long_hair",
+				"circlet",
+				"necklace"
+			]
+		},
+		{
+			"id": "monk_atlas",
+			"group": "monk",
+			"model": "monk",
+			"accessories": [
+				"beard",
+				"cowl"
+			],
+			"deity": "atlas"
+		},
+		{
+			"id": "nun_sundara",
+			"group": "nun",
+			"model": "nun",
+			"accessories": [],
+			"deity": "sundara"
+		},
+		{
+			"id": "peasant_m_04",
+			"group": "peasant",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"straw_hat"
+			]
+		},
+		{
+			"id": "peasant_m_05",
+			"group": "peasant",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"apron",
+				"hood",
+				"beard"
+			]
+		},
+		{
+			"id": "peasant_m_06",
+			"group": "peasant",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"hood",
+				"straw_hat",
+				"beard"
+			]
+		},
+		{
+			"id": "peasant_m_07",
+			"group": "peasant",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"straw_hat",
+				"hood"
+			]
+		},
+		{
+			"id": "peasant_f_08",
+			"group": "peasant",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"kerchief",
+				"pouch",
+				"long_hair"
+			]
+		},
+		{
+			"id": "peasant_f_09",
+			"group": "peasant",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"kerchief",
+				"apron",
+				"long_hair"
+			]
+		},
+		{
+			"id": "peasant_f_10",
+			"group": "peasant",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"kerchief",
+				"pouch",
+				"long_hair"
+			]
+		},
+		{
+			"id": "middle_m_03",
+			"group": "middle",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"beret"
+			]
+		},
+		{
+			"id": "middle_m_04",
+			"group": "middle",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"hood"
+			]
+		},
+		{
+			"id": "middle_m_05",
+			"group": "middle",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"beret"
+			]
+		},
+		{
+			"id": "middle_m_06",
+			"group": "middle",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"beret"
+			]
+		},
+		{
+			"id": "middle_f_07",
+			"group": "middle",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"necklace",
+				"shawl",
+				"bun"
+			]
+		},
+		{
+			"id": "middle_f_08",
+			"group": "middle",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"necklace",
+				"pouch",
+				"long_hair"
+			]
+		},
+		{
+			"id": "middle_f_09",
+			"group": "middle",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"necklace",
+				"shawl",
+				"bun"
+			]
+		},
+		{
+			"id": "middle_f_10",
+			"group": "middle",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"pouch",
+				"necklace",
+				"braid"
+			]
+		},
+		{
+			"id": "noble_m_03",
+			"group": "upper",
+			"model": "noble_male",
+			"accessories": [
+				"belt",
+				"cape",
+				"chain",
+				"beret",
+				"beard"
+			]
+		},
+		{
+			"id": "noble_m_04",
+			"group": "upper",
+			"model": "noble_male",
+			"accessories": [
+				"belt",
+				"cape",
+				"chain",
+				"beret"
+			]
+		},
+		{
+			"id": "noble_m_05",
+			"group": "upper",
+			"model": "noble_male",
+			"accessories": [
+				"belt",
+				"cape",
+				"chain",
+				"beret"
+			]
+		},
+		{
+			"id": "noble_m_06",
+			"group": "upper",
+			"model": "noble_male",
+			"accessories": [
+				"belt",
+				"cape",
+				"chain",
+				"beret"
+			]
+		},
+		{
+			"id": "noble_f_07",
+			"group": "upper",
+			"model": "noble_female",
+			"accessories": [
+				"circlet",
+				"necklace",
+				"long_hair"
+			]
+		},
+		{
+			"id": "noble_f_08",
+			"group": "upper",
+			"model": "noble_female",
+			"accessories": [
+				"circlet",
+				"necklace",
+				"long_hair"
+			]
+		},
+		{
+			"id": "noble_f_09",
+			"group": "upper",
+			"model": "noble_female",
+			"accessories": [
+				"necklace",
+				"circlet",
+				"braid"
+			]
+		},
+		{
+			"id": "noble_f_10",
+			"group": "upper",
+			"model": "noble_female",
+			"accessories": [
+				"necklace",
+				"circlet",
+				"bun"
+			]
+		},
+		{
+			"id": "monk_luminar",
+			"group": "monk",
+			"model": "monk",
+			"accessories": [
+				"cowl"
+			],
+			"deity": "luminar"
+		},
+		{
+			"id": "monk_sundara",
+			"group": "monk",
+			"model": "monk",
+			"accessories": [
+				"cowl"
+			],
+			"deity": "sundara"
+		},
+		{
+			"id": "monk_vacuo",
+			"group": "monk",
+			"model": "monk",
+			"accessories": [
+				"cowl",
+				"beard"
+			],
+			"deity": "vacuo"
+		},
+		{
+			"id": "monk_vitios",
+			"group": "monk",
+			"model": "monk",
+			"accessories": [
+				"cowl",
+				"beard"
+			],
+			"deity": "vitios"
+		},
+		{
+			"id": "nun_luminar",
+			"group": "nun",
+			"model": "nun",
+			"accessories": [],
+			"deity": "luminar"
+		},
+		{
+			"id": "nun_atlas",
+			"group": "nun",
+			"model": "nun",
+			"accessories": [],
+			"deity": "atlas"
+		},
+		{
+			"id": "nun_vacuo",
+			"group": "nun",
+			"model": "nun",
+			"accessories": [],
+			"deity": "vacuo"
+		},
+		{
+			"id": "nun_vitios",
+			"group": "nun",
+			"model": "nun",
+			"accessories": [],
+			"deity": "vitios"
+		},
+		{
+			"id": "adventurer_m_01",
+			"group": "adventurer",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape"
+			]
+		},
+		{
+			"id": "adventurer_f_02",
+			"group": "adventurer",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape",
+				"long_hair"
+			]
+		},
+		{
+			"id": "adventurer_m_03",
+			"group": "adventurer",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"hood"
+			]
+		},
+		{
+			"id": "adventurer_f_04",
+			"group": "adventurer",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"pouch",
+				"hood",
+				"braid"
+			]
+		},
+		{
+			"id": "adventurer_m_05",
+			"group": "adventurer",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape"
+			]
+		},
+		{
+			"id": "adventurer_f_06",
+			"group": "adventurer",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape",
+				"braid"
+			]
+		},
+		{
+			"id": "adventurer_m_07",
+			"group": "adventurer",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape",
+				"beard"
+			]
+		},
+		{
+			"id": "adventurer_f_08",
+			"group": "adventurer",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape",
+				"bun"
+			]
+		},
+		{
+			"id": "adventurer_m_09",
+			"group": "adventurer",
+			"model": "male",
+			"accessories": [
+				"belt",
+				"pouch",
+				"cape",
+				"beard"
+			]
+		},
+		{
+			"id": "adventurer_f_10",
+			"group": "adventurer",
+			"model": "female",
+			"accessories": [
+				"belt",
+				"pouch",
+				"hood",
+				"long_hair"
+			]
+		}
+	]
+}

@@ -12,8 +12,9 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
 /**
- * Single command: {@code /dungeon} opens the management GUI on the player's client.
- * All dungeon and spawn management happens through the GUI.
+ * Single command: {@code /dungeon} opens a small menu with two buttons (dungeon / village and NPCs);
+ * {@code /dungeon dungeon} opens the dungeon GUI and {@code /dungeon npcs} the village and NPC GUI (phase 34).
+ * All management happens through the GUIs.
  */
 public final class DungeonCommand {
 	private DungeonCommand() {
@@ -22,10 +23,12 @@ public final class DungeonCommand {
 	public static void register(CommandDispatcher<ServerCommandSource> dispatcher, CommandRegistryAccess registryAccess) {
 		dispatcher.register(CommandManager.literal("dungeon")
 			.requires(source -> source.hasPermissionLevel(2))
-			.executes(DungeonCommand::openGui));
+			.executes(context -> openGui(context, DungeonNetworking.SCREEN_MENU))
+			.then(CommandManager.literal("dungeon").executes(context -> openGui(context, DungeonNetworking.SCREEN_DUNGEON)))
+			.then(CommandManager.literal("npcs").executes(context -> openGui(context, DungeonNetworking.SCREEN_NPCS))));
 	}
 
-	private static int openGui(CommandContext<ServerCommandSource> context) {
+	private static int openGui(CommandContext<ServerCommandSource> context, int screen) {
 		ServerCommandSource source = context.getSource();
 		ServerPlayerEntity player = source.getPlayer();
 		if (player == null) {
@@ -36,7 +39,7 @@ public final class DungeonCommand {
 			source.sendError(Text.literal("Dungeon Manager must be installed on your client to open the GUI."));
 			return 0;
 		}
-		DungeonNetworking.sendOpenGui(player);
+		DungeonNetworking.sendOpenGui(player, screen);
 		return 1;
 	}
 }

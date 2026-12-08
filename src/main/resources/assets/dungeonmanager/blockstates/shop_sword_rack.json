@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dungeonmanager:block/shop_sword_rack"
+    },
+    "facing=east": {
+      "model": "dungeonmanager:block/shop_sword_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dungeonmanager:block/shop_sword_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dungeonmanager:block/shop_sword_rack",
+      "y": 270
+    }
+  }
+}

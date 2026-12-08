@@ -23,12 +23,18 @@ public final class DungeonClientNetworking {
 	}
 
 	public static void registerReceivers() {
-		ClientPlayNetworking.registerGlobalReceiver(DungeonNetworking.OPEN_GUI, (client, handler, buf, responseSender) ->
+		ClientPlayNetworking.registerGlobalReceiver(DungeonNetworking.OPEN_GUI, (client, handler, buf, responseSender) -> {
+			int screen = buf.readableBytes() > 0 ? buf.readByte() : DungeonNetworking.SCREEN_MENU;
 			client.execute(() -> {
 				if (client.player != null) {
-					client.setScreen(new DungeonManagementScreen());
+					client.setScreen(switch (screen) {
+						case DungeonNetworking.SCREEN_DUNGEON -> new DungeonManagementScreen();
+						case DungeonNetworking.SCREEN_NPCS -> new gabriel.dgm.client.village.NpcManagementScreen();
+						default -> new DungeonHubScreen();
+					});
 				}
-			}));
+			});
+		});
 		ClientPlayNetworking.registerGlobalReceiver(DungeonNetworking.GUI_STATE, (client, handler, buf, responseSender) -> {
 			boolean success = buf.readBoolean();
 			String message = buf.readString(256);
