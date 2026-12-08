@@ -10,15 +10,23 @@ import gabriel.dgm.model.PatrolRoute;
 import gabriel.dgm.model.SpawnDefinition;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
 public final class SpawnHighlightRenderer {
+	/** Spawns farther than this from the camera (blocks) show no ID label, so big dungeons stay readable. */
+	private static final double LABEL_RANGE = 48.0D;
+	/** Scale of the ID label, the same as a vanilla name tag. */
+	private static final float LABEL_SCALE = 0.025F;
 	private static List<DungeonDefinition> dungeons = List.of();
 	private static String selectedDungeonName = "";
 	private static boolean enabled;
@@ -191,6 +199,56 @@ public final class SpawnHighlightRenderer {
 			WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()),
 				blockBox.expand(0.055D), 1.0F, 0.9F, 0.25F, pulse * 0.45F);
 		}
+		// ID labels after every box: the text layers flush the line batch.
+		for (SpawnDefinition spawn : selectedDungeon.getSpawns()) {
+			renderSpawnLabel(context, spawn, cameraX, cameraY, cameraZ);
+		}
+	}
+
+	/**
+	 * ID of a spawn floating over its block like a name tag (phase 37), with its camp below in smaller letters. It is
+	 * seen through walls, like the highlight boxes, and only within {@link #LABEL_RANGE} blocks.
+	 */
+	private static void renderSpawnLabel(WorldRenderContext context, SpawnDefinition spawn, double cameraX,
+			double cameraY, double cameraZ) {
+		double x = Math.floor(spawn.getX()) + 0.5D;
+		double y = Math.floor(spawn.getY()) + 1.3D;
+		double z = Math.floor(spawn.getZ()) + 0.5D;
+		double dx = x - cameraX;
+		double dy = y - cameraY;
+		double dz = z - cameraZ;
+		if (dx * dx + dy * dy + dz * dz > LABEL_RANGE * LABEL_RANGE) {
+			return;
+		}
+		MinecraftClient client = MinecraftClient.getInstance();
+		TextRenderer textRenderer = client.textRenderer;
+		MatrixStack matrices = context.matrixStack();
+		int background = (int) (client.options.getTextBackgroundOpacity(0.25F) * 255.0F) << 24;
+		int color = spawn.isEnabled() ? 0xFFFFFFFF : 0xFF9A9DA3;
+		matrices.push();
+		matrices.translate(dx, dy, dz);
+		matrices.multiply(context.camera().getRotation());
+		matrices.scale(-LABEL_SCALE, -LABEL_SCALE, LABEL_SCALE);
+		drawLabelLine(context, textRenderer, matrices, Text.literal(spawn.getId()), 0.0F, color, background);
+		if (spawn.hasCamp()) {
+			matrices.push();
+			matrices.scale(0.75F, 0.75F, 0.75F);
+			drawLabelLine(context, textRenderer, matrices, Text.literal("⌂ " + spawn.getCamp()), 14.0F,
+				spawn.isEnabled() ? 0xFFB8C4D6 : 0xFF7E828A, background);
+			matrices.pop();
+		}
+		matrices.pop();
+	}
+
+	/** One centred line: see-through with its background (visible behind blocks), then normal on top, like name tags. */
+	private static void drawLabelLine(WorldRenderContext context, TextRenderer textRenderer, MatrixStack matrices,
+			Text text, float lineY, int color, int background) {
+		float lineX = -textRenderer.getWidth(text) / 2.0F;
+		int dimmed = (color & 0x00FFFFFF) | 0x80000000;
+		textRenderer.draw(text, lineX, lineY, dimmed, false, matrices.peek().getPositionMatrix(), context.consumers(),
+			TextRenderer.TextLayerType.SEE_THROUGH, background, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+		textRenderer.draw(text, lineX, lineY, color, false, matrices.peek().getPositionMatrix(), context.consumers(),
+			TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
 	}
 
 	/** Corner 1 in green, corner 2 in red, and the resulting area in white when both are set. */

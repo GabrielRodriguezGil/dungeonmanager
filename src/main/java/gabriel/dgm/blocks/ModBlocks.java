@@ -22,7 +22,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the camp chest, the hologram clock, the mana forge, the mana anvil, the spiked barricade and the goblin camp props. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the decorative block of mana crystal, the camp chest, the hologram clock, the mana forge, the mana anvil, the spiked barricade and the goblin camp props. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -38,6 +38,16 @@ public final class ModBlocks {
 		new ManaCrystalBlock(13, 3, DEPLETED_MANA_CRYSTAL_MEDIUM, crystalSettings(6)));
 	public static final Block MANA_CRYSTAL_LARGE = register("mana_crystal_large",
 		new LargeManaCrystalBlock(DEPLETED_MANA_CRYSTAL_LARGE, crystalSettings(9)));
+
+	/**
+	 * Block of mana crystal (phase 37): a full cube, only for decoration. It is not a {@link DepletableOre}, so the
+	 * mines never capture it, and it drops itself (no shards).
+	 */
+	public static final Block MANA_CRYSTAL_BLOCK = register("mana_crystal_block", new Block(AbstractBlock.Settings.create()
+		.mapColor(MapColor.CYAN)
+		.strength(1.5F, 6.0F)
+		.sounds(BlockSoundGroup.AMETHYST_BLOCK)
+		.luminance(state -> 5)));
 
 	/** Reward chest of a camp: unbreakable in survival, locked until the camp is cleared, loot per player. */
 	public static final Block CAMP_CHEST = register("camp_chest", new CampChestBlock(AbstractBlock.Settings.create()

@@ -49,12 +49,13 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 2. Ponte en una esquina de la zona  → Esquina 1 · Mi posición
 3. Ve a la esquina opuesta          → Esquina 2 · Mi posición
 4. Escribe un nombre ("cripta")     → Crear dungeon
-5. Colócate donde quieras que salgan mobs → Posición · Aquí
-6. Elige la Entidad (por ejemplo, un goblin), Intervalo 10 s y Cantidad 3 → Añadir
-7. Listo: 10 s después de que muera el último de los 3, salen otros 3.
+5. En la lista de Campamentos, pulsa "Sin campamento" y luego "+ Spawn"
+6. Colócate donde quieras que salgan mobs → Posición · Aquí
+7. Elige la Entidad (por ejemplo, un goblin), Intervalo 10 s y Cantidad 3 → Añadir
+8. Listo: 10 s después de que muera el último de los 3, salen otros 3.
 ```
 
-Mientras marcas las esquinas, el área se ve en el mundo (esquina 1 en verde, esquina 2 en rojo), aunque cierres la ventana. Con **Resaltar** ves en el mundo la dungeon y todo lo que tiene dentro.
+Mientras marcas las esquinas, el área se ve en el mundo (esquina 1 en verde, esquina 2 en rojo), aunque cierres la ventana. Con **Resaltar** ves en el mundo la dungeon y todo lo que tiene dentro, con el **nombre de cada spawn** flotando encima (y su campamento debajo). Los nombres se ven a través de las paredes, hasta unos 48 bloques.
 
 ## Spawns
 
@@ -63,7 +64,9 @@ Un **spawn** es un punto de la dungeon donde aparece una **oleada** de mobs (del
 - **La siguiente oleada no sale hasta que muere el último mob** de la anterior, y después de esperar su **Intervalo**.
 - El tiempo va en **tiempo real**: cuenta aunque no haya nadie cerca o el servidor esté apagado. Si se cumple sin nadie cerca, la oleada sale en cuanto alguien vuelve.
 - Los mobs solo aparecen si hay algún jugador cerca. Los mobs del mod **no hacen despawn** y nunca aparecen fuera de las dungeons.
-- En la lista: ● activo, ○ pausado, ✦ con stats cambiadas, ⌂ en un campamento, ⇄ con ruta de patrulla.
+- **Dónde están:** en la sección **Campamentos** de la dungeon. Cada campamento lleva sus spawns dentro: al pulsarlo se despliegan debajo y, con **+ Spawn**, creas uno que ya pertenece a ese campamento. Los spawns sueltos (de pasillo, por ejemplo) están en el grupo **Sin campamento**, el primero de la lista.
+- Para **mover** un spawn a otro campamento, cambia su campo **Camp.** (vacío = sin campamento) y guarda.
+- En la lista: ● activo, ○ pausado, ✦ con stats cambiadas, ⇄ con ruta de patrulla.
 - **Entidad:** al escribir sale una lista con los mobs del mod (busca también por nombre: "minero" encuentra los dos mineros). Cualquier otra entidad se puede escribir a mano.
 - **Pestaña Stats** (solo mobs del mod): cambia la vida, el daño, la velocidad, la armadura, la regeneración, el daño de maná o el nombre de los mobs de ese spawn, por ejemplo para un "Jefe goblin" con más vida. Vacío = el valor normal del mob (se ve en gris). Afecta a las siguientes oleadas.
 - **Pausar** detiene el spawn; **Eliminar** pide confirmación.
@@ -83,9 +86,9 @@ Cada dungeon puede ser un **piso** del cúmulo de maná (campo **Piso** de la ca
 Un **campamento** es una sala de la dungeon (por ejemplo, un campamento goblin con sus tiendas) cuyos mobs salen **todos juntos** y no vuelven hasta que se ha **limpiado** entero.
 
 ```text
-1. /dungeon → tu dungeon → Camp. → +
+1. /dungeon → tu dungeon → Campamentos → +
 2. Marca las dos esquinas de la sala, pon un ID ("campamento1") y la Espera (por defecto 30 min) → Añadir
-3. Coloca los spawns dentro de la sala y escribe "campamento1" en su campo Camp.
+3. Pulsa el campamento en la lista y, debajo, + Spawn: crea sus spawns dentro de la sala.
    Varios mobs en el mismo sitio = un spawn con Cantidad mayor que 1.
 4. Sal de la sala: aparecen todos a la vez.
 ```
@@ -93,8 +96,8 @@ Un **campamento** es una sala de la dungeon (por ejemplo, un campamento goblin c
 - **Ciclo:** activo (los mobs están fuera) → limpio (ha muerto el último) → espera → reaparece **cuando no hay ningún jugador dentro**.
 - **Los mobs no salen de la sala.** No persiguen fuera del área (los arqueros y magos sí disparan desde dentro). Si los sacas a empujones, vuelven solos.
 - **Reinicio de combate:** si no queda ningún jugador dentro durante 10 s, los mobs vuelven a su sitio y se curan del todo. Un campamento no se puede debilitar desde fuera ni dejar a medias.
-- En la lista y al resaltar: **rojo** activo, **verde** limpio o listo, **gris** pausado.
-- **Reiniciar** quita los mobs vivos y deja el campamento listo para salir otra vez (útil después de cambiar sus spawns). **Pausar** lo congela. **Eliminar** deja sus spawns como spawns normales.
+- En la lista y al resaltar: **rojo** activo, **verde** limpio o listo, **gris** pausado. Pulsar un campamento abre sus datos a la derecha y despliega sus spawns; pulsarlo otra vez los pliega.
+- **Reiniciar** quita los mobs vivos y deja el campamento listo para salir otra vez (útil después de cambiar sus spawns). **Pausar** lo congela. **Eliminar** deja sus spawns como spawns normales (pasan a *Sin campamento*).
 
 ## Zonas de boss
 
@@ -102,7 +105,7 @@ Una **zona de boss** es un campamento pensado para un solo boss, como el Goblin 
 
 ```text
 1. Crea el área como un campamento y, antes de Añadir, pulsa Tipo hasta que diga "Zona de boss".
-2. Pon el spawn del boss dentro y escribe el ID de la zona en su campo Camp.
+2. Pulsa la zona en la lista y crea el spawn del boss con + Spawn.
 3. Coloca un Cofre de campamento dentro (y, si quieres, un Reloj holográfico).
 ```
 
@@ -174,6 +177,8 @@ Una **mina** es una zona de la dungeon cuyas menas vuelven a salir un tiempo des
 - El mod no protege la mina: el resto de bloques se pueden picar como en cualquier sitio.
 
 **Cristales de maná:** la mena propia del mod, en tres tamaños (pequeño, mediano y una aguja grande de 2 bloques). Brillan en la oscuridad y, con un pico de hierro o mejor, sueltan **fragmentos de maná** (Fortuna da más). Dentro de una mina, al picarlos queda un cristal apagado que vuelve a brillar con el tiempo.
+
+**Bloque de cristal de maná:** un cubo macizo del color de los cristales, que brilla un poco. Es **solo decoración**: no es una mena, las minas no lo reconocen y al picarlo se suelta a sí mismo (no da fragmentos). Está en la pestaña *Dungeon Manager* del creativo, junto a los cristales.
 
 ## Mobs
 

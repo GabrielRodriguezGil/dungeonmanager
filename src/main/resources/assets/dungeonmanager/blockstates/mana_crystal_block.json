@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "dungeonmanager:block/mana_crystal_block"
+    }
+  }
+}

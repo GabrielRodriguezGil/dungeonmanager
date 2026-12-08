@@ -3,11 +3,13 @@ package gabriel.dgm.client;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import gabriel.dgm.client.ui.FlatButton;
 import gabriel.dgm.client.ui.ScrollList;
@@ -69,10 +71,22 @@ public class DungeonManagementScreen extends Screen {
 
 	private static FormTab formTab = FormTab.GENERAL;
 
-	/** What the dungeon view lists: its spawns, its mines, its camps or its patrol routes. */
+	/**
+	 * What the dungeon view shows. SPAWNS and CAMPS are the same section on screen (phase 37): the camp tree on the
+	 * left, with the form of the selected spawn (SPAWNS) or of the selected camp (CAMPS) on the right.
+	 */
 	private enum Section { SPAWNS, MINES, CAMPS, ROUTES }
 
-	private static Section section = Section.SPAWNS;
+	private static Section section = Section.CAMPS;
+	/** Groups of the camp tree that show their spawns (lower-case camp IDs; "" = the spawns without a camp). */
+	private static final Set<String> expandedCamps = new HashSet<>();
+	/** Group whose "+ Spawn" row opened the empty spawn form (lower-case camp ID), or null. */
+	private static String newSpawnGroup;
+
+	/** One row of the camp tree: a group (a camp, or "" for the spawns without one), a spawn, or "+ Spawn". */
+	private record CampTreeRow(Kind kind, String campId, String spawnId) {
+		private enum Kind { GROUP, SPAWN, ADD_SPAWN }
+	}
 	private static String selectedMineId = "";
 	private static String pendingMineSelection = "";
 	private static String selectedCampId = "";
@@ -144,12 +158,11 @@ public class DungeonManagementScreen extends Screen {
 	private FlatButton statsTabButton;
 
 	private ScrollList<DungeonDefinition> dungeonList;
-	private ScrollList<SpawnDefinition> spawnList;
 	private ScrollList<MineDefinition> mineList;
-	private ScrollList<CampDefinition> campList;
+	/** Camps with their spawns (phase 37): it replaces the old spawn list and camp list. */
+	private ScrollList<CampTreeRow> campTree;
 
-	// Spawns / Mines switch and the widgets of each section
-	private FlatButton spawnsSectionButton;
+	// Camps / Mines / Routes switch and the widgets of each section
 	private FlatButton minesSectionButton;
 	private FlatButton campsSectionButton;
 	private final List<FlatButton> spawnSectionButtons = new ArrayList<>();
@@ -290,9 +303,15 @@ public class DungeonManagementScreen extends Screen {
 			selectDungeonStatic(pendingDungeonSelection);
 		}
 		pendingDungeonSelection = "";
-		if (!pendingSpawnSelection.isEmpty()
-				&& findDungeon(selectedDungeonName).flatMap(d -> d.getSpawn(pendingSpawnSelection)).isPresent()) {
-			selectedSpawnId = pendingSpawnSelection;
+		if (!pendingSpawnSelection.isEmpty()) {
+			Optional<DungeonDefinition> dungeon = findDungeon(selectedDungeonName);
+			Optional<SpawnDefinition> saved = dungeon.flatMap(d -> d.getSpawn(pendingSpawnSelection));
+			if (saved.isPresent()) {
+				selectedSpawnId = saved.get().getId();
+				newSpawnGroup = null;
+				// Show the saved spawn in its group (new, or moved to another camp).
+				expandedCamps.add(spawnGroupKey(dungeon.get(), saved.get()));
+			}
 		}
 		pendingSpawnSelection = "";
 		if (!pendingMineSelection.isEmpty()
@@ -303,6 +322,7 @@ public class DungeonManagementScreen extends Screen {
 		if (!pendingCampSelection.isEmpty()
 				&& findDungeon(selectedDungeonName).flatMap(d -> d.getCamp(pendingCampSelection)).isPresent()) {
 			selectedCampId = pendingCampSelection;
+			expandedCamps.add(groupKey(pendingCampSelection));
 		}
 		pendingCampSelection = "";
 		if (!pendingRouteSelection.isEmpty()
@@ -339,7 +359,12 @@ public class DungeonManagementScreen extends Screen {
 		selectedSpawnId = "";
 		selectedMineId = "";
 		selectedCampId = "";
+		newSpawnGroup = null;
+		if (section == Section.SPAWNS) {
+			section = Section.CAMPS;
+		}
 		if (otherDungeon) {
+			expandedCamps.clear();
 			// The route being edited belongs to the previous dungeon.
 			selectedRouteId = "";
 			clearRouteDraft();
@@ -450,9 +475,8 @@ public class DungeonManagementScreen extends Screen {
 			dungeon -> dungeon.getName().equalsIgnoreCase(selectedDungeonName),
 			dungeon -> {
 				selectDungeonStatic(dungeon.getName());
-				spawnList.resetScroll();
 				mineList.resetScroll();
-				campList.resetScroll();
+				campTree.resetScroll();
 				routeList.resetScroll();
 				pointList.resetScroll();
 				resetConfirmations();
@@ -585,10 +609,6 @@ public class DungeonManagementScreen extends Screen {
 					selectedMineId = "";
 					clearMineFields();
 					setFocused(mineIdField);
-				} else if (section == Section.CAMPS) {
-					selectedCampId = "";
-					clearCampFields();
-					setFocused(campIdField);
 				} else if (section == Section.ROUTES) {
 					selectedRouteId = "";
 					clearRouteDraft();
@@ -596,77 +616,44 @@ public class DungeonManagementScreen extends Screen {
 					pointList.resetScroll();
 					setFocused(routeIdField);
 				} else {
-					selectedSpawnId = "";
-					clearSpawnFields();
-					setFocused(spawnIdField);
+					// Camps section: "+" adds a camp; spawns are added with the "+ Spawn" row of their group.
+					section = Section.CAMPS;
+					selectedCampId = "";
+					clearCampFields();
+					setFocused(campIdField);
 				}
 			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(newSpawn);
 
-		// Spawns / Mines / Camps / Routes switch, where the list caption used to be: two rows of two
+		// Camps / Mines / Routes switch, where the list caption used to be: Camps on the first row (its label is the
+		// longest), Mines and Routes on the second.
 		int switchWidth = (spawnListWidth - 18) / 2;
 		int switchRow2 = contentY - 2 + TAB_HEIGHT + 2;
-		spawnsSectionButton = addDrawableChild(new FlatButton(spawnListX, contentY - 2, switchWidth, TAB_HEIGHT,
-			Text.translatable(KEY + "section.spawns"), button -> {
-				section = Section.SPAWNS;
+		campsSectionButton = addDrawableChild(new FlatButton(spawnListX, contentY - 2, spawnListWidth - 18,
+			TAB_HEIGHT, Text.translatable(KEY + "section.camps"), button -> {
+				if (section != Section.SPAWNS && section != Section.CAMPS) {
+					// Back to the form that was open in the camp tree.
+					section = selectedSpawnId.isEmpty() && newSpawnGroup == null ? Section.CAMPS : Section.SPAWNS;
+				}
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
-		minesSectionButton = addDrawableChild(new FlatButton(spawnListX + switchWidth + 2, contentY - 2, switchWidth, TAB_HEIGHT,
+		minesSectionButton = addDrawableChild(new FlatButton(spawnListX, switchRow2, switchWidth, TAB_HEIGHT,
 			Text.translatable(KEY + "section.mines"), button -> {
 				section = Section.MINES;
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
-		campsSectionButton = addDrawableChild(new FlatButton(spawnListX, switchRow2, switchWidth,
-			TAB_HEIGHT, Text.translatable(KEY + "section.camps"), button -> {
-				section = Section.CAMPS;
-				resetConfirmations();
-			}, FlatButton.Style.NORMAL));
-		routesSectionButton = addDrawableChild(new FlatButton(spawnListX + switchWidth + 2, switchRow2, switchWidth,
-			TAB_HEIGHT, Text.translatable(KEY + "section.routes"), button -> {
+		routesSectionButton = addDrawableChild(new FlatButton(spawnListX + switchWidth + 2, switchRow2,
+			spawnListWidth - switchWidth - 2, TAB_HEIGHT, Text.translatable(KEY + "section.routes"), button -> {
 				section = Section.ROUTES;
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
 		spawnViewButtons.add(routesSectionButton);
-		spawnViewButtons.add(spawnsSectionButton);
 		spawnViewButtons.add(minesSectionButton);
 		spawnViewButtons.add(campsSectionButton);
 
-		spawnList = new ScrollList<>(
-			(context, spawn, rowX, rowY, rowWidth, selected, hovered) -> {
-				boolean enabled = spawn.isEnabled();
-				context.drawText(textRenderer, enabled ? "●" : "○", rowX + 6, rowY + 3,
-					enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
-				int statsMarker = spawn.hasCustomStats() ? 10 : 0;
-				int campMarker = spawn.hasCamp() ? 10 : 0;
-				int routeMarker = spawn.hasRoute() ? 10 : 0;
-				UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3,
-					rowWidth - 20 - statsMarker - campMarker - routeMarker,
-					enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
-				if (statsMarker > 0) {
-					// Spawn with custom stats
-					context.drawText(textRenderer, "✦", rowX + rowWidth - 10, rowY + 3,
-						enabled ? UiTheme.ACCENT : UiTheme.TEXT_DISABLED, false);
-				}
-				if (campMarker > 0) {
-					// Spawn that belongs to a camp
-					context.drawText(textRenderer, "⌂", rowX + rowWidth - 10 - statsMarker, rowY + 3,
-						enabled ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
-				}
-				if (routeMarker > 0) {
-					// Spawn whose mobs patrol a route
-					context.drawText(textRenderer, "⇄", rowX + rowWidth - 10 - statsMarker - campMarker, rowY + 3,
-						enabled ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
-				}
-			},
-			spawn -> spawn.getId().equalsIgnoreCase(selectedSpawnId),
-			spawn -> {
-				selectedSpawnId = spawn.getId();
-				resetConfirmations();
-				populateSpawnFields(spawn);
-				setFocused(null);
-			},
-			Text.translatable(KEY + "no_spawns"));
-		spawnList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
+		campTree = new ScrollList<>(this::renderCampTreeRow, this::isCampTreeRowSelected, this::selectCampTreeRow,
+			Text.translatable(KEY + "no_camps"));
+		campTree.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
 
 		// General / Stats tabs
 		int tabWidth = Math.min(70, (formWidth - 4) / 2);
@@ -761,6 +748,8 @@ public class DungeonManagementScreen extends Screen {
 					DungeonClientNetworking.sendAction("remove_spawn", selectedDungeonName, selectedSpawnId, "", 0, 0, 0, 0, 0);
 					selectedSpawnId = "";
 					clearSpawnFields();
+					// Back to the camp form: the tree no longer has the spawn to show.
+					section = Section.CAMPS;
 					resetConfirmations();
 				} else {
 					confirmSpawnDelete = true;
@@ -873,39 +862,8 @@ public class DungeonManagementScreen extends Screen {
 		return field;
 	}
 
-	/** Camp form: same layout as the mine form. */
+	/** Camp form: same layout as the mine form. The camp tree on its left is built in initSpawnView. */
 	private void initCampView() {
-		campList = new ScrollList<>(
-			(context, camp, rowX, rowY, rowWidth, selected, hovered) -> {
-				CampDefinition.Status status = camp.getSummaryStatus();
-				context.drawText(textRenderer, status == CampDefinition.Status.PAUSED ? "○" : "●", rowX + 6, rowY + 3,
-					campStatusColor(status), false);
-				String count = Integer.toString(findSelectedDungeon()
-					.map(dungeon -> dungeon.getCampSpawns(camp.getId()).size()).orElse(0));
-				int countWidth = textRenderer.getWidth(count);
-				int tagWidth = 0;
-				if (camp.isBossZone()) {
-					// Boss zone: purple tag before the spawn count
-					Text tag = Text.translatable(KEY + "camp.boss_tag");
-					tagWidth = textRenderer.getWidth(tag) + 6;
-					context.drawText(textRenderer, tag, rowX + rowWidth - countWidth - 4 - tagWidth, rowY + 3,
-						BOSS_TAG_COLOR, false);
-				}
-				boolean enabled = camp.isEnabled();
-				UiTheme.drawTrimmed(context, textRenderer, Text.literal(camp.getId()), rowX + 16, rowY + 3,
-					rowWidth - 24 - countWidth - tagWidth, enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
-				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
-			},
-			camp -> camp.getId().equalsIgnoreCase(selectedCampId),
-			camp -> {
-				selectedCampId = camp.getId();
-				resetConfirmations();
-				populateCampFields(camp);
-				setFocused(null);
-			},
-			Text.translatable(KEY + "no_camps"));
-		campList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
-
 		int fieldX = formX + labelWidth;
 		int fieldWidth = formWidth - labelWidth;
 		int row = contentY - 2;
@@ -962,6 +920,171 @@ public class DungeonManagementScreen extends Screen {
 			}
 		}, FlatButton.Style.NORMAL);
 		campButtonsBottom = row + FIELD_HEIGHT;
+	}
+
+	// ------------------------------------------------------------------ camp tree (phase 37)
+
+	/** Rows of the camp tree: "No camp" first, then every camp; an expanded group lists its spawns and "+ Spawn". */
+	private List<CampTreeRow> campTreeRows(DungeonDefinition dungeon) {
+		List<CampTreeRow> rows = new ArrayList<>();
+		addCampTreeGroup(rows, dungeon, "");
+		for (CampDefinition camp : dungeon.getCamps()) {
+			addCampTreeGroup(rows, dungeon, camp.getId());
+		}
+		return rows;
+	}
+
+	private static void addCampTreeGroup(List<CampTreeRow> rows, DungeonDefinition dungeon, String campId) {
+		rows.add(new CampTreeRow(CampTreeRow.Kind.GROUP, campId, ""));
+		if (!expandedCamps.contains(groupKey(campId))) {
+			return;
+		}
+		for (SpawnDefinition spawn : groupSpawns(dungeon, campId)) {
+			rows.add(new CampTreeRow(CampTreeRow.Kind.SPAWN, campId, spawn.getId()));
+		}
+		rows.add(new CampTreeRow(CampTreeRow.Kind.ADD_SPAWN, campId, ""));
+	}
+
+	private static String groupKey(String campId) {
+		return campId == null ? "" : campId.toLowerCase(Locale.ROOT);
+	}
+
+	/** Spawns of a group: those of the camp or, for "", those without a camp (or whose camp no longer exists). */
+	private static List<SpawnDefinition> groupSpawns(DungeonDefinition dungeon, String campId) {
+		if (!campId.isEmpty()) {
+			return dungeon.getCampSpawns(campId);
+		}
+		return dungeon.getSpawns().stream()
+			.filter(spawn -> !spawn.hasCamp() || dungeon.getCamp(spawn.getCamp()).isEmpty())
+			.toList();
+	}
+
+	/** Group of the tree a spawn is listed in (lower-case camp ID, "" = no camp). */
+	private static String spawnGroupKey(DungeonDefinition dungeon, SpawnDefinition spawn) {
+		return spawn.hasCamp() && dungeon.getCamp(spawn.getCamp()).isPresent() ? groupKey(spawn.getCamp()) : "";
+	}
+
+	private void renderCampTreeRow(DrawContext context, CampTreeRow row, int rowX, int rowY, int rowWidth,
+			boolean selected, boolean hovered) {
+		Optional<DungeonDefinition> dungeon = findSelectedDungeon();
+		if (dungeon.isEmpty()) {
+			return;
+		}
+		switch (row.kind()) {
+			case GROUP -> renderCampTreeGroup(context, dungeon.get(), row.campId(), rowX, rowY, rowWidth, selected);
+			case SPAWN -> dungeon.get().getSpawn(row.spawnId()).ifPresent(spawn ->
+				renderCampTreeSpawn(context, spawn, rowX + 12, rowY, rowWidth - 12, selected));
+			case ADD_SPAWN -> context.drawText(textRenderer, Text.translatable(KEY + "camp.add_spawn"), rowX + 18,
+				rowY + 3, selected || hovered ? UiTheme.ACCENT : UiTheme.TEXT_DIM, false);
+		}
+	}
+
+	private void renderCampTreeGroup(DrawContext context, DungeonDefinition dungeon, String campId, int rowX, int rowY,
+			int rowWidth, boolean selected) {
+		boolean expanded = expandedCamps.contains(groupKey(campId));
+		context.drawText(textRenderer, expanded ? "▾" : "▸", rowX + 3, rowY + 3, UiTheme.TEXT_DIM, false);
+		String count = Integer.toString(groupSpawns(dungeon, campId).size());
+		int countWidth = textRenderer.getWidth(count);
+		context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
+		Optional<CampDefinition> found = dungeon.getCamp(campId);
+		if (found.isEmpty()) {
+			// "No camp": the spawns that do not belong to any camp
+			UiTheme.drawTrimmed(context, textRenderer, Text.translatable(KEY + "camp.standalone"), rowX + 12, rowY + 3,
+				rowWidth - 20 - countWidth, UiTheme.TEXT_DIM);
+			return;
+		}
+		CampDefinition camp = found.get();
+		CampDefinition.Status status = camp.getSummaryStatus();
+		context.drawText(textRenderer, status == CampDefinition.Status.PAUSED ? "○" : "●", rowX + 12, rowY + 3,
+			campStatusColor(status), false);
+		int tagWidth = 0;
+		if (camp.isBossZone()) {
+			// Boss zone: purple tag before the spawn count
+			Text tag = Text.translatable(KEY + "camp.boss_tag");
+			tagWidth = textRenderer.getWidth(tag) + 6;
+			context.drawText(textRenderer, tag, rowX + rowWidth - countWidth - 4 - tagWidth, rowY + 3, BOSS_TAG_COLOR,
+				false);
+		}
+		UiTheme.drawTrimmed(context, textRenderer, Text.literal(camp.getId()), rowX + 22, rowY + 3,
+			rowWidth - 30 - countWidth - tagWidth,
+			camp.isEnabled() ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+	}
+
+	/** A spawn row of the tree: same marks as the old spawn list (the camp is already given by the group). */
+	private void renderCampTreeSpawn(DrawContext context, SpawnDefinition spawn, int rowX, int rowY, int rowWidth,
+			boolean selected) {
+		boolean enabled = spawn.isEnabled();
+		context.drawText(textRenderer, enabled ? "●" : "○", rowX + 6, rowY + 3,
+			enabled ? UiTheme.SUCCESS : UiTheme.TEXT_DISABLED, false);
+		int statsMarker = spawn.hasCustomStats() ? 10 : 0;
+		int routeMarker = spawn.hasRoute() ? 10 : 0;
+		UiTheme.drawTrimmed(context, textRenderer, Text.literal(spawn.getId()), rowX + 16, rowY + 3,
+			rowWidth - 20 - statsMarker - routeMarker,
+			enabled ? (selected ? UiTheme.TEXT : 0xFFC8CBD2) : UiTheme.TEXT_DISABLED);
+		if (statsMarker > 0) {
+			// Spawn with custom stats
+			context.drawText(textRenderer, "✦", rowX + rowWidth - 10, rowY + 3,
+				enabled ? UiTheme.ACCENT : UiTheme.TEXT_DISABLED, false);
+		}
+		if (routeMarker > 0) {
+			// Spawn whose mobs patrol a route
+			context.drawText(textRenderer, "⇄", rowX + rowWidth - 10 - statsMarker, rowY + 3,
+				enabled ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
+		}
+	}
+
+	private boolean isCampTreeRowSelected(CampTreeRow row) {
+		return switch (row.kind()) {
+			case GROUP -> section == Section.CAMPS && !row.campId().isEmpty()
+				&& row.campId().equalsIgnoreCase(selectedCampId);
+			case SPAWN -> section == Section.SPAWNS && row.spawnId().equalsIgnoreCase(selectedSpawnId);
+			case ADD_SPAWN -> section == Section.SPAWNS && selectedSpawnId.isEmpty()
+				&& groupKey(row.campId()).equals(newSpawnGroup);
+		};
+	}
+
+	/**
+	 * A click on the tree. A camp opens its form and shows its spawns (clicking it again folds them); "No camp" only
+	 * folds or unfolds; a spawn opens its form; "+ Spawn" opens an empty spawn form already in that camp.
+	 */
+	private void selectCampTreeRow(CampTreeRow row) {
+		Optional<DungeonDefinition> dungeon = findSelectedDungeon();
+		if (dungeon.isEmpty()) {
+			return;
+		}
+		resetConfirmations();
+		setFocused(null);
+		String key = groupKey(row.campId());
+		switch (row.kind()) {
+			case GROUP -> {
+				Optional<CampDefinition> camp = dungeon.get().getCamp(row.campId());
+				boolean alreadySelected = section == Section.CAMPS && row.campId().equalsIgnoreCase(selectedCampId);
+				if (camp.isEmpty() || alreadySelected) {
+					if (!expandedCamps.remove(key)) {
+						expandedCamps.add(key);
+					}
+					return;
+				}
+				section = Section.CAMPS;
+				selectedCampId = camp.get().getId();
+				populateCampFields(camp.get());
+				expandedCamps.add(key);
+			}
+			case SPAWN -> dungeon.get().getSpawn(row.spawnId()).ifPresent(spawn -> {
+				section = Section.SPAWNS;
+				selectedSpawnId = spawn.getId();
+				newSpawnGroup = null;
+				populateSpawnFields(spawn);
+			});
+			case ADD_SPAWN -> {
+				section = Section.SPAWNS;
+				selectedSpawnId = "";
+				newSpawnGroup = key;
+				clearSpawnFields();
+				spawnCampField.setText(row.campId());
+				setFocused(spawnIdField);
+			}
+		}
 	}
 
 	private FlatButton campButton(int x, int y, int width, String key, Runnable action, FlatButton.Style style) {
@@ -2154,16 +2277,14 @@ public class DungeonManagementScreen extends Screen {
 			field.setEditableColor(isMineFieldInvalid(field) ? UiTheme.ERROR : UiTheme.TEXT);
 		}
 		findSelectedDungeon().ifPresent(dungeon -> {
-			spawnsSectionButton.setMessage(sectionLabel("section.spawns", dungeon.getSpawns().size(), spawnsSectionButton));
 			minesSectionButton.setMessage(sectionLabel("section.mines", dungeon.getMines().size(), minesSectionButton));
 			campsSectionButton.setMessage(sectionLabel("section.camps", dungeon.getCamps().size(), campsSectionButton));
 			routesSectionButton.setMessage(sectionLabel("section.routes", dungeon.getRoutes().size(), routesSectionButton));
 		});
 		routesSectionButton.setHighlighted(section == Section.ROUTES);
 		updateRouteWidgetStates(routesSection);
-		spawnsSectionButton.setHighlighted(section == Section.SPAWNS);
 		minesSectionButton.setHighlighted(section == Section.MINES);
-		campsSectionButton.setHighlighted(section == Section.CAMPS);
+		campsSectionButton.setHighlighted(section == Section.CAMPS || section == Section.SPAWNS);
 		for (FlatButton button : campViewButtons) {
 			button.visible = campsSection;
 		}
@@ -2334,12 +2455,6 @@ public class DungeonManagementScreen extends Screen {
 			renderMineForm(context);
 			return;
 		}
-		if (section == Section.CAMPS) {
-			campList.setItems(dungeon.getCamps());
-			campList.render(context, textRenderer, mouseX, mouseY);
-			renderCampForm(context);
-			return;
-		}
 		if (section == Section.ROUTES) {
 			routeList.setItems(dungeon.getRoutes());
 			routeList.render(context, textRenderer, mouseX, mouseY);
@@ -2348,8 +2463,13 @@ public class DungeonManagementScreen extends Screen {
 			renderRouteForm(context);
 			return;
 		}
-		spawnList.setItems(dungeon.getSpawns());
-		spawnList.render(context, textRenderer, mouseX, mouseY);
+		// Camps section: the camp tree, with the form of the selected camp or spawn.
+		campTree.setItems(campTreeRows(dungeon));
+		campTree.render(context, textRenderer, mouseX, mouseY);
+		if (section == Section.CAMPS) {
+			renderCampForm(context);
+			return;
+		}
 
 		int row = formTop + 4;
 		if (formTab == FormTab.STATS) {
@@ -2670,9 +2790,8 @@ public class DungeonManagementScreen extends Screen {
 	private ScrollList<?> currentList() {
 		return switch (section) {
 			case MINES -> mineList;
-			case CAMPS -> campList;
 			case ROUTES -> routeList;
-			default -> spawnList;
+			default -> campTree;
 		};
 	}
 
