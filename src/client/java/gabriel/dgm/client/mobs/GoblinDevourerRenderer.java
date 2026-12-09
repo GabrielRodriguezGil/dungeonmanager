@@ -39,7 +39,7 @@ public class GoblinDevourerRenderer extends GeoEntityRenderer<GoblinDevourerEnti
 
 	public GoblinDevourerRenderer(EntityRendererFactory.Context context) {
 		super(context, new Model());
-		this.shadowRadius = 1.1F;
+		this.shadowRadius = 2.2F;
 		addRenderLayer(new GeoRenderLayer<>(this) {
 			@Override
 			public void render(MatrixStack poseStack, GoblinDevourerEntity animatable, BakedGeoModel bakedModel,
@@ -57,7 +57,8 @@ public class GoblinDevourerRenderer extends GeoEntityRenderer<GoblinDevourerEnti
 	public void scaleModelForRender(float widthScale, float heightScale, MatrixStack poseStack,
 			GoblinDevourerEntity animatable, BakedGeoModel model, boolean isReRender, float partialTick,
 			int packedLight, int packedOverlay) {
-		float grow = 1.0F + (GoblinDevourerEntity.MUTATED_MODEL_SCALE - 1.0F) * animatable.getGrowth(partialTick);
+		float grow = GoblinDevourerEntity.BASE_MODEL_SCALE
+			* (1.0F + (GoblinDevourerEntity.MUTATED_MODEL_SCALE - 1.0F) * animatable.getGrowth(partialTick));
 		super.scaleModelForRender(widthScale * grow, heightScale * grow, poseStack, animatable, model, isReRender,
 			partialTick, packedLight, packedOverlay);
 	}

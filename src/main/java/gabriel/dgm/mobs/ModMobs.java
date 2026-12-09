@@ -113,7 +113,7 @@ public final class ModMobs {
 	public static final EntityType<GoblinDevourerEntity> GOBLIN_DEVOURER = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_devourer"),
 		EntityType.Builder.create(GoblinDevourerEntity::new, SpawnGroup.MONSTER)
-			.setDimensions(1.5F, 2.4F)
+			.setDimensions(3.0F, 4.8F)
 			.maxTrackingRange(10)
 			.build("goblin_devourer"));
 
@@ -154,6 +154,20 @@ public final class ModMobs {
 			.makeFireImmune()
 			.maxTrackingRange(8)
 			.build("devourer_crystal"));
+
+	/**
+	 * Head of the Goblin Devourer's crystal hook (hotfix 1.49.0): the same visual-only crystal, but synced every tick
+	 * because the boss moves it.
+	 */
+	public static final EntityType<DevourerCrystalEntity> DEVOURER_HOOK = Registry.register(Registries.ENTITY_TYPE,
+		id("devourer_hook"),
+		EntityType.Builder.<DevourerCrystalEntity>create(DevourerCrystalEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.6F, 0.6F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(8)
+			.trackingTickInterval(1)
+			.build("devourer_hook"));
 
 	/** Poor goblin miner with a pickaxe (mine zones). */
 	public static final EntityType<GoblinMinerEntity> GOBLIN_MINER = Registry.register(Registries.ENTITY_TYPE,

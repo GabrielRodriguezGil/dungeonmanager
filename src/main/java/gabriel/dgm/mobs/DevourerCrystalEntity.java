@@ -28,19 +28,24 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *       ({@code emerge}).</li>
  *   <li>{@link Mode#FALL}: falls from {@link #getFallHeight()} blocks above a ceiling-crystal circle and lands when
  *       the circle resolves ({@code fall}; the renderer lowers it, nothing moves on the server).</li>
+ *   <li>{@link Mode#HOOK} (hotfix 1.49.0): the head of the crystal hook, an entity of its own type
+ *       ({@code ModMobs.DEVOURER_HOOK}, synced every tick) that the boss moves and discards itself ({@code hook}).</li>
  * </ul>
  * No collision, not summonable, never saved.
  */
 public class DevourerCrystalEntity extends Entity implements GeoEntity {
 	public enum Mode {
-		SPIKE, FALL
+		SPIKE, FALL, HOOK
 	}
 
 	/** Ticks a crystal takes to fall from the ceiling. */
 	public static final int FALL_TICKS = 12;
 	private static final int SPIKE_LIFETIME = 30;
+	/** Safety net: a hook the boss lost track of disappears after this many ticks. */
+	private static final int HOOK_LIFETIME = 60;
 	private static final RawAnimation EMERGE = RawAnimation.begin().thenPlay("emerge");
 	private static final RawAnimation FALL = RawAnimation.begin().thenLoop("fall");
+	private static final RawAnimation HOOK = RawAnimation.begin().thenLoop("hook");
 
 	private static final TrackedData<Byte> MODE =
 		DataTracker.registerData(DevourerCrystalEntity.class, TrackedDataHandlerRegistry.BYTE);
@@ -75,6 +80,20 @@ public class DevourerCrystalEntity extends Entity implements GeoEntity {
 		world.spawnEntity(crystal);
 	}
 
+	/** Head of the Goblin Devourer's crystal hook at {@code pos}, pointing along {@code yaw}. Server only. */
+	public static DevourerCrystalEntity hook(ServerWorld world, Vec3d pos, float yaw) {
+		DevourerCrystalEntity crystal = new DevourerCrystalEntity(ModMobs.DEVOURER_HOOK, world);
+		crystal.refreshPositionAndAngles(pos.x, pos.y, pos.z, yaw, 0.0F);
+		crystal.dataTracker.set(MODE, (byte) Mode.HOOK.ordinal());
+		world.spawnEntity(crystal);
+		return crystal;
+	}
+
+	/** Moves the hook head (server; the type is synced every tick so it flies smoothly). */
+	public void moveHook(Vec3d pos, float yaw) {
+		refreshPositionAndAngles(pos.x, pos.y, pos.z, yaw, 0.0F);
+	}
+
 	@Override
 	protected void initDataTracker() {
 		dataTracker.startTracking(MODE, (byte) 0);
@@ -83,7 +102,8 @@ public class DevourerCrystalEntity extends Entity implements GeoEntity {
 	}
 
 	public Mode getMode() {
-		return dataTracker.get(MODE) == Mode.FALL.ordinal() ? Mode.FALL : Mode.SPIKE;
+		byte mode = dataTracker.get(MODE);
+		return mode == Mode.FALL.ordinal() ? Mode.FALL : mode == Mode.HOOK.ordinal() ? Mode.HOOK : Mode.SPIKE;
 	}
 
 	public float getFallHeight() {
@@ -105,7 +125,11 @@ public class DevourerCrystalEntity extends Entity implements GeoEntity {
 		if (getWorld().isClient) {
 			return;
 		}
-		int lifetime = getMode() == Mode.FALL ? dataTracker.get(FALL_DURATION) : SPIKE_LIFETIME;
+		int lifetime = switch (getMode()) {
+			case FALL -> dataTracker.get(FALL_DURATION);
+			case HOOK -> HOOK_LIFETIME;
+			case SPIKE -> SPIKE_LIFETIME;
+		};
 		if (age >= lifetime) {
 			discard();
 		}
@@ -139,7 +163,11 @@ public class DevourerCrystalEntity extends Entity implements GeoEntity {
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		controllers.add(new AnimationController<>(this, "main", 0,
-			state -> state.setAndContinue(getMode() == Mode.FALL ? FALL : EMERGE)));
+			state -> state.setAndContinue(switch (getMode()) {
+				case FALL -> FALL;
+				case HOOK -> HOOK;
+				case SPIKE -> EMERGE;
+			})));
 	}
 
 	@Override

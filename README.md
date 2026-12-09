@@ -192,7 +192,7 @@ Los mobs del mod están pensados para jugadores de **nivel 50–65** de Prominen
 |---|---|---|
 | Goblin guerrero | Campamentos | Pequeño y rápido, cuerpo a cuerpo. Hace de pared. |
 | Goblin arquero | Campamentos | Dispara desde lejos y se aparta si te acercas. |
-| Goblin chamán | Campamentos | Magia de tierra: círculos en el suelo que estallan o te atrapan con raíces. ¡Sal del círculo! |
+| Goblin chamán | Campamentos | Magia de tierra: círculos en el suelo que estallan o te atrapan con raíces. Cargan rápido: ¡sal del círculo en cuanto lo veas! |
 | Gran goblin | Campamentos (tanque) | Grande y duro. Cada poco golpea el suelo y empuja a todos. Con más vida y nombre, hace de jefe del campamento. |
 | Goblin minero | Minas | Con pico; cada tercer golpe atraviesa la armadura. |
 | Gran goblin minero | Minas (jefe) | Enorme, con dos taladros; taladra todo lo que tiene delante. Rodéalo. |
@@ -200,7 +200,7 @@ Los mobs del mod están pensados para jugadores de **nivel 50–65** de Prominen
 | Goblin piromante | Desde el piso 2 | Bolas de fuego, charcos de llamas y lluvia de brasas. No te quedes quieto. |
 | Goblin jinete de lobo | Patrulla, pisos 3–5 | Rápido, con lanza larga. Golpea, se aleja y vuelve cargando. Si choca contra un muro, se queda aturdido. A media vida aúlla y potencia a los goblins cercanos. |
 | Goblin Berserker | Boss del piso 1 | Dos hachas, torbellino (después se marea: ¡pégale!), hacha bumerán, salto con círculo rojo y furia a media vida, cuando llama a dos guerreros. |
-| Chamán devorador | Boss del piso 5 | Se queda a media distancia: erupciones bajo cada jugador, una línea de zarzas que te atrapa, un temblor si te pegas a él y calaveras en llamas que te persiguen (¡derríbalas de un golpe o una flecha!). A tres cuartos de vida llama a un chamán y un arquero. A media vida se come un cristal de maná y muta en la Abominación del cúmulo: crece, le brotan cristales y pelea cuerpo a cuerpo con un zarpazo, un rayo de maná que barre por delante y una fila de cristales que brota del suelo. Levanta tres pilares de cristal que casi lo hacen inmune: rómpelos todos y se queda aturdido unos segundos, recibiendo más daño. Al final de la pelea se vuelve inestable, pega más fuerte y caen cristales del techo. La sala necesita al menos 4 bloques de alto. |
+| Chamán devorador | Boss del piso 5 | Un goblin enorme, de casi 5 bloques de alto (más de 6 cuando muta). Se queda a media distancia: erupciones bajo cada jugador, una línea de zarzas que te atrapa, un temblor si te pegas a él y calaveras en llamas que te persiguen (¡derríbalas de un golpe o una flecha!). A tres cuartos de vida llama a tres chamanes y tres arqueros. A media vida se come un cristal de maná y muta en la Abominación del cúmulo: crece, le brotan cristales y pelea cuerpo a cuerpo con un zarpazo, un rayo de maná que barre por delante y una fila de cristales que brota del suelo. Cada cierto tiempo lanza un gancho de cristal al jugador que esté más lejos: lo arrastra hasta él y le da un golpe, y no se puede esquivar. Levanta tres pilares de cristal que casi lo hacen inmune: rómpelos todos y se queda aturdido unos segundos, recibiendo más daño. Al final de la pelea se vuelve inestable, pega más fuerte y caen cristales del techo. La sala necesita al menos 7 bloques de alto. |
 | Acólito de la Luz | Facción Luminar | Mago de luz que dispara a distancia. |
 
 Todos tienen su **huevo** en la pestaña *Dungeon Manager* del creativo.

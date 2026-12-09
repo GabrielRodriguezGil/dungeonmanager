@@ -21,9 +21,9 @@ public class GoblinShamanSpellGoal extends Goal {
 	/** One spell: circle size, warning time, how long the shaman stays casting and its cooldowns. */
 	private enum Spell {
 		ERUPTION(ShamanCircleEntity.Kind.ERUPTION, GoblinShamanEntity.CAST_CIRCLE_ID,
-			GoblinShamanEntity.ERUPTION_DAMAGE_FACTOR, 2.5F, 24, 30, 120, 30),
+			GoblinShamanEntity.ERUPTION_DAMAGE_FACTOR, 2.5F, 16, 30, 120, 30),
 		ROOTS(ShamanCircleEntity.Kind.ROOTS, GoblinShamanEntity.CAST_ROOTS_ID,
-			GoblinShamanEntity.ROOTS_DAMAGE_FACTOR, 1.2F, 16, 20, 240, 80);
+			GoblinShamanEntity.ROOTS_DAMAGE_FACTOR, 1.2F, 11, 20, 240, 80);
 
 		final ShamanCircleEntity.Kind kind;
 		final int animation;

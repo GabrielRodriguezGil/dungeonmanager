@@ -822,6 +822,38 @@ def slam():
     })}
 
 
+def tremor():
+    # Tremor (hotfix 1.49.0, 1.3 s): the slam with the staff driven into the ground at 0.8 s instead of 1.2 s, so it
+    # matches the shorter warning. "slam" itself stays for the pillars (impact at 1.2 s).
+    T = [0.0, 0.35, 0.6, 0.73, 0.8, 1.05, 1.3]
+    anim = slam()
+    anim["animation_length"] = 1.3
+    anim["bones"] = track(T, {
+        "right_arm": {"rotation": [Z, [-140, 0, -35], [-150, 0, -35], [-90, 0, -25], [-45, 0, -15], [-40, 0, -15], Z]},
+        "staff": {"rotation": [Z, [-10, 0, 35], [-10, 0, 35], [10, 0, 25], [25, 0, 15], [22, 0, 15], Z]},
+        "left_arm": {"rotation": [Z, [-110, 0, 25], [-120, 0, 30], [-80, 0, 10], [-40, 0, -5], [-35, 0, -10], Z]},
+        "body": {"rotation": [Z, [-16, 0, 0], [-18, 0, 0], [5, 0, 0], [22, 0, 0], [18, 0, 0], Z],
+                 "position": [Z, [0, 1, 0], [0, 1.25, 0], [0, 0, 0], [0, -2, 0], [0, -1.5, 0], Z]},
+        "head": {"rotation": [Z, [-20, 0, 0], [-22, 0, 0], [0, 0, 0], [10, 0, 0], [8, 0, 0], Z]},
+        "loincloth": {"rotation": [Z, [6, 0, 0], [6, 0, 0], Z, [-12, 0, 0], [-8, 0, 0], Z]},
+    })
+    return anim
+
+
+def hook():
+    # Crystal hook (hotfix 1.49.0, 2.0 s): pulls the claw back for 0.6 s (the warning), throws it forward at 0.6 s,
+    # holds it out while it drags the player in, and slams it down on them at ~1.4 s.
+    T = [0.0, 0.5, 0.6, 0.75, 1.3, 1.45, 1.6, 2.0]
+    return {"loop": False, "animation_length": 2.0, "bones": track(T, {
+        "body": {"rotation": [Z, [-10, -20, 0], [-12, -25, 0], [8, 15, 0], [6, 10, 0], [-14, 0, 0], [20, 0, 0], Z]},
+        "left_arm": {"rotation": [Z, [-30, 0, 70], [-35, 0, 75], [-95, 0, 5], [-90, 0, 5], [-165, 0, 10],
+                                  [-40, 0, 0], Z]},
+        "claw": {"rotation": [Z, [-20, 0, 0], [-25, 0, 0], [-35, 0, 0], [-30, 0, 0], [-50, 0, 0], [35, 0, 0], Z]},
+        "right_arm": {"rotation": [Z, [10, 0, 10], [12, 0, 12], [-10, 0, 5], [-10, 0, 5], [-20, 0, 0], [5, 0, 0], Z]},
+        "head": {"rotation": [Z, [-10, 0, 0], [-12, 0, 0], [5, 0, 0], [5, 0, 0], [-15, 0, 0], [12, 0, 0], Z]},
+    })}
+
+
 def throw_skull():
     # Skull throw (1.0 s): reaches over its shoulder to the sticks on its back and hurls the skull at 0.6 s.
     T = [0.0, 0.3, 0.45, 0.6, 0.75, 1.0]
@@ -873,8 +905,9 @@ def claw():
 def beam():
     # Mana beam (3.5 s): throws its head back and spreads its arms for 1 s (the warning), then leans forward and
     # holds the pose while the beam sweeps (the entity itself turns), and recovers.
-    T = [0.0, 0.5, 1.0, 3.0, 3.5]
-    return {"loop": False, "animation_length": 3.5, "bones": track(T, {
+    # Hotfix 1.49.0: the warning is 0.7 s (was 1 s), so the whole animation is 0.3 s shorter.
+    T = [0.0, 0.35, 0.7, 2.7, 3.2]
+    return {"loop": False, "animation_length": 3.2, "bones": track(T, {
         "body": {"rotation": [Z, [-15, 0, 0], [-6, 0, 0], [-6, 0, 0], Z]},
         "head": {"rotation": [Z, [-30, 0, 0], [12, 0, 0], [12, 0, 0], Z]},
         "left_arm": {"rotation": [Z, [-60, 0, -70], [-80, 0, -50], [-80, 0, -50], Z]},
@@ -927,6 +960,7 @@ def write_animations():
         "cast_circle": cast_circle(),
         "cast_brambles": cast_brambles(),
         "slam": slam(),
+        "tremor": tremor(),
         "throw_skull": throw_skull(),
         "devour": devour(),
         # Mutated (phase 2): more hunched, arms wider, heavier breath.
@@ -935,6 +969,7 @@ def write_animations():
         "claw": claw(),
         "beam": beam(),
         "crystal_line": crystal_line(),
+        "hook": hook(),
         "stunned": stunned(),
     }
     with open(ANIM, "w", encoding="utf-8", newline="\n") as f:

@@ -6,7 +6,7 @@ import net.minecraft.entity.ai.goal.Goal;
 
 /**
  * Call of the tribe of the {@link GoblinDevourerEntity}: the first time it drops below 75% health it stops, lifts its
- * staff and a goblin shaman and a goblin archer join the fight ({@link GoblinDevourerEntity#callTribe}). Once per
+ * staff and three goblin shamans and three goblin archers join the fight (hotfix 1.49.0, was one of each) ({@link GoblinDevourerEntity#callTribe}). Once per
  * fight (kept in the NBT); a combat reset allows it again. It waits for a running attack to finish.
  */
 public class GoblinDevourerTribeCallGoal extends Goal {

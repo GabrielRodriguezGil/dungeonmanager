@@ -230,7 +230,13 @@ def spike_animations():
         "crystal": {"rotation": keyed([(0.0, [180, 0, 0]), (0.5, [180, 180, 0]), (1.0, [180, 360, 0])]),
                     "position": keyed([(0.0, [0, 22, 0]), (1.0, [0, 22, 0])])},
     }}
-    return {"emerge": emerge, "fall": fall}
+    # Crystal hook of the Goblin Devourer's phase 2 (hotfix 1.49.0): lying with the tip forward (-z), towards the
+    # player it was thrown at, with a slight wobble while it flies and drags.
+    hook = {"loop": True, "animation_length": 0.5, "bones": {
+        "crystal": {"rotation": keyed([(0.0, [90, 0, 0]), (0.25, [90, 0, 8]), (0.5, [90, 0, 0])]),
+                    "scale": keyed([(0.0, [0.8, 0.8, 0.8]), (0.5, [0.8, 0.8, 0.8])])},
+    }}
+    return {"emerge": emerge, "fall": fall, "hook": hook}
 
 
 def write_anim(name, animations):

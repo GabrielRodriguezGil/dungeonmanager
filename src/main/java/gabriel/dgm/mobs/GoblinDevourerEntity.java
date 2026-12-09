@@ -115,12 +115,17 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	public static final RegistryKey<DamageType> CLAW_DAMAGE_TYPE = damageType("goblin_devourer_claw");
 	public static final RegistryKey<DamageType> CRYSTAL_CLAW_DAMAGE_TYPE = damageType("goblin_devourer_crystal_claw");
 	public static final RegistryKey<DamageType> BEAM_DAMAGE_TYPE = damageType("goblin_devourer_beam");
+	public static final RegistryKey<DamageType> HOOK_DAMAGE_TYPE = damageType("goblin_devourer_hook");
 	public static final RegistryKey<DamageType> CRYSTAL_ROW_DAMAGE_TYPE = damageType("goblin_devourer_crystal_row");
 	public static final RegistryKey<DamageType> FALLING_CRYSTAL_DAMAGE_TYPE =
 		damageType("goblin_devourer_falling_crystal");
 
-	/** Set to false to disable the shaman and the archer called at 75%. */
+	/** Set to false to disable the shamans and archers called at 75%. */
 	public static final boolean REINFORCEMENTS_ENABLED = true;
+	/** Goblins called by the tribe call (hotfix 1.49.0: 3 shamans and 3 archers, was 1 + 1). */
+	public static final int REINFORCEMENT_COUNT = 6;
+	/** Gap between its body and the ring where the reinforcements appear. */
+	private static final double REINFORCEMENT_RING_GAP = 1.5D;
 	/** Below this fraction of its max health it calls the tribe (once). */
 	public static final float CALL_HEALTH_FRACTION = 0.75F;
 	/** Below this fraction of its max health it devours the core and mutates (once). */
@@ -128,21 +133,21 @@ public class GoblinDevourerEntity extends GoblinEntity {
 
 	/** Eruption: radius, warning (ticks) and damage = attack_damage x factor. */
 	public static final float ERUPTION_RADIUS = 2.5F;
-	public static final int ERUPTION_WARMUP = 30;
+	public static final int ERUPTION_WARMUP = 20;
 	public static final float ERUPTION_DAMAGE_FACTOR = 1.0F;
 	/** Brambles: circles of this radius every {@link #BRAMBLES_SPACING} blocks up to {@link #BRAMBLES_LENGTH}. */
 	public static final float BRAMBLES_RADIUS = 1.0F;
 	public static final double BRAMBLES_SPACING = 1.5D;
 	public static final double BRAMBLES_LENGTH = 12.0D;
 	/** Warning of the first bramble circle; each next one bursts {@link #BRAMBLES_STEP_TICKS} later. */
-	public static final int BRAMBLES_WARMUP = 16;
+	public static final int BRAMBLES_WARMUP = 11;
 	public static final int BRAMBLES_STEP_TICKS = 3;
 	public static final float BRAMBLES_DAMAGE_FACTOR = 0.4F;
 	/** Ticks during which a player already hurt by a row of brambles is not hurt again by the same row. */
 	private static final int BRAMBLE_HIT_WINDOW = 60;
 	/** Tremor: radius around the boss, warning (ticks), damage = attack_damage x factor and push. */
-	public static final float TREMOR_RADIUS = 5.0F;
-	public static final int TREMOR_WARMUP = 24;
+	public static final float TREMOR_RADIUS = 6.5F;
+	public static final int TREMOR_WARMUP = 16;
 	public static final double TREMOR_TRIGGER_DISTANCE = 4.0D;
 	private static final float TREMOR_DAMAGE_FACTOR = 1.2F;
 	private static final double TREMOR_KNOCKBACK = 1.2D;
@@ -153,12 +158,12 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	public static final int SKULL_RETURN_TICKS = 400;
 	public static final int SKULL_COUNT = 4;
 	/** Claw swipe: reach (horizontal, from the boss's edge), damage = attack_damage x factor and push. */
-	public static final double SWIPE_REACH = 2.0D;
+	public static final double SWIPE_REACH = 2.5D;
 	private static final float SWIPE_DAMAGE_FACTOR = 1.0F;
 	private static final double SWIPE_KNOCKBACK = 1.0D;
 	private static final double SWIPE_LIFT = 0.25D;
 	/** Roar after devouring the core: push radius and strength (no damage). */
-	public static final double ROAR_RADIUS = 6.0D;
+	public static final double ROAR_RADIUS = 7.5D;
 	private static final double ROAR_KNOCKBACK = 1.3D;
 	private static final double ROAR_LIFT = 0.35D;
 	/** Ranged attacks look for players up to this distance. */
@@ -167,7 +172,12 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	private static final float MUTATED_MANA_BONUS = 0.2F;
 	private static final double MUTATED_ARMOR_BONUS = 4.0D;
 	private static final UUID MUTATED_ARMOR_ID = UUID.fromString("5d0f2b9a-3c4e-4f7a-9a51-30a0de7d3c30");
-	public static final EntityDimensions MUTATED_DIMENSIONS = EntityDimensions.changing(1.8F, 3.2F);
+	public static final EntityDimensions MUTATED_DIMENSIONS = EntityDimensions.changing(3.6F, 6.4F);
+	/**
+	 * Scale of the whole model (hotfix 1.49.0: twice the size of fase 30, so it looks like a boss). The hitbox of
+	 * {@code ModMobs.GOBLIN_DEVOURER} and {@link #MUTATED_DIMENSIONS} are doubled to match.
+	 */
+	public static final float BASE_MODEL_SCALE = 2.0F;
 	/** Visual scale of the model once it has grown (the renderer eases into it over {@link #GROW_TICKS}). */
 	public static final float MUTATED_MODEL_SCALE = 1.3F;
 	private static final int GROW_TICKS = 20;
@@ -188,14 +198,14 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	/** Retry when no pillar found room. */
 	private static final int PILLAR_RETRY_TICKS = 100;
 	/** Crystal claw: reach (from the boss's edge), damage = attack_damage x factor and push. */
-	public static final double CRYSTAL_CLAW_REACH = 2.5D;
+	public static final double CRYSTAL_CLAW_REACH = 3.0D;
 	private static final float CRYSTAL_CLAW_DAMAGE_FACTOR = 1.5F;
 	private static final double CRYSTAL_CLAW_KNOCKBACK = 1.2D;
 	private static final double CRYSTAL_CLAW_LIFT = 0.3D;
 	/** Mana beam: length, half of the swept angle, warning and sweep (ticks), damage and half-width. */
 	public static final double BEAM_LENGTH = 12.0D;
 	public static final float BEAM_HALF_ANGLE = 45.0F;
-	public static final int BEAM_WARMUP = 20;
+	public static final int BEAM_WARMUP = 14;
 	public static final int BEAM_SWEEP_TICKS = 40;
 	private static final float BEAM_DAMAGE_FACTOR = 1.2F;
 	private static final double BEAM_HIT_RADIUS = 0.9D;
@@ -204,16 +214,28 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	public static final float CRYSTAL_ROW_RADIUS = 1.2F;
 	public static final double CRYSTAL_ROW_SPACING = 1.5D;
 	public static final double CRYSTAL_ROW_LENGTH = 14.0D;
-	public static final int CRYSTAL_ROW_WARMUP = 18;
+	public static final int CRYSTAL_ROW_WARMUP = 12;
 	public static final int CRYSTAL_ROW_STEP_TICKS = 2;
 	private static final float CRYSTAL_ROW_DAMAGE_FACTOR = 0.9F;
+	/**
+	 * Crystal hook (hotfix 1.49.0): it hooks the farthest visible player between {@link #HOOK_MIN_DISTANCE} and
+	 * {@link #HOOK_RANGE} blocks, drags them to it and strikes them. It cannot miss once thrown.
+	 */
+	public static final double HOOK_MIN_DISTANCE = 6.0D;
+	public static final double HOOK_RANGE = 20.0D;
+	/** Fastest drag (blocks per tick) and the edge distance at which the drag stops. */
+	private static final double HOOK_PULL_SPEED = 1.6D;
+	private static final double HOOK_STOP_DISTANCE = 1.0D;
+	private static final float HOOK_DAMAGE_FACTOR = 1.3F;
+	private static final double HOOK_KNOCKBACK = 0.6D;
+	private static final double HOOK_LIFT = 0.3D;
 	/** Unstable: below this fraction of its max health; damage bonus; ceiling crystals. */
 	public static final float UNSTABLE_HEALTH_FRACTION = 0.2F;
 	private static final double UNSTABLE_DAMAGE_BONUS = 0.25D;
 	private static final UUID UNSTABLE_DAMAGE_ID = UUID.fromString("5d0f2b9a-3c4e-4f7a-9a51-30b0de7d3c32");
 	public static final int FALL_INTERVAL = 60;
 	private static final float FALL_RADIUS = 1.5F;
-	private static final int FALL_WARMUP = 30;
+	private static final int FALL_WARMUP = 20;
 	private static final float FALL_DAMAGE_FACTOR = 1.0F;
 	/** The extra ceiling crystal lands this far (min-max) from a random player. */
 	private static final double FALL_RANDOM_MIN = 2.0D;
@@ -232,7 +254,9 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	public enum State {
 		NONE, SWIPE, ERUPTION, BRAMBLES, SLAM, THROW, CALL, DEVOUR,
 		/** Phase 2 (fase 30b). */
-		CLAW, BEAM, CRYSTAL_LINE, SUMMON, STUNNED;
+		CLAW, BEAM, CRYSTAL_LINE, SUMMON, STUNNED,
+		/** Hotfix 1.49.0: the crystal hook. */
+		HOOK;
 
 		private static final State[] VALUES = values();
 
@@ -255,6 +279,9 @@ public class GoblinDevourerEntity extends GoblinEntity {
 	private static final RawAnimation CAST_CIRCLE = RawAnimation.begin().thenPlay("cast_circle");
 	private static final RawAnimation CAST_BRAMBLES = RawAnimation.begin().thenPlay("cast_brambles");
 	private static final RawAnimation SLAM = RawAnimation.begin().thenPlay("slam");
+	/** The tremor's slam, faster (hotfix 1.49.0); the pillars keep using {@link #SLAM}. */
+	private static final RawAnimation TREMOR = RawAnimation.begin().thenPlay("tremor");
+	private static final RawAnimation HOOK = RawAnimation.begin().thenPlay("hook");
 	private static final RawAnimation THROW_SKULL = RawAnimation.begin().thenPlay("throw_skull");
 	private static final RawAnimation DEVOUR = RawAnimation.begin().thenPlayAndHold("devour");
 	private static final RawAnimation CLAW = RawAnimation.begin().thenPlay("claw");
@@ -507,7 +534,8 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		float damage = attackDamage() * BRAMBLES_DAMAGE_FACTOR;
 		int steps = (int) Math.floor(BRAMBLES_LENGTH / BRAMBLES_SPACING);
 		for (int i = 1; i <= steps; i++) {
-			Vec3d point = getPos().add(direction.multiply(i * BRAMBLES_SPACING)).add(0.0D, 1.0D, 0.0D);
+			Vec3d point = getPos().add(direction.multiply(getWidth() / 2.0D + (i - 1) * BRAMBLES_SPACING + 0.5D))
+				.add(0.0D, 1.0D, 0.0D);
 			ShamanCircleEntity.cast(world, this, point, ShamanCircleEntity.Kind.ROOTS, BRAMBLES_RADIUS,
 				BRAMBLES_WARMUP + (i - 1) * BRAMBLES_STEP_TICKS, damage, BRAMBLES_DAMAGE_TYPE);
 		}
@@ -626,7 +654,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 
 	/** World position of skull {@code index} on its back, roughly (follows the body's yaw and the growth). */
 	public Vec3d skullPos(int index) {
-		double scale = (isMutated() ? MUTATED_MODEL_SCALE : 1.0F) / 16.0D;
+		double scale = BASE_MODEL_SCALE * (isMutated() ? MUTATED_MODEL_SCALE : 1.0F) / 16.0D;
 		double[] offset = SKULL_OFFSETS[index];
 		return modelPoint(offset[0] * scale, offset[1] * scale, offset[2] * scale);
 	}
@@ -667,11 +695,159 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			1.0F, 0.8F);
 	}
 
+	/** Its claw (left hand), roughly, in world coordinates (follows the body's yaw and its size). */
+	public Vec3d clawPos() {
+		float grown = BASE_MODEL_SCALE * (isMutated() ? MUTATED_MODEL_SCALE : 1.0F);
+		return modelPoint(0.9D * grown, getHeight() * 0.6D, -0.3D * grown);
+	}
+
+	// ------------------------------------------------------------------ crystal hook (hotfix 1.49.0)
+
+	/** The farthest visible player it can hook ({@link #HOOK_MIN_DISTANCE}-{@link #HOOK_RANGE}), or null. */
+	public PlayerEntity findHookTarget() {
+		List<PlayerEntity> players = findPlayers(HOOK_RANGE);
+		for (int i = players.size() - 1; i >= 0; i--) {
+			PlayerEntity player = players.get(i);
+			if (canHurt(player) && edgeDistanceTo(player) >= HOOK_MIN_DISTANCE) {
+				return player;
+			}
+		}
+		return null;
+	}
+
+	/** Warning of the hook: a growl and a cyan line from its claw to the chosen player. Server only. */
+	public void hookWarning(PlayerEntity target, boolean first) {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		if (first) {
+			world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_RAVAGER_ROAR, getSoundCategory(), 1.2F,
+				1.3F);
+			world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE,
+				getSoundCategory(), 2.0F, 0.6F);
+		}
+		Vec3d from = clawPos();
+		Vec3d to = target.getPos().add(0.0D, target.getHeight() * 0.5D, 0.0D);
+		double length = from.distanceTo(to);
+		Vec3d step = to.subtract(from).normalize().multiply(0.6D);
+		Vec3d at = from;
+		for (double d = 0.0D; d < length; d += 0.6D) {
+			world.spawnParticles(CYAN_DUST, at.x, at.y, at.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
+			at = at.add(step);
+		}
+		world.spawnParticles(CYAN_DUST, from.x, from.y, from.z, 6, 0.25D, 0.25D, 0.25D, 0.0D);
+		world.spawnParticles(ParticleTypes.END_ROD, to.x, to.y, to.z, 2, 0.3D, 0.4D, 0.3D, 0.01D);
+	}
+
+	/** The hook leaves its claw. Server only. */
+	public DevourerCrystalEntity throwHook(PlayerEntity target) {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return null;
+		}
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_TRIDENT_THROW, getSoundCategory(), 2.0F,
+			0.5F);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, getSoundCategory(),
+			1.6F, 0.6F);
+		return DevourerCrystalEntity.hook(world, clawPos(), yawTowards(target.getPos()));
+	}
+
+	/**
+	 * Places the hook head {@code progress} (0-1) of the way from its claw to {@code target} and draws the chain.
+	 * Server only.
+	 */
+	public void flyHook(DevourerCrystalEntity hook, PlayerEntity target, float progress) {
+		Vec3d from = clawPos();
+		Vec3d to = target.getPos().add(0.0D, target.getHeight() * 0.5D, 0.0D);
+		hook.moveHook(from.lerp(to, MathHelper.clamp(progress, 0.0F, 1.0F)), yawTowards(target.getPos()));
+		drawHookChain(hook.getPos());
+	}
+
+	/** The hook bites: sound and sparks on the player. Server only. */
+	public void hookLatch(PlayerEntity target) {
+		if (getWorld() instanceof ServerWorld world) {
+			world.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ITEM_TRIDENT_HIT,
+				getSoundCategory(), 1.6F, 0.6F);
+			world.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BLOCK_CHAIN_PLACE,
+				getSoundCategory(), 1.6F, 0.5F);
+			world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getBodyY(0.5D), target.getZ(),
+				12, 0.3D, 0.4D, 0.3D, 0.1D);
+		}
+	}
+
+	/**
+	 * One tick of the drag: pulls {@code target} towards it (ignoring knockback resistance: it is a chain, not a
+	 * push) and keeps the hook head on them. Returns true once the player is next to it. Server only.
+	 */
+	public boolean pullHooked(DevourerCrystalEntity hook, PlayerEntity target) {
+		double edge = edgeDistanceTo(target);
+		Vec3d chest = target.getPos().add(0.0D, target.getHeight() * 0.5D, 0.0D);
+		if (hook != null) {
+			hook.moveHook(chest, yawTowards(target.getPos()));
+			drawHookChain(chest);
+		}
+		if (edge <= HOOK_STOP_DISTANCE) {
+			target.setVelocity(target.getVelocity().multiply(0.2D, 1.0D, 0.2D));
+			target.velocityModified = true;
+			return true;
+		}
+		Vec3d direction = new Vec3d(getX() - target.getX(), 0.0D, getZ() - target.getZ()).normalize();
+		double speed = Math.min(HOOK_PULL_SPEED, Math.max(0.5D, edge - HOOK_STOP_DISTANCE + 0.2D));
+		target.setVelocity(direction.x * speed, target.isOnGround() ? 0.25D : Math.max(-0.2D,
+			target.getVelocity().y), direction.z * speed);
+		target.velocityModified = true;
+		target.fallDistance = 0.0F;
+		return false;
+	}
+
+	/** The strike at the end of the drag: heavy damage and a short push. Always lands. Server only. */
+	public void hookStrike(PlayerEntity target) {
+		if (!(getWorld() instanceof ServerWorld world) || !canHurt(target)) {
+			return;
+		}
+		double dx = target.getX() - getX();
+		double dz = target.getZ() - getZ();
+		if (ManaDamage.damage(target, source(world, HOOK_DAMAGE_TYPE), attackDamage() * HOOK_DAMAGE_FACTOR,
+				getManaShare())) {
+			pushAway(target, dx, dz, Math.sqrt(dx * dx + dz * dz), HOOK_KNOCKBACK, HOOK_LIFT);
+		}
+		world.spawnParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), target.getBodyY(0.5D), target.getZ(), 1,
+			0.0D, 0.0D, 0.0D, 0.0D);
+		world.spawnParticles(CYAN_DUST, target.getX(), target.getBodyY(0.5D), target.getZ(), 20, 0.5D, 0.5D, 0.5D,
+			0.0D);
+		world.spawnParticles(ParticleTypes.END_ROD, target.getX(), target.getBodyY(0.5D), target.getZ(), 10, 0.3D,
+			0.3D, 0.3D, 0.08D);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, getSoundCategory(),
+			1.6F, 0.5F);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, getSoundCategory(),
+			1.6F, 0.6F);
+	}
+
+	/** The mana chain from its claw to the hook head. */
+	private void drawHookChain(Vec3d head) {
+		if (!(getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		Vec3d from = clawPos();
+		double length = from.distanceTo(head);
+		if (length < 0.1D) {
+			return;
+		}
+		Vec3d step = head.subtract(from).multiply(0.4D / length);
+		Vec3d at = from;
+		for (double d = 0.0D; d < length; d += 0.4D) {
+			world.spawnParticles(CYAN_DUST, at.x, at.y, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+			at = at.add(step);
+		}
+		if (age % 2 == 0) {
+			world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, head.x, head.y, head.z, 2, 0.1D, 0.1D, 0.1D, 0.02D);
+		}
+	}
+
 	/** Warning before the crystal claw: a growl and a glint on the claw. */
 	public void playClawWarning() {
 		playSound(SoundEvents.ENTITY_RAVAGER_ATTACK, 1.4F, 0.6F);
 		if (getWorld() instanceof ServerWorld world) {
-			Vec3d claw = modelPoint(0.9D * MUTATED_MODEL_SCALE, getHeight() * 0.75D, -0.3D);
+			Vec3d claw = clawPos();
 			world.spawnParticles(CYAN_DUST, claw.x, claw.y, claw.z, 10, 0.2D, 0.2D, 0.2D, 0.0D);
 		}
 	}
@@ -914,7 +1090,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			getSoundCategory(), 2.0F, 0.5F);
 	}
 
-	/** Call of the tribe: a goblin shaman and a goblin archer join the fight. Server only. */
+	/** Call of the tribe: three goblin shamans and three goblin archers join the fight. Server only. */
 	public void callTribe() {
 		if (!(getWorld() instanceof ServerWorld world)) {
 			return;
@@ -924,17 +1100,25 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			1.3F);
 		world.spawnParticles(GREEN_DUST, getX(), getY() + 2.0D, getZ(), 30, 0.6D, 0.6D, 0.6D, 0.0D);
 		if (REINFORCEMENTS_ENABLED) {
-			summon(world, ModMobs.GOBLIN_SHAMAN, 2.5D);
-			summon(world, ModMobs.GOBLIN_ARCHER, -2.5D);
+			// Hotfix 1.49.0: 3 shamans and 3 archers, alternating in a ring around it (shamans at the front).
+			for (int i = 0; i < REINFORCEMENT_COUNT; i++) {
+				double angle = Math.PI * 2.0D * i / REINFORCEMENT_COUNT;
+				summon(world, i % 2 == 0 ? ModMobs.GOBLIN_SHAMAN : ModMobs.GOBLIN_ARCHER, angle);
+			}
 		}
 	}
 
-	private void summon(ServerWorld world, EntityType<? extends DungeonMobEntity> type, double side) {
+	/** Spawns one reinforcement on the ring around it, {@code angle} radians from its front. */
+	private void summon(ServerWorld world, EntityType<? extends DungeonMobEntity> type, double angle) {
 		DungeonMobEntity goblin = type.create(world);
 		if (goblin == null) {
 			return;
 		}
-		Vec3d at = modelPoint(side, 0.0D, 1.0D);
+		double ring = getWidth() * 0.5D + REINFORCEMENT_RING_GAP;
+		Vec3d at = modelPoint(Math.sin(angle) * ring, 0.0D, -Math.cos(angle) * ring);
+		if (getCampArea() != null) {
+			at = clampIntoCampArea(at);
+		}
 		goblin.refreshPositionAndAngles(at.x, getY(), at.z, getYaw(), 0.0F);
 		if (!world.isSpaceEmpty(goblin)) {
 			goblin.refreshPositionAndAngles(getX(), getY(), getZ(), getYaw(), 0.0F);
@@ -957,7 +1141,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 
 	/** Where the claw digs (in front, on its left), at ground level. */
 	private Vec3d clawGroundPos() {
-		return modelPoint(0.8D, 0.1D, -0.9D);
+		return modelPoint(0.8D * BASE_MODEL_SCALE, 0.1D, -0.9D * BASE_MODEL_SCALE);
 	}
 
 	/** Transition effects, by tick of the {@link GoblinDevourerDevourGoal} (0-59). Server only. */
@@ -984,7 +1168,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		if (tick >= 17 && tick <= 36) {
 			// The mana crystal comes out of the ground and rises to its mouth.
 			double rise = (tick - 17) / 19.0D;
-			Vec3d core = claw.lerp(modelPoint(0.2D, getHeight() * 0.8D, -0.5D), rise);
+			Vec3d core = claw.lerp(modelPoint(0.2D * BASE_MODEL_SCALE, getHeight() * 0.8D, -0.5D * BASE_MODEL_SCALE), rise);
 			world.spawnParticles(CYAN_DUST, core.x, core.y + 0.2D, core.z, 4, 0.15D, 0.15D, 0.15D, 0.0D);
 			world.spawnParticles(ParticleTypes.END_ROD, core.x, core.y + 0.2D, core.z, 1, 0.1D, 0.1D, 0.1D, 0.02D);
 			if (tick == 18) {
@@ -993,7 +1177,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			}
 		}
 		if (tick == 38) {
-			Vec3d mouth = modelPoint(0.0D, getHeight() * 0.8D, -0.5D);
+			Vec3d mouth = modelPoint(0.0D, getHeight() * 0.8D, -0.5D * BASE_MODEL_SCALE);
 			world.spawnParticles(CYAN_DUST, mouth.x, mouth.y, mouth.z, 20, 0.2D, 0.2D, 0.2D, 0.0D);
 			world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_GENERIC_EAT, getSoundCategory(), 1.6F,
 				0.5F);
@@ -1332,7 +1516,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 				case SWIPE -> ATTACK;
 				case ERUPTION, CALL -> CAST_CIRCLE;
 				case BRAMBLES -> CAST_BRAMBLES;
-				case SLAM -> SLAM;
+				case SLAM -> TREMOR;
 				case THROW -> THROW_SKULL;
 				case DEVOUR -> DEVOUR;
 				case CLAW -> CLAW;
@@ -1340,6 +1524,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 				case CRYSTAL_LINE -> CRYSTAL_LINE;
 				case SUMMON -> SLAM;
 				case STUNNED -> STUNNED;
+				case HOOK -> HOOK;
 				case NONE -> null;
 			};
 			if (animation != null) {

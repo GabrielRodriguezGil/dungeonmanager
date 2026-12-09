@@ -22,13 +22,13 @@ public class GoblinPyromancerSpellGoal extends Goal {
 	private static final int EMBER_COUNT = 4;
 	private static final float EMBER_RADIUS = 1.5F;
 	/** Charge of the first ember; each next one bursts {@link #EMBER_STAGGER} ticks later. */
-	private static final int EMBER_WARMUP = 20;
+	private static final int EMBER_WARMUP = 14;
 	private static final int EMBER_STAGGER = 6;
 	/** The other embers land this far (min-max) from the target. */
 	private static final double EMBER_MIN_OFFSET = 1.5D;
 	private static final double EMBER_MAX_OFFSET = 3.0D;
 	private static final float POOL_RADIUS = 2.5F;
-	private static final int POOL_WARMUP = 24;
+	private static final int POOL_WARMUP = 16;
 	/** Tick of the fireball cast when the fireball leaves the hand (matches cast_fireball). */
 	private static final int FIREBALL_RELEASE_TICK = 8;
 

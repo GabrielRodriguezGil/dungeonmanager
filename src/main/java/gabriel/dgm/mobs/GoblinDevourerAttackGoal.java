@@ -20,13 +20,15 @@ import net.minecraft.util.math.Vec3d;
  *   <li><b>Claw swipe</b> when its target is in reach: {@link #SWIPE_WINDUP} ticks (0.4 s) of warning, then the hit
  *       if the target did not step back.</li>
  *   <li><b>Tremor</b> when a player is within {@link GoblinDevourerEntity#TREMOR_TRIGGER_DISTANCE} blocks: a red
- *       circle around it and the impact {@link GoblinDevourerEntity#TREMOR_WARMUP} ticks later (1.2 s).</li>
+ *       circle around it and the impact {@link GoblinDevourerEntity#TREMOR_WARMUP} ticks later (0.8 s).</li>
  *   <li><b>Wandering skulls</b> while it has skulls on its back.</li>
  *   <li><b>Multiple eruption</b> and <b>brambles</b>.</li>
  * </ol>
  * <b>Phase 2</b> (fase 30b), in order of preference:
  * <ol>
  *   <li><b>Crystal pillars</b> when a new set is due: it drives its staff into the ground and they rise.</li>
+ *   <li><b>Crystal hook</b> (hotfix 1.49.0) when a player stands far from it: {@link #HOOK_THROW} ticks of warning,
+ *       then the hook flies to them, drags them in and it strikes at {@link #HOOK_STRIKE}. It cannot miss.</li>
  *   <li><b>Crystal claw</b> when its target is in reach: {@link #CLAW_WINDUP} ticks (0.5 s) of warning.</li>
  *   <li><b>Mana beam</b>: marks the 90 degree fan in front of it for {@link GoblinDevourerEntity#BEAM_WARMUP} ticks
  *       and sweeps it from one edge to the other in {@link GoblinDevourerEntity#BEAM_SWEEP_TICKS} ticks.</li>
@@ -42,6 +44,10 @@ public class GoblinDevourerAttackGoal extends Goal {
 	private static final int SUMMON_IMPACT = 24;
 	/** The beam is only cast with a player within its length (plus a little). */
 	private static final double BEAM_TRIGGER_DISTANCE = GoblinDevourerEntity.BEAM_LENGTH + 2.0D;
+	/** Crystal hook: throw, latch (end of the flight), last tick of the drag and strike (matches "hook"). */
+	private static final int HOOK_THROW = 12;
+	private static final int HOOK_LATCH = 16;
+	private static final int HOOK_STRIKE = 29;
 	/** Ticks after any attack before the next one can start. */
 	private static final int GAP_TICKS = 20;
 
@@ -51,7 +57,7 @@ public class GoblinDevourerAttackGoal extends Goal {
 	 */
 	private enum Attack {
 		SWIPE(GoblinDevourerEntity.State.SWIPE, 14, 30, 0),
-		TREMOR(GoblinDevourerEntity.State.SLAM, 34, 280, 100),
+		TREMOR(GoblinDevourerEntity.State.SLAM, 26, 280, 100),
 		SKULLS(GoblinDevourerEntity.State.THROW, 20, 300, 160),
 		ERUPTION(GoblinDevourerEntity.State.ERUPTION, 30, 200, 40),
 		BRAMBLES(GoblinDevourerEntity.State.BRAMBLES, 30, 240, 120),
@@ -59,11 +65,8 @@ public class GoblinDevourerAttackGoal extends Goal {
 		BEAM(GoblinDevourerEntity.State.BEAM, GoblinDevourerEntity.BEAM_WARMUP + GoblinDevourerEntity.BEAM_SWEEP_TICKS
 			+ 10, 240, 100),
 		CRYSTAL_ROW(GoblinDevourerEntity.State.CRYSTAL_LINE, 30, 200, 60),
-		PILLARS(GoblinDevourerEntity.State.SUMMON, 34, 0, 0);
-
-		boolean isPhaseTwo() {
-			return ordinal() >= CLAW.ordinal();
-		}
+		PILLARS(GoblinDevourerEntity.State.SUMMON, 34, 0, 0),
+		HOOK(GoblinDevourerEntity.State.HOOK, 40, 280, 120);
 
 		final GoblinDevourerEntity.State state;
 		final int duration;
@@ -92,6 +95,10 @@ public class GoblinDevourerAttackGoal extends Goal {
 	private float beamYaw;
 	private int beamDirection;
 	private final Set<UUID> beamHits = new HashSet<>();
+	/** Crystal hook: the hooked player and the hook head. */
+	private PlayerEntity hookTarget;
+	private DevourerCrystalEntity hook;
+	private boolean hookStruck;
 
 	public GoblinDevourerAttackGoal(GoblinDevourerEntity actor) {
 		this.actor = actor;
@@ -147,6 +154,12 @@ public class GoblinDevourerAttackGoal extends Goal {
 	private Attack choosePhaseTwo(LivingEntity target) {
 		if (actor.isPillarSetDue()) {
 			return Attack.PILLARS;
+		}
+		if (isReady(Attack.HOOK)) {
+			hookTarget = actor.findHookTarget();
+			if (hookTarget != null) {
+				return Attack.HOOK;
+			}
 		}
 		if (isReady(Attack.CLAW) && actor.edgeDistanceTo(target) <= GoblinDevourerEntity.CRYSTAL_CLAW_REACH
 				&& Math.abs(target.getY() - actor.getY()) < 2.5D && actor.getVisibilityCache().canSee(target)) {
@@ -214,6 +227,13 @@ public class GoblinDevourerAttackGoal extends Goal {
 				actor.castCrystalRow(aim);
 			}
 			case PILLARS -> actor.playCastSound();
+			case HOOK -> {
+				hook = null;
+				hookStruck = false;
+				aim = hookTarget.getPos();
+				actor.faceYaw(actor.yawTowards(aim));
+				actor.hookWarning(hookTarget, true);
+			}
 		}
 	}
 
@@ -222,6 +242,11 @@ public class GoblinDevourerAttackGoal extends Goal {
 		if (actor.getState() == attack.state) {
 			actor.setState(GoblinDevourerEntity.State.NONE);
 		}
+		if (hook != null) {
+			hook.discard();
+			hook = null;
+		}
+		hookTarget = null;
 		readyAge[attack.ordinal()] = actor.age + attack.cooldown;
 		nextAttackAge = actor.age + GAP_TICKS;
 		players = null;
@@ -238,6 +263,10 @@ public class GoblinDevourerAttackGoal extends Goal {
 		LivingEntity target = actor.getTarget();
 		if (attack == Attack.BEAM) {
 			tickBeam();
+			return;
+		}
+		if (attack == Attack.HOOK) {
+			tickHook();
 			return;
 		}
 		boolean windup = (attack == Attack.SWIPE && ticks < SWIPE_WINDUP)
@@ -259,6 +288,43 @@ public class GoblinDevourerAttackGoal extends Goal {
 			actor.crystalClaw(target);
 		} else if (attack == Attack.PILLARS && ticks == SUMMON_IMPACT) {
 			actor.summonPillars();
+		}
+	}
+
+	/** Crystal hook: warning, flight, drag and strike. Once thrown it always reaches its player. */
+	private void tickHook() {
+		ticks++;
+		if (hookTarget == null || !hookTarget.isAlive() || hookTarget.isRemoved()) {
+			if (hook != null) {
+				hook.discard();
+				hook = null;
+			}
+			return;
+		}
+		actor.faceYaw(actor.yawTowards(hookTarget.getPos()));
+		actor.getLookControl().lookAt(hookTarget, 30.0F, 30.0F);
+		if (ticks < HOOK_THROW) {
+			if (ticks % 3 == 0) {
+				actor.hookWarning(hookTarget, false);
+			}
+		} else if (ticks == HOOK_THROW) {
+			hook = actor.throwHook(hookTarget);
+		} else if (ticks < HOOK_LATCH) {
+			if (hook != null) {
+				actor.flyHook(hook, hookTarget, (ticks - HOOK_THROW) / (float) (HOOK_LATCH - HOOK_THROW));
+			}
+		} else if (ticks == HOOK_LATCH) {
+			actor.hookLatch(hookTarget);
+			actor.pullHooked(hook, hookTarget);
+		} else if (ticks < HOOK_STRIKE) {
+			actor.pullHooked(hook, hookTarget);
+		} else if (!hookStruck) {
+			hookStruck = true;
+			if (hook != null) {
+				hook.discard();
+				hook = null;
+			}
+			actor.hookStrike(hookTarget);
 		}
 	}
 

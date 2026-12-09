@@ -68,6 +68,7 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.WANDERING_SKULL, WanderingSkullRenderer::new);
 		EntityRendererRegistry.register(ModMobs.CRYSTAL_PILLAR, CrystalPillarRenderer::new);
 		EntityRendererRegistry.register(ModMobs.DEVOURER_CRYSTAL, DevourerCrystalRenderer::new);
+		EntityRendererRegistry.register(ModMobs.DEVOURER_HOOK, DevourerCrystalRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_MINER, GoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GREAT_GOBLIN_MINER, GreatGoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_SHAMAN, GoblinShamanRenderer::new);
