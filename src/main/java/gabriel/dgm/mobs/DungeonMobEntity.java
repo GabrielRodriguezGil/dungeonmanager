@@ -1,13 +1,17 @@
 package gabriel.dgm.mobs;
 
+import gabriel.dgm.items.ModAttributes;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.SpawnStats;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.pathing.EntityNavigation;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockBox;
@@ -39,6 +43,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   <li>Patrol (phase 24): while its spawn has a route ({@code PatrolManager} sets it every few ticks, it is not
  *       saved), it walks the points without a target ({@link PatrolGoal}) and walks back to the route after chasing
  *       too far ({@link ReturnToPatrolGoal}).</li>
+ *   <li>Mana damage (phase 24b): part of every hit ignores Protection and Resistance ({@link ManaDamage}). The share
+ *       comes from {@link ManaDamage#defaultShare} or the spawn's {@code mana_damage} stat (kept in the NBT,
+ *       {@code DungeonManaShare}). Melee hits through vanilla {@link #tryAttack} get it here.</li>
  * </ul>
  */
 public abstract class DungeonMobEntity extends HostileEntity implements GeoEntity {
@@ -47,12 +54,15 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	protected static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("attack");
 	private static final String REGEN_NBT_KEY = "DungeonRegen";
 	private static final String FLOOR_NBT_KEY = "DungeonFloor";
+	private static final String MANA_NBT_KEY = "DungeonManaShare";
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	/** Health regained per second (0 = none). */
 	private float regenPerSecond;
 	/** Floor of the dungeon the mob spawned in (0 = no floor). */
 	private int dungeonFloor;
+	/** Mana share (0–1) set by the spawn; negative = the mob's default. */
+	private float manaShareOverride = -1.0F;
 	/** Area of the camp this mob belongs to; null = standalone (no leash). Set by the camp manager, not saved. */
 	private BlockBox campArea;
 	/** Spawn point of the mob inside its camp. */
@@ -72,6 +82,32 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		goalSelector.add(0, new ReturnToPatrolGoal(this));
 		// Above wandering (5 in every mob), below the attacks; only runs without a target.
 		goalSelector.add(4, new PatrolGoal(this));
+	}
+
+	/**
+	 * Cuts the damage of players who wear gear with a damage penalty (the tank set, fase 26b) by
+	 * {@link ModAttributes#DUNGEON_DAMAGE_PENALTY} percent. It works on the final amount, so enchantments, crits and
+	 * other mods' bonuses are cut too, and only for the mobs of this mod. Arrows and spells count when the player is
+	 * the attacker of the source.
+	 */
+	@Override
+	public boolean damage(DamageSource source, float amount) {
+		if (!getWorld().isClient) {
+			amount = applyDamagePenalty(source, amount);
+		}
+		return super.damage(source, amount);
+	}
+
+	/** {@code amount} cut by the damage penalty of the player behind {@code source} (also used by the crystal pillar). */
+	public static float applyDamagePenalty(DamageSource source, float amount) {
+		if (source.getAttacker() instanceof PlayerEntity player) {
+			EntityAttributeInstance penalty = player.getAttributeInstance(ModAttributes.DUNGEON_DAMAGE_PENALTY);
+			if (penalty != null) {
+				double percent = MathHelper.clamp(penalty.getValue(), 0.0D, 100.0D);
+				amount *= (float) (1.0D - percent / 100.0D);
+			}
+		}
+		return amount;
 	}
 
 	@Override
@@ -188,7 +224,7 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 			case ARMOR -> EntityAttributes.GENERIC_ARMOR;
 			case ARMOR_TOUGHNESS -> EntityAttributes.GENERIC_ARMOR_TOUGHNESS;
 			case KNOCKBACK_RESISTANCE -> EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE;
-			case REGENERATION -> null;
+			case REGENERATION, MANA_DAMAGE -> null;
 		};
 	}
 
@@ -203,6 +239,10 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		for (SpawnStats.Stat stat : SpawnStats.Stat.values()) {
 			Double value = stats.get(stat);
 			if (value == null) {
+				continue;
+			}
+			if (stat == SpawnStats.Stat.MANA_DAMAGE) {
+				manaShareOverride = (float) (value / 100.0D);
 				continue;
 			}
 			EntityAttribute attribute = attributeFor(stat);
@@ -254,6 +294,23 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		return regenPerSecond;
 	}
 
+	/** Share (0–1) of each hit dealt as mana damage: the spawn's override or the mob's default. */
+	public float getManaShare() {
+		return manaShareOverride >= 0.0F ? Math.min(manaShareOverride, 1.0F) : ManaDamage.defaultShare(getType());
+	}
+
+	/** Vanilla melee hit plus the mana top-up ({@link ManaDamage}). */
+	@Override
+	public boolean tryAttack(Entity target) {
+		ManaDamage.Snapshot snapshot = ManaDamage.snapshot(target);
+		float amount = ManaDamage.meleeAmount(this, target);
+		boolean hit = super.tryAttack(target);
+		if (hit) {
+			ManaDamage.complete(snapshot, getDamageSources().mobAttack(this), amount, getManaShare());
+		}
+		return hit;
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
@@ -271,6 +328,9 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		if (dungeonFloor > 0) {
 			nbt.putInt(FLOOR_NBT_KEY, dungeonFloor);
 		}
+		if (manaShareOverride >= 0.0F) {
+			nbt.putFloat(MANA_NBT_KEY, manaShareOverride);
+		}
 	}
 
 	@Override
@@ -278,6 +338,7 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		super.readCustomDataFromNbt(nbt);
 		regenPerSecond = Math.max(0.0F, nbt.getFloat(REGEN_NBT_KEY));
 		dungeonFloor = Math.max(0, nbt.getInt(FLOOR_NBT_KEY));
+		manaShareOverride = nbt.contains(MANA_NBT_KEY) ? MathHelper.clamp(nbt.getFloat(MANA_NBT_KEY), 0.0F, 1.0F) : -1.0F;
 	}
 
 	@Override

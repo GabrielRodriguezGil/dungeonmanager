@@ -45,11 +45,14 @@ public class PyromancerFireballEntity extends ProjectileEntity implements GeoEnt
 	private static final int FIRE_SECONDS = 3;
 	private static final int MAX_AGE = 100;
 	private static final String DAMAGE_NBT_KEY = "PyromancerFireballDamage";
+	private static final String MANA_NBT_KEY = "PyromancerFireballManaShare";
 	private static final RawAnimation SPIN = RawAnimation.begin().thenLoop("spin");
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
 	private double fixedDamage = 1.0D;
+	/** Mana share (0–1) of the shooter when it was fired; negative = read it from the owner (old saves). */
+	private float manaShare = -1.0F;
 
 	public PyromancerFireballEntity(EntityType<? extends PyromancerFireballEntity> type, World world) {
 		super(type, world);
@@ -60,6 +63,7 @@ public class PyromancerFireballEntity extends ProjectileEntity implements GeoEnt
 		this(ModMobs.PYROMANCER_FIREBALL, world);
 		setOwner(owner);
 		this.fixedDamage = fixedDamage;
+		this.manaShare = ManaDamage.shareOf(owner);
 	}
 
 	@Override
@@ -118,7 +122,7 @@ public class PyromancerFireballEntity extends ProjectileEntity implements GeoEnt
 		for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, area,
 				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
 			if (player.squaredDistanceTo(getX(), getY(), getZ()) <= BLAST_RADIUS * BLAST_RADIUS
-					&& player.damage(source, (float) fixedDamage)) {
+					&& ManaDamage.damage(player, source, (float) fixedDamage, manaShare())) {
 				player.setOnFireFor(FIRE_SECONDS);
 			}
 		}
@@ -140,6 +144,9 @@ public class PyromancerFireballEntity extends ProjectileEntity implements GeoEnt
 	protected void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putDouble(DAMAGE_NBT_KEY, fixedDamage);
+		if (manaShare >= 0.0F) {
+			nbt.putFloat(MANA_NBT_KEY, manaShare);
+		}
 	}
 
 	@Override
@@ -148,6 +155,7 @@ public class PyromancerFireballEntity extends ProjectileEntity implements GeoEnt
 		if (nbt.contains(DAMAGE_NBT_KEY)) {
 			fixedDamage = nbt.getDouble(DAMAGE_NBT_KEY);
 		}
+		manaShare = nbt.contains(MANA_NBT_KEY) ? nbt.getFloat(MANA_NBT_KEY) : -1.0F;
 	}
 
 	@Override
@@ -158,5 +166,10 @@ public class PyromancerFireballEntity extends ProjectileEntity implements GeoEnt
 	@Override
 	public AnimatableInstanceCache getAnimatableInstanceCache() {
 		return animationCache;
+	}
+
+	/** Mana share of this projectile's hits ({@link ManaDamage}). */
+	private float manaShare() {
+		return manaShare >= 0.0F ? manaShare : ManaDamage.shareOf(getOwner());
 	}
 }

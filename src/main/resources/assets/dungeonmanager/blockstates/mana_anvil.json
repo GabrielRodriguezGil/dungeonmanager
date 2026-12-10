@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "dungeonmanager:block/mana_anvil"
+		},
+		"facing=south": {
+			"model": "dungeonmanager:block/mana_anvil"
+		},
+		"facing=east": {
+			"model": "dungeonmanager:block/mana_anvil"
+		},
+		"facing=west": {
+			"model": "dungeonmanager:block/mana_anvil"
+		}
+	}
+}

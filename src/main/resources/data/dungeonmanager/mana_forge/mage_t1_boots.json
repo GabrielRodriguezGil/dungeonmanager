@@ -1,0 +1,35 @@
+{
+  "result": "dungeonmanager:mage_t1_boots",
+  "duration": 100,
+  "coins": 160000,
+  "ingredients": [
+    {
+      "item": "dungeonmanager:goblin_ear",
+      "count": 25
+    },
+    {
+      "item": "dungeonmanager:wolf_fang",
+      "count": 9
+    },
+    {
+      "item": "dungeonmanager:miner_lamp",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_shard",
+      "count": 12
+    },
+    {
+      "item": "dungeonmanager:corrupted_mana_heart",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_core_tiny_murky",
+      "count": 26
+    },
+    {
+      "item": "dungeonmanager:mana_core_small_murky",
+      "count": 3
+    }
+  ]
+}

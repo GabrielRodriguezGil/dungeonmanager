@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dungeonmanager:item/ranger_t1_chestplate"
+  }
+}

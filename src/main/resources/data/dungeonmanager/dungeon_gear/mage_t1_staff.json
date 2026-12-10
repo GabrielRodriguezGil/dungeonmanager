@@ -1,0 +1,9 @@
+{
+  "item": "dungeonmanager:mage_t1_staff",
+  "class": "mage",
+  "tier": 1,
+  "durability": 2000,
+  "stats": {
+    "magic_damage": 10
+  }
+}

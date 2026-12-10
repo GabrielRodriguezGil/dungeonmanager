@@ -105,7 +105,7 @@ public class GreatGoblinEntity extends GoblinEntity {
 			if (distance > SLAM_RADIUS) {
 				continue;
 			}
-			if (player.damage(source, damage)) {
+			if (ManaDamage.damage(player, source, damage, getManaShare())) {
 				double resistance = 1.0D - player.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE);
 				if (resistance > 0.0D) {
 					if (distance < 0.01D) {

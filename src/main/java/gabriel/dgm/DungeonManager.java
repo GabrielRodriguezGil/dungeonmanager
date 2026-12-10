@@ -11,7 +11,17 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import gabriel.dgm.blocks.AnvilCosts;
+import gabriel.dgm.blocks.ForgeRecipes;
 import gabriel.dgm.blocks.ModBlocks;
+import gabriel.dgm.items.GearItems;
+import gabriel.dgm.items.GearDurability;
+import gabriel.dgm.items.GearRegistry;
+import gabriel.dgm.items.HealthRegenHandler;
+import gabriel.dgm.items.ModAttributes;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.resource.ResourceType;
 import gabriel.dgm.camps.CampManager;
 import gabriel.dgm.items.ModItemGroup;
 import gabriel.dgm.items.ModItems;
@@ -153,8 +163,25 @@ public class DungeonManager implements ModInitializer {
 		});
 		DungeonNetworking.registerServerReceivers();
 		LOGGER.info("Dungeon Manager initialized.");
+		ModAttributes.register();
 		ModBlocks.register();
 		ModItems.registerModItems();
+		GearItems.register();
+		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new GearRegistry.Loader());
+		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new ForgeRecipes.Loader());
+		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new AnvilCosts.Loader());
+		ServerTickEvents.END_SERVER_TICK.register(HealthRegenHandler::onServerTick);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(GearDurability::onAllowDamage);
+		ServerTickEvents.END_SERVER_TICK.register(GearDurability::onServerTick);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			GearRegistry.sendTo(handler.getPlayer());
+			AnvilCosts.sendTo(handler.getPlayer());
+		});
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
+			server.getPlayerManager().getPlayerList().forEach(player -> {
+				GearRegistry.sendTo(player);
+				AnvilCosts.sendTo(player);
+			}));
 		ModEffects.register();
 		ModMobs.register();
 		ModItemGroup.register();

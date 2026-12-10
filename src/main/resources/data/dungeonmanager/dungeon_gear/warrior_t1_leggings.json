@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:warrior_t1_leggings",
+  "class": "warrior",
+  "tier": 1,
+  "durability": 2000,
+  "stats": {
+    "max_health": 50,
+    "armor": 8,
+    "armor_toughness": 3,
+    "health_regen": 1.25,
+    "attack_damage": 1
+  }
+}

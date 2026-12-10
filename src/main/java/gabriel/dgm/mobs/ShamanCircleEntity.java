@@ -1,5 +1,7 @@
 package gabriel.dgm.mobs;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.joml.Vector3f;
@@ -78,6 +80,16 @@ public class ShamanCircleEntity extends Entity {
 	/** Orange of the goblin pyromancer's fire (RGB 0-1). */
 	public static final Vector3f FIRE_ORANGE = new Vector3f(1.0F, 0.45F, 0.08F);
 	private static final DustParticleEffect ORANGE_DUST = new DustParticleEffect(FIRE_ORANGE, 1.2F);
+	/** Cyan of the Goblin Devourer's mana crystals (RGB 0-1). */
+	public static final Vector3f CRYSTAL_CYAN = new Vector3f(0.25F, 0.95F, 1.0F);
+	private static final DustParticleEffect CYAN_DUST = new DustParticleEffect(CRYSTAL_CYAN, 1.2F);
+	/** Upward push of a crystal of the crystal row (scaled by the player's knockback resistance). */
+	private static final double CRYSTAL_ROW_LAUNCH = 1.0D;
+	/** Highest a ceiling crystal falls from, and lowest (low ceilings). */
+	private static final float MAX_FALL_HEIGHT = 8.0F;
+	private static final float MIN_FALL_HEIGHT = 2.0F;
+	/** Length of the falling crystal's model, so it starts with its top against the ceiling. */
+	private static final double FALLING_CRYSTAL_LENGTH = 1.5D;
 
 	private static final TrackedData<Byte> KIND =
 		DataTracker.registerData(ShamanCircleEntity.class, TrackedDataHandlerRegistry.BYTE);
@@ -97,17 +109,33 @@ public class ShamanCircleEntity extends Entity {
 		/** Pyromancer: the ground burns for {@link #BURN_TICKS}, hurting whoever is inside every second. */
 		FLAME_POOL,
 		/** Pyromancer: one ember of the ember rain falls and bursts. */
-		EMBER;
+		EMBER,
+		/** Goblin Devourer (fase 30b): a crystal spike bursts out, hurts and launches upwards. */
+		CRYSTAL_ROW,
+		/** Goblin Devourer (fase 30b), unstable: a crystal falls from the ceiling and shatters. */
+		CRYSTAL_FALL;
 
 		/** Fire circles are drawn orange. */
 		public boolean isFire() {
 			return this == FLAME_POOL || this == EMBER;
+		}
+
+		/** The Goblin Devourer's crystal circles are drawn cyan. */
+		public boolean isCrystal() {
+			return this == CRYSTAL_ROW || this == CRYSTAL_FALL;
 		}
 	}
 
 	private UUID ownerUuid;
 	private LivingEntity owner;
 	private float damage;
+	/**
+	 * Damage type of an eruption or of the roots; null = the goblin shaman's own (fase 30a: the Goblin Devourer). The
+	 * crystal circles always get one.
+	 */
+	private RegistryKey<DamageType> damageType;
+	/** Ceiling crystal: blocks above the circle it falls from (server only, measured when cast). */
+	private float fallHeight = MAX_FALL_HEIGHT;
 
 	public ShamanCircleEntity(EntityType<? extends ShamanCircleEntity> type, World world) {
 		super(type, world);
@@ -121,6 +149,16 @@ public class ShamanCircleEntity extends Entity {
 	 */
 	public static ShamanCircleEntity cast(ServerWorld world, LivingEntity caster, Vec3d target, Kind kind,
 			float radius, int warmup, float damage) {
+		return cast(world, caster, target, kind, radius, warmup, damage, null);
+	}
+
+	/**
+	 * Same as {@link #cast(ServerWorld, LivingEntity, Vec3d, Kind, float, int, float)}, with the damage type of an
+	 * {@code ERUPTION} or {@code ROOTS} circle ({@code null} = the goblin shaman's), so another caster gets its own
+	 * death messages.
+	 */
+	public static ShamanCircleEntity cast(ServerWorld world, LivingEntity caster, Vec3d target, Kind kind,
+			float radius, int warmup, float damage, RegistryKey<DamageType> damageType) {
 		ShamanCircleEntity circle = new ShamanCircleEntity(ModMobs.SHAMAN_CIRCLE, world);
 		Vec3d ground = findGround(world, target, circle);
 		circle.refreshPositionAndAngles(ground.x, ground.y, ground.z, 0.0F, 0.0F);
@@ -130,6 +168,10 @@ public class ShamanCircleEntity extends Entity {
 		circle.owner = caster;
 		circle.ownerUuid = caster.getUuid();
 		circle.damage = damage;
+		circle.damageType = damageType;
+		if (kind == Kind.CRYSTAL_FALL) {
+			circle.fallHeight = measureFallHeight(world, ground, circle);
+		}
 		world.spawnEntity(circle);
 		if (kind != Kind.WARNING) {
 			world.playSound(null, ground.x, ground.y, ground.z, SoundEvents.ENTITY_EVOKER_PREPARE_ATTACK,
@@ -143,6 +185,16 @@ public class ShamanCircleEntity extends Entity {
 		BlockHitResult hit = world.raycast(new RaycastContext(start, target.add(0.0D, -4.0D, 0.0D),
 			RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, entity));
 		return hit.getType() == HitResult.Type.MISS ? target : hit.getPos();
+	}
+
+	/** Room above {@code ground} for a falling crystal: up to the ceiling, between the minimum and the maximum. */
+	private static float measureFallHeight(World world, Vec3d ground, Entity entity) {
+		Vec3d start = ground.add(0.0D, 0.5D, 0.0D);
+		BlockHitResult hit = world.raycast(new RaycastContext(start, ground.add(0.0D, MAX_FALL_HEIGHT + 0.5D, 0.0D),
+			RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, entity));
+		double room = hit.getType() == HitResult.Type.MISS ? MAX_FALL_HEIGHT + FALLING_CRYSTAL_LENGTH
+			: hit.getPos().y - ground.y;
+		return (float) MathHelper.clamp(room - FALLING_CRYSTAL_LENGTH, MIN_FALL_HEIGHT, MAX_FALL_HEIGHT);
 	}
 
 	@Override
@@ -177,6 +229,12 @@ public class ShamanCircleEntity extends Entity {
 			return;
 		}
 		int burn = getKind() == Kind.FLAME_POOL ? BURN_TICKS : 0;
+		if (getKind() == Kind.CRYSTAL_FALL) {
+			int fall = Math.min(DevourerCrystalEntity.FALL_TICKS, warmup);
+			if (age == warmup - fall) {
+				DevourerCrystalEntity.fall((ServerWorld) getWorld(), getPos(), fallHeight, fall);
+			}
+		}
 		if (age == warmup) {
 			resolve((ServerWorld) getWorld());
 		} else if (burn > 0 && age > warmup && age < warmup + burn) {
@@ -190,7 +248,8 @@ public class ShamanCircleEntity extends Entity {
 	private void spawnChargeSparks() {
 		float radius = getRadius();
 		Kind kind = getKind();
-		DustParticleEffect dust = kind == Kind.WARNING ? RED_DUST : kind.isFire() ? ORANGE_DUST : MINT_DUST;
+		DustParticleEffect dust = kind == Kind.WARNING ? RED_DUST : kind.isFire() ? ORANGE_DUST
+			: kind.isCrystal() ? CYAN_DUST : MINT_DUST;
 		for (int i = 0; i < 2; i++) {
 			double angle = random.nextDouble() * Math.PI * 2.0D;
 			double r = radius * (0.85D + random.nextDouble() * 0.15D);
@@ -218,7 +277,76 @@ public class ShamanCircleEntity extends Entity {
 				burn(world, 0);
 			}
 			case EMBER -> burstEmber(world);
+			case CRYSTAL_ROW -> crystalSpike(world);
+			case CRYSTAL_FALL -> crystalImpact(world);
 		}
+	}
+
+	/** Crystal row: a spike bursts out, hurts whoever is inside (once per row) and launches them upwards. */
+	private void crystalSpike(ServerWorld world) {
+		DevourerCrystalEntity.spike(world, getPos());
+		LivingEntity attacker = getOwner(world);
+		for (PlayerEntity player : playersInside(world)) {
+			if (attacker instanceof GoblinDevourerEntity devourer && !devourer.claimCrystalRowHit(player)) {
+				continue;
+			}
+			if (ManaDamage.damage(player, crystalSource(world, attacker), damage, ManaDamage.shareOf(attacker))) {
+				double resistance = 1.0D - player.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE);
+				if (resistance > 0.0D) {
+					Vec3d velocity = player.getVelocity();
+					player.setVelocity(velocity.x, Math.max(velocity.y, 0.0D) + CRYSTAL_ROW_LAUNCH * resistance,
+						velocity.z);
+					player.velocityModified = true;
+				}
+			}
+		}
+		float radius = getRadius();
+		world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.getDefaultState()),
+			getX(), getY() + 0.3D, getZ(), 20, radius * 0.4D, 0.2D, radius * 0.4D, 0.2D);
+		world.spawnParticles(CYAN_DUST, getX(), getY() + 0.8D, getZ(), 15, radius * 0.4D, 0.6D, radius * 0.4D, 0.0D);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_CLUSTER_PLACE, SoundCategory.HOSTILE,
+			1.4F, 0.7F);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_POINTED_DRIPSTONE_LAND, SoundCategory.HOSTILE,
+			1.0F, 0.6F);
+	}
+
+	/** Ceiling crystal: shatters on the ground and hurts whoever is inside. */
+	private void crystalImpact(ServerWorld world) {
+		LivingEntity attacker = getOwner(world);
+		for (PlayerEntity player : playersInside(world)) {
+			ManaDamage.damage(player, crystalSource(world, attacker), damage, ManaDamage.shareOf(attacker));
+		}
+		float radius = getRadius();
+		world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.getDefaultState()),
+			getX(), getY() + 0.3D, getZ(), 40, radius * 0.4D, 0.3D, radius * 0.4D, 0.3D);
+		world.spawnParticles(CYAN_DUST, getX(), getY() + 0.5D, getZ(), 25, radius * 0.5D, 0.4D, radius * 0.5D, 0.0D);
+		world.spawnParticles(ParticleTypes.END_ROD, getX(), getY() + 0.4D, getZ(), 8, radius * 0.3D, 0.2D,
+			radius * 0.3D, 0.1D);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, SoundCategory.HOSTILE,
+			1.6F, 0.6F);
+		world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.HOSTILE, 1.0F, 0.7F);
+	}
+
+	private DamageSource crystalSource(ServerWorld world, LivingEntity attacker) {
+		return new DamageSource(world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(
+			damageType != null ? damageType : ERUPTION_DAMAGE_TYPE), this, attacker != null ? attacker : this);
+	}
+
+	/** Players (not creative or spectator) inside the circle's cylinder. */
+	private List<PlayerEntity> playersInside(ServerWorld world) {
+		float radius = getRadius();
+		Box area = new Box(getX() - radius, getY() - 0.5D, getZ() - radius,
+			getX() + radius, getY() + HIT_HEIGHT, getZ() + radius);
+		List<PlayerEntity> inside = new ArrayList<>();
+		for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, area,
+				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
+			double dx = player.getX() - getX();
+			double dz = player.getZ() - getZ();
+			if (dx * dx + dz * dz <= radius * radius) {
+				inside.add(player);
+			}
+		}
+		return inside;
 	}
 
 	/** One tick of a burning flame pool ({@code tick} counts from the end of the charge). */
@@ -270,7 +398,7 @@ public class ShamanCircleEntity extends Entity {
 				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
 			double dx = player.getX() - getX();
 			double dz = player.getZ() - getZ();
-			if (dx * dx + dz * dz <= radius * radius && player.damage(source, amount)) {
+			if (dx * dx + dz * dz <= radius * radius && ManaDamage.damage(player, source, amount, ManaDamage.shareOf(attacker))) {
 				player.setOnFireFor(fireSeconds);
 			}
 		}
@@ -281,7 +409,8 @@ public class ShamanCircleEntity extends Entity {
 		float radius = getRadius();
 		LivingEntity attacker = getOwner(world);
 		DamageSource source = new DamageSource(
-			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(ERUPTION_DAMAGE_TYPE), this,
+			world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(
+				damageType != null ? damageType : ERUPTION_DAMAGE_TYPE), this,
 			attacker != null ? attacker : this);
 		Box area = new Box(getX() - radius, getY() - 0.5D, getZ() - radius,
 			getX() + radius, getY() + HIT_HEIGHT, getZ() + radius);
@@ -292,7 +421,7 @@ public class ShamanCircleEntity extends Entity {
 			if (dx * dx + dz * dz > radius * radius) {
 				continue;
 			}
-			if (player.damage(source, damage)) {
+			if (ManaDamage.damage(player, source, damage, ManaDamage.shareOf(attacker))) {
 				double resistance = 1.0D - player.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE);
 				if (resistance > 0.0D) {
 					Vec3d velocity = player.getVelocity();
@@ -307,7 +436,7 @@ public class ShamanCircleEntity extends Entity {
 	/** Roots: the {@link ShamanRootEntity} does the hit; the circle adds the burst of earth and the sound. */
 	private void spawnRoots(ServerWorld world) {
 		float radius = getRadius();
-		ShamanRootEntity.emerge(world, this, getOwner(world), damage, radius);
+		ShamanRootEntity.emerge(world, this, getOwner(world), damage, radius, damageType);
 		BlockState ground = world.getBlockState(BlockPos.ofFloored(getX(), getY() - 0.01D, getZ()));
 		if (ground.isAir()) {
 			ground = Blocks.DIRT.getDefaultState();

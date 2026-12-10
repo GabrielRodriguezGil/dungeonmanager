@@ -37,10 +37,13 @@ public class LightBoltEntity extends ProjectileEntity implements GeoEntity {
 		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "light_bolt"));
 	private static final RawAnimation SPIN = RawAnimation.begin().thenLoop("spin");
 	private static final String DAMAGE_NBT_KEY = "LightBoltDamage";
+	private static final String MANA_NBT_KEY = "LightBoltManaShare";
 	private static final int MAX_AGE = 60;
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	private double fixedDamage = 1.0D;
+	/** Mana share (0–1) of the shooter when it was fired; negative = read it from the owner (old saves). */
+	private float manaShare = -1.0F;
 
 	public LightBoltEntity(EntityType<? extends LightBoltEntity> type, World world) {
 		super(type, world);
@@ -51,6 +54,7 @@ public class LightBoltEntity extends ProjectileEntity implements GeoEntity {
 		this(ModMobs.LIGHT_BOLT, world);
 		setOwner(owner);
 		this.fixedDamage = fixedDamage;
+		this.manaShare = ManaDamage.shareOf(owner);
 	}
 
 	@Override
@@ -93,7 +97,7 @@ public class LightBoltEntity extends ProjectileEntity implements GeoEntity {
 		DamageSource source = new DamageSource(
 			getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(DAMAGE_TYPE),
 			this, owner == null ? this : owner);
-		entityHitResult.getEntity().damage(source, (float) fixedDamage);
+		ManaDamage.damage(entityHitResult.getEntity(), source, (float) fixedDamage, manaShare());
 	}
 
 	@Override
@@ -120,6 +124,9 @@ public class LightBoltEntity extends ProjectileEntity implements GeoEntity {
 	protected void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putDouble(DAMAGE_NBT_KEY, fixedDamage);
+		if (manaShare >= 0.0F) {
+			nbt.putFloat(MANA_NBT_KEY, manaShare);
+		}
 	}
 
 	@Override
@@ -128,6 +135,7 @@ public class LightBoltEntity extends ProjectileEntity implements GeoEntity {
 		if (nbt.contains(DAMAGE_NBT_KEY)) {
 			fixedDamage = nbt.getDouble(DAMAGE_NBT_KEY);
 		}
+		manaShare = nbt.contains(MANA_NBT_KEY) ? nbt.getFloat(MANA_NBT_KEY) : -1.0F;
 	}
 
 	@Override
@@ -138,5 +146,10 @@ public class LightBoltEntity extends ProjectileEntity implements GeoEntity {
 	@Override
 	public AnimatableInstanceCache getAnimatableInstanceCache() {
 		return animationCache;
+	}
+
+	/** Mana share of this projectile's hits ({@link ManaDamage}). */
+	private float manaShare() {
+		return manaShare >= 0.0F ? manaShare : ManaDamage.shareOf(getOwner());
 	}
 }

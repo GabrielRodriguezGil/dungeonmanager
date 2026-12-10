@@ -109,6 +109,52 @@ public final class ModMobs {
 			.trackingTickInterval(1)
 			.build("berserker_axe"));
 
+	/** Boss of floor 5 (fase 30a): an old goblin shaman that devours a mana core at half health and mutates. */
+	public static final EntityType<GoblinDevourerEntity> GOBLIN_DEVOURER = Registry.register(Registries.ENTITY_TYPE,
+		id("goblin_devourer"),
+		EntityType.Builder.create(GoblinDevourerEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(1.5F, 2.4F)
+			.maxTrackingRange(10)
+			.build("goblin_devourer"));
+
+	public static final Item GOBLIN_DEVOURER_SPAWN_EGG = Registry.register(Registries.ITEM,
+		id("goblin_devourer_spawn_egg"),
+		new SpawnEggItem(GOBLIN_DEVOURER, 0x7A1E1A, 0x6CFF4A, new FabricItemSettings()));
+
+	/** Wandering skull thrown by the Goblin Devourer. Not summonable and without attributes. */
+	public static final EntityType<WanderingSkullEntity> WANDERING_SKULL = Registry.register(Registries.ENTITY_TYPE,
+		id("wandering_skull"),
+		EntityType.Builder.<WanderingSkullEntity>create(WanderingSkullEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.6F, 0.6F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("wandering_skull"));
+
+	/**
+	 * Crystal pillar raised by the Goblin Devourer in its phase 2 (fase 30b). A living entity (players break it), but
+	 * not summonable, so it cannot be put in a spawn.
+	 */
+	public static final EntityType<CrystalPillarEntity> CRYSTAL_PILLAR = Registry.register(Registries.ENTITY_TYPE,
+		id("crystal_pillar"),
+		EntityType.Builder.<CrystalPillarEntity>create(CrystalPillarEntity::new, SpawnGroup.MISC)
+			.setDimensions(1.2F, 2.8F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(10)
+			.build("crystal_pillar"));
+
+	/** Crystal spike / falling crystal of the Goblin Devourer's phase 2 (visual only). Not summonable. */
+	public static final EntityType<DevourerCrystalEntity> DEVOURER_CRYSTAL = Registry.register(Registries.ENTITY_TYPE,
+		id("devourer_crystal"),
+		EntityType.Builder.<DevourerCrystalEntity>create(DevourerCrystalEntity::new, SpawnGroup.MISC)
+			.setDimensions(1.0F, 1.5F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(8)
+			.build("devourer_crystal"));
+
 	/** Poor goblin miner with a pickaxe (mine zones). */
 	public static final EntityType<GoblinMinerEntity> GOBLIN_MINER = Registry.register(Registries.ENTITY_TYPE,
 		id("goblin_miner"),
@@ -221,6 +267,17 @@ public final class ModMobs {
 			.trackingTickInterval(1)
 			.build("light_bolt"));
 
+	/** Mana orb cast by the mage staff of the players (fase 29). Not summonable and without attributes. */
+	public static final EntityType<ManaOrbEntity> MANA_ORB = Registry.register(Registries.ENTITY_TYPE,
+		id("mana_orb"),
+		EntityType.Builder.<ManaOrbEntity>create(ManaOrbEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.5F, 0.5F)
+			.disableSummon()
+			.makeFireImmune()
+			.maxTrackingRange(6)
+			.trackingTickInterval(1)
+			.build("mana_orb"));
+
 	private ModMobs() {
 	}
 
@@ -236,6 +293,9 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN, GreatGoblinEntity.createGreatGoblinAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_BERSERKER,
 			GoblinBerserkerEntity.createGoblinBerserkerAttributes());
+		FabricDefaultAttributeRegistry.register(GOBLIN_DEVOURER,
+			GoblinDevourerEntity.createGoblinDevourerAttributes());
+		FabricDefaultAttributeRegistry.register(CRYSTAL_PILLAR, CrystalPillarEntity.createCrystalPillarAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_MINER, GoblinMinerEntity.createGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN_MINER,
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
@@ -249,6 +309,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_WOLF_RIDER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_BERSERKER_SPAWN_EGG);
+			entries.add(GOBLIN_DEVOURER_SPAWN_EGG);
 			entries.add(GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);

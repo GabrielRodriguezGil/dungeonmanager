@@ -252,7 +252,7 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 			return;
 		}
 		float damage = attackDamage() * CROSS_SLASH_DAMAGE_FACTOR;
-		if (target.damage(source(world, CROSS_SLASH_DAMAGE_TYPE), damage)) {
+		if (ManaDamage.damage(target, source(world, CROSS_SLASH_DAMAGE_TYPE), damage, getManaShare())) {
 			target.addStatusEffect(new StatusEffectInstance(ModEffects.BLEEDING, BLEED_TICKS, 0), this);
 			bleeding.put(target.getUuid(), age + BLEED_TICKS);
 		}
@@ -280,7 +280,7 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 			if (distance > WHIRLWIND_RADIUS + getWidth() / 2.0D) {
 				continue;
 			}
-			if (player.damage(source, damage)) {
+			if (ManaDamage.damage(player, source, damage, getManaShare())) {
 				pushAway(player, dx, dz, distance, WHIRLWIND_KNOCKBACK, WHIRLWIND_LIFT);
 			}
 		}
@@ -337,7 +337,7 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 			if (distance > LEAP_RADIUS) {
 				continue;
 			}
-			if (player.damage(source, damage)) {
+			if (ManaDamage.damage(player, source, damage, getManaShare())) {
 				pushAway(player, dx, dz, distance, LEAP_KNOCKBACK, LEAP_LIFT);
 			}
 		}
@@ -500,7 +500,7 @@ public class GoblinBerserkerEntity extends GoblinEntity {
 				it.remove();
 				continue;
 			}
-			living.damage(source, damage);
+			ManaDamage.damage(living, source, damage, getManaShare());
 			world.spawnParticles(ParticleTypes.DAMAGE_INDICATOR, living.getX(), living.getBodyY(0.6D), living.getZ(),
 				2, 0.2D, 0.2D, 0.2D, 0.0D);
 		}

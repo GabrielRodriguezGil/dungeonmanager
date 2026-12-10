@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:ranger_t1_leggings",
+  "class": "ranger",
+  "tier": 1,
+  "durability": 1500,
+  "stats": {
+    "max_health": 28,
+    "armor": 4,
+    "armor_toughness": 1,
+    "health_regen": 0.4,
+    "ranged_damage": 3
+  }
+}

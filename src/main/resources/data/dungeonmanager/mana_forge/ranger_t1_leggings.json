@@ -1,0 +1,35 @@
+{
+  "result": "dungeonmanager:ranger_t1_leggings",
+  "duration": 100,
+  "coins": 220000,
+  "ingredients": [
+    {
+      "item": "dungeonmanager:goblin_ear",
+      "count": 40
+    },
+    {
+      "item": "dungeonmanager:great_goblin_fang",
+      "count": 7
+    },
+    {
+      "item": "dungeonmanager:wolf_fang",
+      "count": 9
+    },
+    {
+      "item": "dungeonmanager:eternal_ember",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:corrupted_mana_heart",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_core_tiny_murky",
+      "count": 30
+    },
+    {
+      "item": "dungeonmanager:mana_core_small_murky",
+      "count": 4
+    }
+  ]
+}

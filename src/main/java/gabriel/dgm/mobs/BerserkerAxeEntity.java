@@ -151,7 +151,8 @@ public class BerserkerAxeEntity extends ProjectileEntity implements GeoEntity {
 			this, owner);
 		for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, box,
 				EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)) {
-			if (player.isAlive() && alreadyHit.add(player.getUuid()) && player.damage(source, damage)) {
+			if (player.isAlive() && alreadyHit.add(player.getUuid())
+					&& ManaDamage.damage(player, source, damage, owner.getManaShare())) {
 				world.spawnParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), player.getBodyY(0.5D), player.getZ(),
 					1, 0.0D, 0.0D, 0.0D, 0.0D);
 			}

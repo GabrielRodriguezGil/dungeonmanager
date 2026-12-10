@@ -31,9 +31,12 @@ public class GoblinArrowEntity extends PersistentProjectileEntity {
 	public static final RegistryKey<DamageType> DAMAGE_TYPE =
 		RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(DungeonManager.MOD_ID, "goblin_arrow"));
 	private static final String DAMAGE_NBT_KEY = "GoblinArrowDamage";
+	private static final String MANA_NBT_KEY = "GoblinArrowManaShare";
 
 	/** Damage dealt on impact (before the target's armor and the difficulty scaling). */
 	private double fixedDamage = 1.0D;
+	/** Mana share (0–1) of the shooter when it was fired; negative = read it from the owner (old saves). */
+	private float manaShare = -1.0F;
 
 	public GoblinArrowEntity(EntityType<? extends GoblinArrowEntity> type, World world) {
 		super(type, world);
@@ -42,6 +45,7 @@ public class GoblinArrowEntity extends PersistentProjectileEntity {
 	public GoblinArrowEntity(World world, LivingEntity owner, double fixedDamage) {
 		super(ModMobs.GOBLIN_ARROW, owner, world);
 		this.fixedDamage = fixedDamage;
+		this.manaShare = ManaDamage.shareOf(owner);
 		this.pickupType = PickupPermission.DISALLOWED;
 	}
 
@@ -57,7 +61,7 @@ public class GoblinArrowEntity extends PersistentProjectileEntity {
 		DamageSource source = new DamageSource(
 			getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(DAMAGE_TYPE),
 			this, owner == null ? this : owner);
-		if (target.damage(source, (float) fixedDamage)) {
+		if (ManaDamage.damage(target, source, (float) fixedDamage, manaShare())) {
 			if (target instanceof LivingEntity living) {
 				living.setStuckArrowCount(living.getStuckArrowCount() + 1);
 			}
@@ -75,6 +79,9 @@ public class GoblinArrowEntity extends PersistentProjectileEntity {
 	public void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putDouble(DAMAGE_NBT_KEY, fixedDamage);
+		if (manaShare >= 0.0F) {
+			nbt.putFloat(MANA_NBT_KEY, manaShare);
+		}
 	}
 
 	@Override
@@ -83,6 +90,12 @@ public class GoblinArrowEntity extends PersistentProjectileEntity {
 		if (nbt.contains(DAMAGE_NBT_KEY)) {
 			fixedDamage = nbt.getDouble(DAMAGE_NBT_KEY);
 		}
+		manaShare = nbt.contains(MANA_NBT_KEY) ? nbt.getFloat(MANA_NBT_KEY) : -1.0F;
 		pickupType = PickupPermission.DISALLOWED;
+	}
+
+	/** Mana share of this projectile's hits ({@link ManaDamage}). */
+	private float manaShare() {
+		return manaShare >= 0.0F ? manaShare : ManaDamage.shareOf(getOwner());
 	}
 }

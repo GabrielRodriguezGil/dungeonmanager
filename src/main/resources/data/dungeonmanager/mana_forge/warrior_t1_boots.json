@@ -1,0 +1,35 @@
+{
+  "result": "dungeonmanager:warrior_t1_boots",
+  "duration": 100,
+  "coins": 160000,
+  "ingredients": [
+    {
+      "item": "dungeonmanager:goblin_ear",
+      "count": 28
+    },
+    {
+      "item": "dungeonmanager:wolf_fang",
+      "count": 7
+    },
+    {
+      "item": "dungeonmanager:miner_lamp",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_shard",
+      "count": 14
+    },
+    {
+      "item": "dungeonmanager:corrupted_mana_heart",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_core_tiny_murky",
+      "count": 28
+    },
+    {
+      "item": "dungeonmanager:mana_core_small_murky",
+      "count": 3
+    }
+  ]
+}

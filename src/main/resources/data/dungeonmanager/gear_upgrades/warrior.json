@@ -1,0 +1,12 @@
+{
+  "class": "warrior",
+  "percent_per_level": 5,
+  "stats": [
+    "max_health",
+    "armor",
+    "armor_toughness",
+    "health_regen",
+    "attack_damage"
+  ],
+  "flat_per_level": {}
+}

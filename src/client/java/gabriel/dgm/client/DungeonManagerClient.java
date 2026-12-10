@@ -4,8 +4,12 @@ import org.lwjgl.glfw.GLFW;
 
 import gabriel.dgm.client.mobs.GoblinArcherRenderer;
 import gabriel.dgm.client.mobs.BerserkerAxeRenderer;
+import gabriel.dgm.client.mobs.CrystalPillarRenderer;
+import gabriel.dgm.client.mobs.DevourerCrystalRenderer;
 import gabriel.dgm.client.mobs.GoblinArrowRenderer;
 import gabriel.dgm.client.mobs.GoblinBerserkerRenderer;
+import gabriel.dgm.client.mobs.GoblinDevourerRenderer;
+import gabriel.dgm.client.mobs.WanderingSkullRenderer;
 import gabriel.dgm.client.mobs.GoblinBoltRenderer;
 import gabriel.dgm.client.mobs.GoblinCrossbowmanRenderer;
 import gabriel.dgm.client.mobs.GoblinPyromancerRenderer;
@@ -17,10 +21,17 @@ import gabriel.dgm.client.mobs.GoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GreatGoblinMinerRenderer;
 import gabriel.dgm.client.mobs.GoblinShamanRenderer;
 import gabriel.dgm.client.mobs.LightBoltRenderer;
+import gabriel.dgm.client.mobs.ManaOrbRenderer;
 import gabriel.dgm.client.mobs.LuminarAcolyteRenderer;
 import gabriel.dgm.client.mobs.ShamanCircleRenderer;
 import gabriel.dgm.client.mobs.ShamanRootRenderer;
 import gabriel.dgm.blocks.ModBlocks;
+import gabriel.dgm.client.gear.DungeonArmorRenderer;
+import gabriel.dgm.client.gear.DungeonWeaponRenderer;
+import gabriel.dgm.blocks.AnvilCosts;
+import gabriel.dgm.items.GearRegistry;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import gabriel.dgm.mobs.ModMobs;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.render.RenderLayer;
@@ -52,6 +63,10 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.GREAT_GOBLIN, GreatGoblinRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_BERSERKER, GoblinBerserkerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.BERSERKER_AXE, BerserkerAxeRenderer::new);
+		EntityRendererRegistry.register(ModMobs.GOBLIN_DEVOURER, GoblinDevourerRenderer::new);
+		EntityRendererRegistry.register(ModMobs.WANDERING_SKULL, WanderingSkullRenderer::new);
+		EntityRendererRegistry.register(ModMobs.CRYSTAL_PILLAR, CrystalPillarRenderer::new);
+		EntityRendererRegistry.register(ModMobs.DEVOURER_CRYSTAL, DevourerCrystalRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_MINER, GoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GREAT_GOBLIN_MINER, GreatGoblinMinerRenderer::new);
 		EntityRendererRegistry.register(ModMobs.GOBLIN_SHAMAN, GoblinShamanRenderer::new);
@@ -59,13 +74,28 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
+		EntityRendererRegistry.register(ModMobs.MANA_ORB, ManaOrbRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
+		BlockEntityRendererFactories.register(ModBlocks.MANA_FORGE_ENTITY, ManaForgeRenderer::new);
+		HandledScreens.register(ModBlocks.MANA_FORGE_SCREEN, ManaForgeScreen::new);
+		BlockEntityRendererFactories.register(ModBlocks.MANA_ANVIL_ENTITY, ManaAnvilRenderer::new);
+		HandledScreens.register(ModBlocks.MANA_ANVIL_SCREEN, ManaAnvilScreen::new);
+		DungeonArmorRenderer.register();
+		DungeonWeaponRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(GearRegistry.SYNC, (client, handler, buf, responseSender) -> {
+			// Parsed on the network thread (the buffer is released afterwards); the copy is swapped atomically.
+			GearRegistry.readSync(buf);
+		});
+		ClientPlayNetworking.registerGlobalReceiver(AnvilCosts.SYNC, (client, handler, buf, responseSender) ->
+			AnvilCosts.readSync(buf));
 		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
 			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),
 			ModBlocks.DEPLETED_MANA_CRYSTAL_SMALL, ModBlocks.DEPLETED_MANA_CRYSTAL_MEDIUM,
 			ModBlocks.DEPLETED_MANA_CRYSTAL_LARGE);
+		// The barbed wire of the spiked barricade has see-through pixels.
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SPIKED_BARRICADE, RenderLayer.getCutout());
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,

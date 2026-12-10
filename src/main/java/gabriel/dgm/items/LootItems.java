@@ -38,6 +38,10 @@ public final class LootItems {
 	public static final LoreItem MINER_LAMP = weapon("miner_lamp");
 	public static final LoreItem DRILL_BIT = weapon("drill_bit");
 	public static final LoreItem BERSERKER_AXE = weapon("berserker_axe");
+	public static final LoreItem DEVOURER_STAFF = weapon("devourer_staff");
+
+	// Boss materials (fase 30c): what the forge recipes of the stretch ask from its boss
+	public static final LoreItem CORRUPTED_MANA_HEART = bossPart("corrupted_mana_heart");
 
 	// Treasures of the chests
 	public static final LoreItem GOBLIN_COIN = treasure("goblin_coin");
@@ -49,6 +53,11 @@ public final class LootItems {
 	/** Body parts: common (white name), stacks of 64. */
 	private static LoreItem part(String id) {
 		return register(id, new FabricItemSettings().rarity(Rarity.COMMON));
+	}
+
+	/** Boss materials: epic (purple name), stacks of 64. */
+	private static LoreItem bossPart(String id) {
+		return register(id, new FabricItemSettings().rarity(Rarity.EPIC));
 	}
 
 	/** Weapons and tools of the mobs: uncommon (yellow name), stacks of 16. */

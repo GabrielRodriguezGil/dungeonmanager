@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:mage_t1_boots",
+  "class": "mage",
+  "tier": 1,
+  "durability": 1200,
+  "stats": {
+    "max_health": 14,
+    "armor": 2,
+    "armor_toughness": 0.5,
+    "health_regen": 0.2,
+    "magic_damage": 3
+  }
+}

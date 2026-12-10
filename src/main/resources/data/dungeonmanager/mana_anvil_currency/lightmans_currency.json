@@ -1,0 +1,28 @@
+{
+  "coins": [
+    {
+      "item": "lightmanscurrency:coin_copper",
+      "value": 1
+    },
+    {
+      "item": "lightmanscurrency:coin_iron",
+      "value": 10
+    },
+    {
+      "item": "lightmanscurrency:coin_gold",
+      "value": 100
+    },
+    {
+      "item": "lightmanscurrency:coin_emerald",
+      "value": 1000
+    },
+    {
+      "item": "lightmanscurrency:coin_diamond",
+      "value": 10000
+    },
+    {
+      "item": "lightmanscurrency:coin_netherite",
+      "value": 100000
+    }
+  ]
+}

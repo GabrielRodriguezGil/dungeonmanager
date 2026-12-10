@@ -1,0 +1,43 @@
+{
+  "result": "dungeonmanager:warrior_t1_greatsword",
+  "duration": 100,
+  "coins": 260000,
+  "ingredients": [
+    {
+      "item": "dungeonmanager:goblin_ear",
+      "count": 40
+    },
+    {
+      "item": "dungeonmanager:wolf_fang",
+      "count": 12
+    },
+    {
+      "item": "dungeonmanager:goblin_spear",
+      "count": 2
+    },
+    {
+      "item": "dungeonmanager:goblin_club",
+      "count": 6
+    },
+    {
+      "item": "dungeonmanager:berserker_axe",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:corrupted_mana_heart",
+      "count": 1
+    },
+    {
+      "item": "dungeonmanager:mana_core_tiny_murky",
+      "count": 48
+    },
+    {
+      "item": "dungeonmanager:mana_core_small_murky",
+      "count": 8
+    },
+    {
+      "item": "dungeonmanager:mana_core_medium_murky",
+      "count": 1
+    }
+  ]
+}

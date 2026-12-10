@@ -1,0 +1,11 @@
+{
+  "pieces": [
+    "dungeonmanager:tank_t1_helmet",
+    "dungeonmanager:tank_t1_chestplate",
+    "dungeonmanager:tank_t1_leggings",
+    "dungeonmanager:tank_t1_boots"
+  ],
+  "bonus": {
+    "health_regen": 2
+  }
+}
