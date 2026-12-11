@@ -7,6 +7,8 @@ import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.client.gear.DungeonArmorRenderer;
 import gabriel.dgm.client.gear.DungeonWeaponRenderer;
 import gabriel.dgm.client.gear.ManaOrbRenderer;
+import gabriel.dgm.client.gear.TauntClient;
+import gabriel.dgm.client.mobs.combat.TauntMarkRenderer;
 import gabriel.dgm.client.mobs.goblin.GoblinRenderer;
 import gabriel.dgm.client.mobs.goblin.archer.GoblinArcherRenderer;
 import gabriel.dgm.client.mobs.goblin.archer.GoblinArrowRenderer;
@@ -86,6 +88,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 		HandledScreens.register(ModBlocks.MANA_ANVIL_SCREEN, ManaAnvilScreen::new);
 		DungeonArmorRenderer.register();
 		DungeonWeaponRenderer.register();
+		TauntClient.register();
+		TauntMarkRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(GearRegistry.SYNC, (client, handler, buf, responseSender) -> {
 			// Parsed on the network thread (the buffer is released afterwards); the copy is swapped atomically.
 			GearRegistry.readSync(buf);

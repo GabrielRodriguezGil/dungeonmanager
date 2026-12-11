@@ -33,7 +33,7 @@ public final class CombatReset {
 	}
 
 	/**
-	 * Full health, no harmful effects nor fire (buffs stay), no target nor anger, and the mob's own fight state dropped
+	 * Full health, no harmful effects nor fire (buffs stay), no target, taunt (fase 39) nor anger, and the mob's own fight state dropped
 	 * ({@link DungeonMobEntity#onCampCombatReset}). Hearts and a chime when it was hurt.
 	 */
 	public static void restore(ServerWorld world, LivingEntity mob, DungeonMobEntity dungeonMob, boolean hurt) {
@@ -46,6 +46,9 @@ public final class CombatReset {
 		mob.extinguish();
 		mob.setHealth(mob.getMaxHealth());
 		mob.setAttacker(null);
+		if (dungeonMob != null) {
+			dungeonMob.clearTaunt();
+		}
 		if (mob instanceof MobEntity mobEntity) {
 			mobEntity.setTarget(null);
 		}

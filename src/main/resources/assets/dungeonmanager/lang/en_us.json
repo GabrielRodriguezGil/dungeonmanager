@@ -1121,5 +1121,16 @@
   "item.dungeonmanager.mage_t1_fire_boots": "Ember Sorcerer Boots",
   "item.dungeonmanager.mage_t1_fire_boots.lore": "Warm even in the frozen galleries.",
   "item.dungeonmanager.mage_t1_fire_staff": "Ember Sorcerer Staff",
-  "item.dungeonmanager.mage_t1_fire_staff.lore": "An ember from the pyromancer's pit throbs between its horns."
+  "item.dungeonmanager.mage_t1_fire_staff.lore": "An ember from the pyromancer's pit throbs between its horns.",
+  "key.dungeonmanager.taunt": "Taunt (tank shield)",
+  "gear.dungeonmanager.taunt_hint": "Taunt: dungeon mobs within 8 blocks attack only you for 10 s.",
+  "gear.dungeonmanager.taunt_key": "Off hand only. Set the \"Taunt\" key in Options > Controls.",
+  "message.dungeonmanager.taunt.no_shield": "You need a tank shield in your off hand to taunt.",
+  "message.dungeonmanager.taunt.cooldown": "Taunt recharging: %s s",
+  "message.dungeonmanager.taunt.none": "No dungeon mob within reach.",
+  "gear.dungeonmanager.taunt_hint2": "Recharges in 7 s. Area abilities still hit everyone.",
+  "item.dungeonmanager.tank_t1_hammer": "Goblin Bulwark Hammer",
+  "item.dungeonmanager.tank_t1_hammer.lore": "Not made to kill, but to make them look at you.",
+  "item.dungeonmanager.tank_t1_shield": "Goblin Bulwark Shield",
+  "item.dungeonmanager.tank_t1_shield.lore": "One blow on the rim and the whole tribe turns to you."
 }

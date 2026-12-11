@@ -8,10 +8,15 @@ import gabriel.dgm.mobs.ai.PatrolPath;
 import gabriel.dgm.mobs.ai.ReturnToCampGoal;
 import gabriel.dgm.mobs.ai.ReturnToPatrolGoal;
 import gabriel.dgm.mobs.combat.ManaDamage;
+import gabriel.dgm.mobs.combat.Taunt;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.ai.pathing.EntityNavigation;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
@@ -26,6 +31,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -33,6 +39,8 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.UUID;
 
 /**
  * Base class for every mob added by Dungeon Manager.
@@ -56,6 +64,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   <li>Mana damage (phase 24b): part of every hit ignores Protection and Resistance ({@link ManaDamage}). The share
  *       comes from {@link ManaDamage#defaultShare} or the spawn's {@code mana_damage} stat (kept in the NBT,
  *       {@code DungeonManaShare}). Melee hits through vanilla {@link #tryAttack} get it here.</li>
+ *   <li>Taunt (fase 39): a tank can force the mob to target them for a while ({@link #taunt}, {@link Taunt}). It is
+ *       not saved and the camp reset drops it. Clients see it ({@link #isTaunted}) to draw a mark over the head.</li>
  * </ul>
  */
 public abstract class DungeonMobEntity extends HostileEntity implements GeoEntity {
@@ -65,6 +75,9 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	private static final String REGEN_NBT_KEY = "DungeonRegen";
 	private static final String FLOOR_NBT_KEY = "DungeonFloor";
 	private static final String MANA_NBT_KEY = "DungeonManaShare";
+	/** True while a tank's taunt holds the mob (fase 39); synced for the mark over its head. */
+	private static final TrackedData<Boolean> TAUNTED = DataTracker.registerData(DungeonMobEntity.class,
+		TrackedDataHandlerRegistry.BOOLEAN);
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	/** Health regained per second (0 = none). */
@@ -88,6 +101,10 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	private PatrolPath patrolPath;
 	/** True while the patroller chased too far and walks back to its route. */
 	private boolean returningToPatrol;
+	/** Player whose taunt holds the mob (fase 39); null = not taunted. Server only, not saved. */
+	private UUID tauntedBy;
+	/** World time at which the taunt ends. */
+	private long tauntEnd;
 
 	protected DungeonMobEntity(EntityType<? extends HostileEntity> type, World world) {
 		super(type, world);
@@ -125,6 +142,76 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 			}
 		}
 		return amount;
+	}
+
+	@Override
+	protected void initDataTracker() {
+		super.initDataTracker();
+		dataTracker.startTracking(TAUNTED, false);
+	}
+
+	// ------------------------------------------------------------------ taunt (fase 39)
+
+	/**
+	 * The mob targets {@code player} for {@code ticks} ticks, whatever its target goals or who hits it. Taunting again
+	 * refreshes the time; the last tank to taunt wins.
+	 */
+	public void taunt(PlayerEntity player, int ticks) {
+		tauntedBy = player.getUuid();
+		tauntEnd = getWorld().getTime() + ticks;
+		dataTracker.set(TAUNTED, true);
+		super.setTarget(player);
+	}
+
+	/** Ends the taunt (it ran out, the tank left or died, or the camp reset); the mob keeps its current target. */
+	public void clearTaunt() {
+		tauntedBy = null;
+		tauntEnd = 0L;
+		if (dataTracker.get(TAUNTED)) {
+			dataTracker.set(TAUNTED, false);
+		}
+	}
+
+	/** Whether a taunt holds the mob (both sides; on the client it only drives the mark over the head). */
+	public boolean isTaunted() {
+		return dataTracker.get(TAUNTED);
+	}
+
+	/** The player whose taunt still holds, or null (and the taunt is dropped) when it ran out or no longer counts. */
+	@Nullable
+	private PlayerEntity tauntTarget() {
+		if (tauntedBy == null) {
+			return null;
+		}
+		PlayerEntity player = getWorld().getPlayerByUuid(tauntedBy);
+		if (player == null || !Taunt.canHoldTaunt(player) || getWorld().getTime() >= tauntEnd || !isAlive()) {
+			clearTaunt();
+			return null;
+		}
+		return player;
+	}
+
+	/** While taunted, any new target is the tank (null still passes: the next tick puts the tank back). */
+	@Override
+	public void setTarget(@Nullable LivingEntity target) {
+		if (target != null && tauntedBy != null && !getWorld().isClient) {
+			PlayerEntity taunter = tauntTarget();
+			if (taunter != null) {
+				target = taunter;
+			}
+		}
+		super.setTarget(target);
+	}
+
+	/** Puts the tank back as the target every tick while the taunt holds. */
+	private void tickTaunt() {
+		if (tauntedBy == null) {
+			return;
+		}
+		PlayerEntity taunter = tauntTarget();
+		if (taunter != null && getTarget() != taunter) {
+			super.setTarget(taunter);
+		}
 	}
 
 	@Override
@@ -349,7 +436,13 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 
 	@Override
 	public void tick() {
+		if (!getWorld().isClient) {
+			tickTaunt();
+		}
 		super.tick();
+		if (!getWorld().isClient) {
+			tickTaunt();
+		}
 		if (!getWorld().isClient && regenPerSecond > 0.0F && isAlive() && getHealth() < getMaxHealth()) {
 			heal(regenPerSecond / 20.0F);
 		}

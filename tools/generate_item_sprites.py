@@ -1,7 +1,8 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
 # item (fase 25a), the warrior set and greatsword icons (fase 26), the assassin set and twin blades (fase 27), the
-# ranger set and longbow (fase 28), the mage set and staff (fase 29), plus their item models and lang entries.
+# ranger set and longbow (fase 28), the mage set and staff (fase 29), the tank hammer and shield (fase 39), plus their
+# item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -767,6 +768,43 @@ def tank_t1_boots(s):
     boot(s, 0, 2)
 
 
+# Tank weapons (fase 39): a one-handed war hammer and a shield, same dark iron, fangs and mana veins as the set. The
+# GeckoLib models come from tools/generate_tank_weapons.py.
+def tank_t1_hammer(s):
+    s.part(seg((4, 28), (19, 13), 2.6), WOOD_D, detail=grain((4, 28), (19, 13)))     # haft
+    s.part(seg((4, 28), (10, 22), 3.4), LEATHER, detail=bands((4, 28), (10, 22), 1))  # leather grip
+    s.part(seg((15, 17), (18, 14), 3.4), PLATE_D)                                     # iron collar
+    head = poly([(14.5, 9.5), (22.5, 1.5), (30.5, 9.5), (22.5, 17.5)])                # square head, diagonal
+    s.part(head, PLATE, detail=combine(noise(1, 0.12), rust(0.03)))
+    s.part(poly([(13, 11), (16.5, 7.5), (19, 10), (15.5, 13.5)]), PLATE_D)            # flat striking face
+    s.part(curve([(27, 5), (29.5, 2.5), (30.5, 0.5)], lambda t: 2.6 * (1 - t) + 0.6), IVORY)   # fang spike
+    s.part(curve([(26, 14), (29, 16), (31, 15)], lambda t: 2.2 * (1 - t) + 0.6), IVORY)
+    s.part(seg((18, 13), (27, 4), 1), VEIN, edges=False)                              # mana vein across the head
+    s.dot(22, 9, "#E8FFFF")
+    s.part(poly([(2.5, 26.5), (5, 29), (2.5, 31.5), (0, 29)]), VEIN)                  # pommel crystal
+    s.dot(2, 28, "#E8FFFF")
+    rivets(s, [(20, 5), (25, 10), (19, 12)])
+
+
+def tank_t1_shield(s):
+    plate = poly([(5, 3), (27, 3), (28, 6), (27.5, 18), (23, 26), (16, 30.5), (9, 26), (4.5, 18), (4, 6)])
+    s.part(plate, PLATE_D, detail=noise(1, 0.1))                                      # dark iron rim
+    inner = poly([(7, 5.5), (25, 5.5), (25.5, 8), (25, 17.5), (21, 24), (16, 27.5), (11, 24), (7, 17.5), (6.5, 8)])
+    s.part(inner, PLATE, detail=combine(bands((16, 5), (16, 28), 5, -1), noise(1, 0.1), rust(0.03)))
+    s.part(rect(7, 12, 25, 13), LEATHER, edges=False)                                 # leather band
+    for side in (1, -1):                                                              # great goblin fangs on the top
+        x0 = 16 - side * 9
+        s.part(curve([(x0, 6), (x0 - side * 3, 3), (x0 - side * 3.5, 0)], lambda t: 3.2 * (1 - t) + 0.7),
+               IVORY, detail=noise(1, 0.1))
+    s.part(curve([(16, 16), (12, 20), (11, 23)], 1), VEIN, edges=False)              # mana veins from the boss
+    s.part(curve([(16, 16), (20, 20), (21, 23)], 1), VEIN, edges=False)
+    s.part(seg((16, 7), (16, 12), 1), VEIN, edges=False)
+    s.part(ellipse(16, 15.5, 3.6, 3.6), PLATE_D)                                      # iron boss
+    s.part(ellipse(16, 15.5, 2.2, 2.2), VEIN)                                         # mana core
+    s.dot(15, 14, "#E8FFFF")
+    rivets(s, [(6, 5), (26, 5), (5, 11), (27, 11), (6, 18), (26, 18), (10, 24), (22, 24), (16, 29)])
+
+
 # Warrior set of floors 1-5, "Goblin Hunter" (fase 26): mail under bright steel plates, grey wolf pelts, goblin ear
 # and fang trophies and cyan mana veins. Same palette as the worn armor (tools/generate_warrior_gear.py).
 W_STEEL, W_STEEL_D, MAIL = "#A7AFB9", "#7D8590", "#6B717A"
@@ -1306,6 +1344,14 @@ ITEMS = OrderedDict([
                           "Placas remachadas sobre cuero de lobo.", "Riveted plates over wolf leather.")),
     ("tank_t1_boots", (tank_t1_boots, "generated", "Botas del Baluarte Goblin", "Goblin Bulwark Boots",
                        "No retroceden aunque empujen cinco goblins.", "They do not budge, even with five goblins pushing.")),
+    # GeckoLib weapons (model parent None), as the greatsword below: the item models come from
+    # tools/generate_tank_weapons.py.
+    ("tank_t1_hammer", (tank_t1_hammer, None, "Martillo del Baluarte Goblin", "Goblin Bulwark Hammer",
+                        "No está hecho para matar, sino para que te miren a ti.",
+                        "Not made to kill, but to make them look at you.")),
+    ("tank_t1_shield", (tank_t1_shield, None, "Escudo del Baluarte Goblin", "Goblin Bulwark Shield",
+                        "Un golpe contra el borde y toda la tribu se vuelve hacia ti.",
+                        "One blow on the rim and the whole tribe turns to you.")),
     ("warrior_t1_helmet", (warrior_t1_helmet, "generated", "Yelmo del Cazador de goblins", "Goblin Hunter Helm",
                            "Acero claro y una oreja de trofeo por cada campamento.",
                            "Bright steel and one trophy ear for every camp.")),

@@ -1,0 +1,10 @@
+{
+  "item": "dungeonmanager:tank_t1_shield",
+  "class": "tank",
+  "tier": 1,
+  "durability": 2500,
+  "stats": {
+    "armor": 4,
+    "max_health": 40
+  }
+}

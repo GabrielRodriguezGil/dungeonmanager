@@ -240,6 +240,16 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden un **corazón de maná corrupto** del boss del piso 5 y materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
 - Se pueden encantar, salvo con **Reparación** (Mending) e **Irrompibilidad**: el equipo de la dungeon tiene su propio desgaste.
 - El tooltip indica la clase, los pisos para los que están pensadas, su durabilidad y el bonus del set completo.
+- Viene con dos armas del mismo estilo, que no cuentan para el bonus del set:
+  - **Martillo del Baluarte Goblin**, a una mano. **Casi no hace daño**: no está para matar, sino para acompañar al escudo. Da algo de vida. Con *Better Combat* (Prominence) ataca como una maza.
+  - **Escudo del Baluarte Goblin**, para la **mano izquierda**. Para los golpes como un escudo normal (clic derecho) y, en la mano izquierda, da **armadura y vida**.
+- **Provocar (taunt):** con el escudo en la mano izquierda, pulsa la tecla **Provocar** y todas las criaturas de la dungeon que tengas a **8 bloques** o menos **solo te atacarán a ti durante 10 segundos**. Sale un anillo de chispas que marca el alcance, y cada criatura provocada lleva encima un **escudo rojo con una exclamación** que ven todos los jugadores.
+  - Se recarga en **7 segundos**, así que, si vuelves a provocar a tiempo, puedes tener a los enemigos pegados a ti todo el combate. Mientras se recarga, junto a la barra rápida aparece un icono con los segundos que faltan.
+  - Lo que se desvía hacia ti son los **ataques normales** de las criaturas: golpes cuerpo a cuerpo, flechas, virotes y lo que lancen contra su objetivo. Las **habilidades en área** (golpes al suelo, torbellinos, círculos…) siguen alcanzando a todo el que esté dentro.
+  - Las criaturas que quedan fuera del alcance siguen atacando a quien quieran. Si mueres, sales de la zona o pasas a creativo o espectador, la provocación se acaba.
+  - Solo afecta a las criaturas de la dungeon, nunca a las de Minecraft ni a las de otros mods.
+  - **La tecla no viene asignada:** ve a *Opciones > Controles > Asignación de teclas*, busca la categoría *Dungeon Manager* y asigna una tecla a *Provocar (escudo de tanque)*. Si la pulsas sin el escudo en la mano izquierda o antes de que se recargue, un aviso te lo dice.
+- El martillo y el escudo también se forjan en la forja de maná, con un **corazón de maná corrupto** y materiales de los pisos 3–5: el martillo pide **garrotes goblin** y **colmillos de gran goblin**, y el escudo, **colmillos de lobo** y **colmillos de gran goblin**.
 
 **Set de warrior de los pisos 1–5: Cazador de goblins**
 - Yelmo, coraza, grebas y botas: cota de malla bajo placas de acero claro, pieles de lobo y trofeos de orejas y colmillos, con vetas de maná.
@@ -281,9 +291,9 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Sin Prominence, los tres sets dan el mismo poder mágico y valen igual con cualquiera de los tres bastones.
 
 **Desgaste**
-- El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.
+- El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco: ese gasta 1 punto del **escudo**, si es el del Baluarte Goblin.
 - Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**, las del asesino y el ranger, unos **1500**, y las del mago, unos **1200**.
-- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. El arco largo gasta 1 punto por flecha disparada (acierte o no) y aguanta unas **3000**. El bastón gasta 1 punto por orbe lanzado y aguanta unos **2000**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
+- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. El arco largo gasta 1 punto por flecha disparada (acierte o no) y aguanta unas **3000**. El bastón gasta 1 punto por orbe lanzado y aguanta unos **2000**. El martillo del tanque aguanta unos **3000 golpes**, y su escudo, unos **2500 golpes parados**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
 - Cuando a una pieza le queda menos del 10 %, sale un aviso. **Si llega a 0, se rompe y desaparece**, con todas sus mejoras.
 - Solo se repara en el [yunque de maná](#yunque-de-maná). Ni el yunque normal ni otros métodos de reparación sirven.
 
@@ -315,7 +325,7 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 - Se cobra igual que la mejora (materiales y monedas del inventario, con cambio). Pulsa **Reparar**: el martillo golpea un par de segundos y la pieza queda como nueva. Su nivel no cambia.
 
 **Cómo sube una pieza**
-- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño), el ranger, eso mismo y **daño a distancia** (el arco también), y el mago, eso mismo y **poder mágico** (el bastón también). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
+- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración** (su martillo y su escudo también suben la vida y la armadura, pero el daño del martillo no), y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño), el ranger, eso mismo y **daño a distancia** (el arco también), y el mago, eso mismo y **poder mágico** (el bastón también). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
 - Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza y las armas cuestan más que el resto, y el yelmo y las botas, menos.
 - Los niveles **PRI, DUO, TRI, TET y PEN** son los cinco que van después del +10, y cada uno sube el doble que un nivel normal.
 - El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*, *… PRI*) y en el tooltip (*Mejora: +4 / PEN*).

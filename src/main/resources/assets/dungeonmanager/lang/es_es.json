@@ -1121,5 +1121,16 @@
   "item.dungeonmanager.mage_t1_fire_boots": "Botas del Hechicero de brasas",
   "item.dungeonmanager.mage_t1_fire_boots.lore": "Calientes incluso en las galerías heladas.",
   "item.dungeonmanager.mage_t1_fire_staff": "Bastón del Hechicero de brasas",
-  "item.dungeonmanager.mage_t1_fire_staff.lore": "Una brasa del pozo del piromante late entre sus cuernos."
+  "item.dungeonmanager.mage_t1_fire_staff.lore": "Una brasa del pozo del piromante late entre sus cuernos.",
+  "key.dungeonmanager.taunt": "Provocar (escudo de tanque)",
+  "gear.dungeonmanager.taunt_hint": "Provocar: los mobs de la dungeon a 8 bloques solo te atacan a ti 10 s.",
+  "gear.dungeonmanager.taunt_key": "Solo en la mano izquierda. Asigna la tecla \"Provocar\" en Opciones > Controles.",
+  "message.dungeonmanager.taunt.no_shield": "Necesitas un escudo de tanque en la mano izquierda para provocar.",
+  "message.dungeonmanager.taunt.cooldown": "Provocar se está recargando: %s s",
+  "message.dungeonmanager.taunt.none": "No hay ningún mob de la dungeon al alcance.",
+  "gear.dungeonmanager.taunt_hint2": "Se recarga en 7 s. Las habilidades en área siguen golpeando a todos.",
+  "item.dungeonmanager.tank_t1_hammer": "Martillo del Baluarte Goblin",
+  "item.dungeonmanager.tank_t1_hammer.lore": "No está hecho para matar, sino para que te miren a ti.",
+  "item.dungeonmanager.tank_t1_shield": "Escudo del Baluarte Goblin",
+  "item.dungeonmanager.tank_t1_shield.lore": "Un golpe contra el borde y toda la tribu se vuelve hacia ti."
 }
