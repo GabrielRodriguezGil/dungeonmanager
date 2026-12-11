@@ -2,6 +2,7 @@ package gabriel.dgm.mobs;
 
 import gabriel.dgm.items.gear.stats.ModAttributes;
 import gabriel.dgm.mobs.ai.CampAreaNavigation;
+import gabriel.dgm.mobs.ai.CampRoutineGoal;
 import gabriel.dgm.mobs.ai.PatrolGoal;
 import gabriel.dgm.mobs.ai.PatrolPath;
 import gabriel.dgm.mobs.ai.ReturnToCampGoal;
@@ -21,6 +22,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockBox;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -46,6 +48,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   <li>Camp leash: while it belongs to a camp ({@code CampManager} sets the area every few ticks, it is not
  *       saved), it never paths out of the area ({@link CampAreaNavigation}) and walks back in when pushed out
  *       ({@link ReturnToCampGoal}).</li>
+ *   <li>Camp routine (phase 38): without a target, a camp mob guards its spawn point, visits the props and chats
+ *       ({@link CampRoutineGoal}) instead of wandering.</li>
  *   <li>Patrol (phase 24): while its spawn has a route ({@code PatrolManager} sets it every few ticks, it is not
  *       saved), it walks the points without a target ({@link PatrolGoal}) and walks back to the route after chasing
  *       too far ({@link ReturnToPatrolGoal}).</li>
@@ -75,6 +79,11 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 	private Vec3d campHome;
 	/** True while the mob is outside its camp area and has to walk back. */
 	private boolean returningToCamp;
+	/** True in boss zones: the mob only guards its spawn point. */
+	private boolean campGuardOnly;
+	/** Block the camp routine stands on or walks to, so no other mob picks it; null = none. */
+	private BlockPos campSpot;
+	private final CampRoutineGoal campRoutine;
 	/** Patrol route of the mob's spawn; null = no patrol. Set by the patrol manager, not saved. */
 	private PatrolPath patrolPath;
 	/** True while the patroller chased too far and walks back to its route. */
@@ -88,6 +97,8 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 		goalSelector.add(0, new ReturnToPatrolGoal(this));
 		// Above wandering (5 in every mob), below the attacks; only runs without a target.
 		goalSelector.add(4, new PatrolGoal(this));
+		campRoutine = new CampRoutineGoal(this);
+		goalSelector.add(4, campRoutine);
 	}
 
 	/**
@@ -123,15 +134,34 @@ public abstract class DungeonMobEntity extends HostileEntity implements GeoEntit
 
 	// ------------------------------------------------------------------ camp leash
 
-	public void setCampLeash(BlockBox area, Vec3d home) {
+	/** {@code guardOnly}: the mob never leaves its spawn point to visit props or chat (boss zones). */
+	public void setCampLeash(BlockBox area, Vec3d home, boolean guardOnly) {
 		this.campArea = area;
 		this.campHome = home;
+		this.campGuardOnly = guardOnly;
 	}
 
 	public void clearCampLeash() {
 		campArea = null;
 		campHome = null;
 		returningToCamp = false;
+	}
+
+	/** True when the camp routine is only standing guard: boss zones, and the mobs that override it (the big ones). */
+	public boolean isCampGuardOnly() {
+		return campGuardOnly;
+	}
+
+	public CampRoutineGoal getCampRoutine() {
+		return campRoutine;
+	}
+
+	public BlockPos getCampSpot() {
+		return campSpot;
+	}
+
+	public void setCampSpot(BlockPos spot) {
+		campSpot = spot;
 	}
 
 	public BlockBox getCampArea() {

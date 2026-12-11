@@ -97,6 +97,7 @@ Un **campamento** es una sala de la dungeon (por ejemplo, un campamento goblin c
 
 - **Ciclo:** activo (los mobs están fuera) → limpio (ha muerto el último) → espera → reaparece **cuando no hay ningún jugador dentro**.
 - **Los mobs no salen de la sala.** No persiguen fuera del área (los arqueros y magos sí disparan desde dentro). Si los sacas a empujones, vuelven solos.
+- **Rutina:** mientras no te ven, los mobs hacen guardia en su sitio, se acercan a la olla, la mesita o el tótem y charlan entre ellos. Coloca esos props cerca de sus spawns para dar vida al campamento. Los grandes, el jinete de lobo y los bosses solo hacen guardia.
 - **Reinicio de combate:** si no queda ningún jugador dentro durante 10 s, los mobs vuelven a su sitio y se curan del todo. Un campamento no se puede debilitar desde fuera ni dejar a medias.
 - En la lista y al resaltar: **rojo** activo, **verde** limpio o listo, **gris** pausado. Pulsar un campamento abre sus datos a la derecha y despliega sus spawns; pulsarlo otra vez los pliega.
 - **Reiniciar** quita los mobs vivos y deja el campamento listo para salir otra vez (útil después de cambiar sus spawns). **Pausar** lo congela. **Eliminar** deja sus spawns como spawns normales (pasan a *Sin campamento*).
