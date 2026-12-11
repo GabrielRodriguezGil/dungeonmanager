@@ -262,13 +262,23 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - También es la recompensa por terminar los pisos 1–5. El jubón y el arco piden **arcos rotos** de los goblins arqueros.
 
 **Set de mago de los pisos 1–5: Hechicero del cúmulo**
-- Capucha puntiaguda, túnica, faldones y botas: tela azul noche y violeta con runas cian bordadas, hombreras con cristales de maná y una faja con frascos.
+- Capucha puntiaguda, túnica, faldones y botas: tela azul noche y violeta con runas cian bordadas, hombreras con cristales arcanos violetas y una faja con frascos.
 - Es el set **más frágil** de todos: poca vida, poca armadura y poca regeneración. A cambio, cada pieza da **poder mágico**, y con las **4 piezas puestas** sube todavía más.
-- Viene con su arma: el **Bastón del Hechicero del cúmulo**, de madera retorcida con un cristal de maná flotando entre raíces. Con **clic derecho** lanza un **orbe de maná** que vuela recto y **estalla** al chocar: el enemigo alcanzado recibe el golpe entero y los que están a su alrededor (unos 3 bloques), algo menos. Después hay que esperar un segundo y medio para el siguiente.
+- Viene con su arma: el **Bastón del Hechicero del cúmulo**, de madera retorcida con un cristal arcano flotando entre raíces. Con **clic derecho** lanza un **orbe de maná** que vuela recto y **estalla** al chocar: el enemigo alcanzado recibe el golpe entero y los que están a su alrededor (unos 3 bloques), algo menos. Después hay que esperar un segundo y medio para el siguiente.
 - El orbe **no hace daño a otros jugadores ni a sus mascotas**, y no rompe bloques.
 - En Prominence, el poder mágico del set y del bastón es el **poder de hechizo arcano** del modpack: se suma al de tus talentos, joyas y túnicas, puede ser crítico y la celeridad de hechizo acorta la espera entre orbes. Por eso el set también mejora los hechizos arcanos del modpack.
+- En Prominence, el bastón permite usar los **libros de habilidades** del modpack: el clic derecho sigue lanzando el orbe y las habilidades del libro salen con las teclas **2, 3, 4…** (los controles por defecto).
 - Sin Prominence, el poder mágico del set **solo lo aprovecha el bastón del mod**.
 - También es la recompensa por terminar los pisos 1–5. La capucha, la túnica y el bastón piden **gemas del chamán**.
+
+**Sets de mago de hielo y de fuego: Hechicero de escarcha y Hechicero de brasas**
+- Son el mismo set de mago en otra escuela de magia: **mismas piezas, mismas recetas, misma vida, armadura y durabilidad**, y el mismo bonus con las 4 piezas. Se fabrican en la misma forja.
+- **Hechicero de escarcha:** túnica azul escarcha con paneles blancos, cristales de hielo y escarcha en los bajos. Su bastón es de madera helada, con tres púas de hielo y un fragmento de hielo flotando, y lanza un **orbe de escarcha**.
+- **Hechicero de brasas:** túnica granate con paneles color carbón, cristales de brasa y chispas en los bajos. Su bastón es de madera carbonizada con grietas encendidas, con cuernos y una brasa viva flotando, y lanza un **orbe de fuego**.
+- Los orbes vuelan y estallan igual que el de maná y hacen el mismo daño. Solo cambian el aspecto, las partículas y el sonido. No queman ni ralentizan.
+- En Prominence, cada set da el poder de hechizo **de su escuela** (escarcha o fuego), así que también mejora los hechizos de esa escuela del modpack, y su bastón usa ese poder, su crítico y su celeridad. Los tres bastones permiten usar los libros de habilidades.
+- Mezclar piezas de sets distintos no tiene sentido: cada pieza solo suma poder a su escuela, y el bonus pide las 4 del mismo set.
+- Sin Prominence, los tres sets dan el mismo poder mágico y valen igual con cualquiera de los tres bastones.
 
 **Desgaste**
 - El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.

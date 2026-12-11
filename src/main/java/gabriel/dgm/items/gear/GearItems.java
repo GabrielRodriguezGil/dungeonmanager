@@ -7,6 +7,7 @@ import java.util.List;
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.items.gear.armor.DungeonArmorItem;
 import gabriel.dgm.items.gear.armor.DungeonArmorMaterial;
+import gabriel.dgm.items.gear.stats.MagicSchool;
 import gabriel.dgm.items.gear.weapons.DungeonBowItem;
 import gabriel.dgm.items.gear.weapons.DungeonStaffItem;
 import gabriel.dgm.items.gear.weapons.DungeonWeaponItem;
@@ -57,11 +58,23 @@ public final class GearItems {
 	public static final DungeonArmorItem MAGE_T1_CHESTPLATE = armor("mage_t1_chestplate", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.CHESTPLATE);
 	public static final DungeonArmorItem MAGE_T1_LEGGINGS = armor("mage_t1_leggings", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.LEGGINGS);
 	public static final DungeonArmorItem MAGE_T1_BOOTS = armor("mage_t1_boots", DungeonArmorMaterial.MAGE_T1, ArmorItem.Type.BOOTS);
-	public static final DungeonStaffItem MAGE_T1_STAFF = staff("mage_t1_staff");
+	public static final DungeonStaffItem MAGE_T1_STAFF = staff("mage_t1_staff", MagicSchool.ARCANE);
 
-	private static DungeonStaffItem staff(String id) {
+	// Frost and fire mages, floors 1–5 (1.55.0): the arcane set with another school, same recipes and stats
+	public static final DungeonArmorItem MAGE_T1_FROST_HELMET = armor("mage_t1_frost_helmet", DungeonArmorMaterial.MAGE_T1_FROST, ArmorItem.Type.HELMET);
+	public static final DungeonArmorItem MAGE_T1_FROST_CHESTPLATE = armor("mage_t1_frost_chestplate", DungeonArmorMaterial.MAGE_T1_FROST, ArmorItem.Type.CHESTPLATE);
+	public static final DungeonArmorItem MAGE_T1_FROST_LEGGINGS = armor("mage_t1_frost_leggings", DungeonArmorMaterial.MAGE_T1_FROST, ArmorItem.Type.LEGGINGS);
+	public static final DungeonArmorItem MAGE_T1_FROST_BOOTS = armor("mage_t1_frost_boots", DungeonArmorMaterial.MAGE_T1_FROST, ArmorItem.Type.BOOTS);
+	public static final DungeonStaffItem MAGE_T1_FROST_STAFF = staff("mage_t1_frost_staff", MagicSchool.FROST);
+	public static final DungeonArmorItem MAGE_T1_FIRE_HELMET = armor("mage_t1_fire_helmet", DungeonArmorMaterial.MAGE_T1_FIRE, ArmorItem.Type.HELMET);
+	public static final DungeonArmorItem MAGE_T1_FIRE_CHESTPLATE = armor("mage_t1_fire_chestplate", DungeonArmorMaterial.MAGE_T1_FIRE, ArmorItem.Type.CHESTPLATE);
+	public static final DungeonArmorItem MAGE_T1_FIRE_LEGGINGS = armor("mage_t1_fire_leggings", DungeonArmorMaterial.MAGE_T1_FIRE, ArmorItem.Type.LEGGINGS);
+	public static final DungeonArmorItem MAGE_T1_FIRE_BOOTS = armor("mage_t1_fire_boots", DungeonArmorMaterial.MAGE_T1_FIRE, ArmorItem.Type.BOOTS);
+	public static final DungeonStaffItem MAGE_T1_FIRE_STAFF = staff("mage_t1_fire_staff", MagicSchool.FIRE);
+
+	private static DungeonStaffItem staff(String id, MagicSchool school) {
 		DungeonStaffItem item = Registry.register(Registries.ITEM, new Identifier(DungeonManager.MOD_ID, id),
-			new DungeonStaffItem(new FabricItemSettings().maxCount(1).rarity(Rarity.EPIC)));
+			new DungeonStaffItem(school, new FabricItemSettings().maxCount(1).rarity(Rarity.EPIC)));
 		ALL.add(item);
 		return item;
 	}

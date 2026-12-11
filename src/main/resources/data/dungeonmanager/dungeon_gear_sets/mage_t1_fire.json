@@ -1,0 +1,11 @@
+{
+  "pieces": [
+    "dungeonmanager:mage_t1_fire_helmet",
+    "dungeonmanager:mage_t1_fire_chestplate",
+    "dungeonmanager:mage_t1_fire_leggings",
+    "dungeonmanager:mage_t1_fire_boots"
+  ],
+  "bonus": {
+    "fire_magic_damage": 4
+  }
+}

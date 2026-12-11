@@ -1084,7 +1084,7 @@ def ranger_t1_longbow(s):
 # runes, a pointed hood, mana crystal pauldrons, a sash with vials and a twisted wooden staff with a floating mana
 # crystal among its roots (tools/generate_mage_gear.py).
 M_NIGHT, M_NIGHT_D, M_VIOLET, M_VIOLET_D = "#2B3470", "#1B2148", "#5C3D96", "#3E2868"
-M_RUNE, M_CRYSTAL = "#6FE8F0", "#8FD8FF"
+M_RUNE, M_CRYSTAL = "#6FE8F0", "#B06CF5"     # violet arcane crystal since 1.55.0 (it was "#8FD8FF")
 
 
 def m_crystal(s, cx, cy, rx, ry):
@@ -1158,6 +1158,56 @@ def mage_t1_staff(s):
     s.dot(21, 7, M_RUNE)
     s.dot(27, 9, M_RUNE)
     s.dot(24, 3, M_RUNE)
+
+
+# Frost and fire mage sets of floors 1-5 (1.55.0): the arcane pieces with the palette of their school
+# (tools/generate_mage_gear.py SCHOOLS), and a staff head of their own.
+MAGE_SCHOOLS = {
+    "frost": dict(M_NIGHT="#3E5F86", M_NIGHT_D="#273E5C", M_VIOLET="#DCE8F2", M_VIOLET_D="#9FB6CC",
+                  M_CRYSTAL="#8FD8FF", BRASS="#B8C4D0"),
+    "fire": dict(M_NIGHT="#5A1E1C", M_NIGHT_D="#3A1414", M_VIOLET="#2E2624", M_VIOLET_D="#1E1918",
+                 M_CRYSTAL="#FF8A2A", BRASS="#C77A2E"),
+}
+
+
+def in_school(school, draw):
+    """draw(s) with the mage palette of a school (module colours swapped for the call)."""
+    def f(s):
+        old = {k: globals()[k] for k in MAGE_SCHOOLS[school]}
+        globals().update(MAGE_SCHOOLS[school])
+        try:
+            draw(s)
+        finally:
+            globals().update(old)
+    return f
+
+
+def mage_t1_frost_staff(s):
+    # Frozen shaft, three ice spikes and a floating ice shard.
+    a, b = (4, 28), (22, 10)
+    s.part(curve([a, (10, 23), (14, 19), (18, 13), b], 2.6), "#5E6B7A", detail=grain(a, b))
+    s.part(curve([(8, 24), (12, 21.5)], 1), "#BFF2FF", edges=False)
+    for p in ((8, 23), (13, 18), (17, 14)):                                          # rime
+        s.dot(*p, "#E8FAFF")
+    for tip, w in (((19, 3), 2.4), ((29, 13), 2.4), ((28, 3), 2.0)):                  # ice spikes
+        s.part(seg(b, tip, w, 0), "#A9DDF5")
+    s.part(poly([(24, 3), (26.5, 8), (24, 13), (21.5, 8)]), "#8FD8FF")              # ice shard
+    s.dot(23, 6, "#FFFFFF")
+
+
+def mage_t1_fire_staff(s):
+    # Charred shaft with embers, two charred horns and a floating live ember.
+    a, b = (4, 28), (22, 10)
+    s.part(curve([a, (10, 23), (14, 19), (18, 13), b], 2.6), "#3E2C28", detail=grain(a, b))
+    s.part(curve([(8, 24), (12, 21.5)], 1), "#FF8A2A", edges=False)
+    for p in ((10, 22), (14, 18), (18, 14)):                                         # ember cracks
+        s.dot(*p, "#FF8A2A")
+    for tip in ((19, 4), (28, 13)):                                                  # charred horns
+        mid = ((b[0] + tip[0]) / 2 + (-2 if tip[0] < 22 else 2), (b[1] + tip[1]) / 2 + (0 if tip[0] < 22 else 1))
+        s.part(curve([b, mid, tip], lambda t: 1.8 * (1 - t) + 0.8), "#3E2C28")
+        s.dot(*tip, "#FFC24A")
+    s.part(poly([(24, 1), (27, 5), (28, 9), (25, 12), (22, 11), (20.5, 8), (22, 5)]), "#FF8A2A")  # live ember
+    s.part(ellipse(24.2, 8.6, 1.8, 2.3), "#FFD25A", edges=False)
 
 
 def mana_forge(s):
@@ -1319,6 +1369,36 @@ ITEMS = OrderedDict([
     ("mage_t1_staff", (mage_t1_staff, None, "Bastón del Hechicero del cúmulo", "Cluster Sorcerer Staff",
                        "Raíces de la cueva abrazan un cristal que nunca toca la madera.",
                        "Cave roots cradle a crystal that never touches the wood.")),
+    ("mage_t1_frost_helmet", (in_school("frost", mage_t1_helmet), "generated", "Capucha del Hechicero de escarcha",
+                              "Rime Sorcerer Hood", "La escarcha del borde nunca se derrite del todo.",
+                              "The rime on its brim never quite melts.")),
+    ("mage_t1_frost_chestplate", (in_school("frost", mage_t1_chestplate), "generated",
+                                  "Túnica del Hechicero de escarcha", "Rime Sorcerer Robe",
+                                  "Tejida en la parte más fría de la cueva.", "Woven in the coldest reach of the cave.")),
+    ("mage_t1_frost_leggings", (in_school("frost", mage_t1_leggings), "generated",
+                                "Faldones del Hechicero de escarcha", "Rime Sorcerer Skirts",
+                                "Crujen como nieve recién pisada.", "They crunch like fresh snow underfoot.")),
+    ("mage_t1_frost_boots", (in_school("frost", mage_t1_boots), "generated", "Botas del Hechicero de escarcha",
+                             "Rime Sorcerer Boots", "Dejan huellas de escarcha en la piedra.",
+                             "They leave frosty prints on the stone.")),
+    ("mage_t1_frost_staff", (mage_t1_frost_staff, None, "Bastón del Hechicero de escarcha", "Rime Sorcerer Staff",
+                             "El maná se hiela entre sus púas antes de salir disparado.",
+                             "The mana freezes among its spikes before it flies.")),
+    ("mage_t1_fire_helmet", (in_school("fire", mage_t1_helmet), "generated", "Capucha del Hechicero de brasas",
+                             "Ember Sorcerer Hood", "Huele a humo y a goblin chamuscado.",
+                             "It smells of smoke and singed goblin.")),
+    ("mage_t1_fire_chestplate", (in_school("fire", mage_t1_chestplate), "generated",
+                                 "Túnica del Hechicero de brasas", "Ember Sorcerer Robe",
+                                 "Sus runas arden sin consumir la tela.", "Its runes burn without consuming the cloth.")),
+    ("mage_t1_fire_leggings", (in_school("fire", mage_t1_leggings), "generated", "Faldones del Hechicero de brasas",
+                               "Ember Sorcerer Skirts", "El bajo sigue echando chispas.",
+                               "The hem still throws sparks.")),
+    ("mage_t1_fire_boots", (in_school("fire", mage_t1_boots), "generated", "Botas del Hechicero de brasas",
+                            "Ember Sorcerer Boots", "Calientes incluso en las galerías heladas.",
+                            "Warm even in the frozen galleries.")),
+    ("mage_t1_fire_staff", (mage_t1_fire_staff, None, "Bastón del Hechicero de brasas", "Ember Sorcerer Staff",
+                            "Una brasa del pozo del piromante late entre sus cuernos.",
+                            "An ember from the pyromancer's pit throbs between its horns.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
     ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",

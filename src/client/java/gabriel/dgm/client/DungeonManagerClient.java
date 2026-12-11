@@ -76,7 +76,9 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
-		EntityRendererRegistry.register(ModMobs.MANA_ORB, ManaOrbRenderer::new);
+		EntityRendererRegistry.register(ModMobs.MANA_ORB, context -> new ManaOrbRenderer(context, "mana_orb"));
+		EntityRendererRegistry.register(ModMobs.FROST_ORB, context -> new ManaOrbRenderer(context, "frost_orb"));
+		EntityRendererRegistry.register(ModMobs.FIRE_ORB, context -> new ManaOrbRenderer(context, "fire_orb"));
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.MANA_FORGE_ENTITY, ManaForgeRenderer::new);
 		HandledScreens.register(ModBlocks.MANA_FORGE_SCREEN, ManaForgeScreen::new);
