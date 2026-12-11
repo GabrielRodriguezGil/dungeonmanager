@@ -85,6 +85,7 @@ public final class VillageManager {
 		ServerTickEvents.END_SERVER_TICK.register(INSTANCE::onTick);
 		ServerEntityEvents.ENTITY_LOAD.register(INSTANCE::onEntityLoad);
 		VillageEvents.register();
+		gabriel.dgm.village.npc.NpcDoors.register();
 	}
 
 	// ------------------------------------------------------------------ lifecycle and saving

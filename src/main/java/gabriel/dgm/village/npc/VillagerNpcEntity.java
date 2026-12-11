@@ -3,7 +3,6 @@ package gabriel.dgm.village.npc;
 import gabriel.dgm.village.VillageManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ai.goal.LongDoorInteractGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.pathing.EntityNavigation;
@@ -66,6 +65,7 @@ public class VillagerNpcEntity extends PathAwareEntity implements GeoEntity {
 	private String residentId = "";
 	/** Ticks left of a temporary animation (wave, drink…); 0 = the task decides. */
 	private int animTicks;
+	private final NpcDoors doors = new NpcDoors(this);
 	private NpcTask task;
 	/** Set while it is an adventurer arriving or leaving: it may walk outside the village box. */
 	private boolean allowedOutside;
@@ -96,7 +96,6 @@ public class VillagerNpcEntity extends PathAwareEntity implements GeoEntity {
 	@Override
 	protected void initGoals() {
 		goalSelector.add(0, new SwimGoal(this));
-		goalSelector.add(1, new LongDoorInteractGoal(this, true));
 		goalSelector.add(2, new VillagerTaskGoal(this));
 		goalSelector.add(3, new LookAtEntityGoal(this, PlayerEntity.class, 8.0F));
 	}
@@ -229,6 +228,27 @@ public class VillagerNpcEntity extends PathAwareEntity implements GeoEntity {
 		if (greetCooldown > 0) {
 			greetCooldown--;
 		}
+	}
+
+	@Override
+	protected void mobTick() {
+		super.mobTick();
+		if (getWorld() instanceof net.minecraft.server.world.ServerWorld world) {
+			doors.tick(world);
+		}
+	}
+
+	public NpcDoors doors() {
+		return doors;
+	}
+
+	/** NPCs do not push each other in a doorway, so the one that waits never blocks the one that crosses. */
+	@Override
+	public void pushAwayFrom(Entity entity) {
+		if (entity instanceof VillagerNpcEntity other && (doors.isCrossing() || other.doors.isCrossing())) {
+			return;
+		}
+		super.pushAwayFrom(entity);
 	}
 
 	// ------------------------------------------------------------------ interaction

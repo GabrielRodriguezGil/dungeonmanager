@@ -19,6 +19,8 @@ public class VillagerTaskGoal extends Goal {
 	private int repath;
 	private double lastDistance = Double.MAX_VALUE;
 	private int stuckTicks;
+	/** The task the progress counters belong to: a task given from outside (a talk, a call to mass) starts from zero. */
+	private NpcTask tracked;
 
 	public VillagerTaskGoal(VillagerNpcEntity npc) {
 		this.npc = npc;
@@ -47,12 +49,16 @@ public class VillagerTaskGoal extends Goal {
 			NpcTask next = VillageManager.get().nextTask(npc);
 			npc.setTask(next);
 			task = next;
+			if (task == null) {
+				tracked = null;
+				return;
+			}
+		}
+		if (task != tracked) {
+			tracked = task;
 			repath = 0;
 			stuckTicks = 0;
 			lastDistance = Double.MAX_VALUE;
-			if (task == null) {
-				return;
-			}
 		}
 		if (task.isActing()) {
 			act(task);
@@ -69,6 +75,9 @@ public class VillagerTaskGoal extends Goal {
 		if (distance <= task.tolerance() * task.tolerance() && closeY) {
 			arrive(task);
 			return;
+		}
+		if (npc.doors().isWaiting()) {
+			return;  // its turn at a door has not come yet: the wait does not count as being stuck
 		}
 		if (++task.walkTicks > task.reachTimeout()) {
 			end(task, false);

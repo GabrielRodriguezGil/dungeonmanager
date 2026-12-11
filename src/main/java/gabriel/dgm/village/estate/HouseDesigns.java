@@ -10,9 +10,11 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.DoorBlock;
+import net.minecraft.block.LanternBlock;
 import net.minecraft.block.PaneBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.StairsBlock;
+import net.minecraft.block.WallTorchBlock;
 import net.minecraft.block.enums.BedPart;
 import net.minecraft.block.enums.DoorHinge;
 import net.minecraft.block.enums.DoubleBlockHalf;
@@ -111,6 +113,11 @@ public final class HouseDesigns {
 			b.put(new BlockPos(2, 2, 0), paneEW);
 			b.put(new BlockPos(w - 3, 2, 0), paneEW);
 		}
+		// Light: torches along the side walls
+		for (int z = w >= 11 ? 2 : d / 2; z <= d - 3; z += 4) {
+			b.put(new BlockPos(1, 3, z), Blocks.WALL_TORCH.getDefaultState().with(WallTorchBlock.FACING, Direction.EAST));
+			b.put(new BlockPos(w - 2, 3, z), Blocks.WALL_TORCH.getDefaultState().with(WallTorchBlock.FACING, Direction.WEST));
+		}
 		// Gable roof, ridge from front to back, 1 block of overhang
 		int y = h + 1;
 		int left = -1, right = w;
@@ -132,6 +139,15 @@ public final class HouseDesigns {
 					b.put(new BlockPos(left, y, z), s.slab().getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM));
 				}
 				break;
+			}
+		}
+		// The rich house also has two lanterns hanging from the ridge
+		if (tierRich(tier)) {
+			for (int z = 2; z <= 6; z += 4) {
+				for (int cy = y - 2; cy > 4; cy--) {
+					b.put(new BlockPos(w / 2, cy, z), Blocks.CHAIN.getDefaultState());
+				}
+				b.put(new BlockPos(w / 2, 4, z), Blocks.LANTERN.getDefaultState().with(LanternBlock.HANGING, true));
 			}
 		}
 		// Beds along the back wall, heads against it
