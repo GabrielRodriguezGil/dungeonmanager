@@ -10,7 +10,7 @@ import java.util.Set;
 
 import com.google.gson.JsonObject;
 
-import gabriel.dgm.items.GearData;
+import gabriel.dgm.items.gear.GearData;
 import gabriel.dgm.village.model.MarketDay;
 import gabriel.dgm.village.model.Resident;
 import gabriel.dgm.village.model.Village;
@@ -37,15 +37,17 @@ import net.minecraft.world.World;
  * the NPC walks there and the server checks everything again before the purchase. The coins come from nowhere, up to
  * a daily cap per village; the owner gets them in the display.
  * <p>
- * All the numbers are provisional defaults (marked so in the Economy tab) until the economy phase (35).
+ * The numbers were fixed in the economy phase (35b) and can be changed in the Economy tab.
  */
 public final class VillageEconomy {
-	/** Provisional defaults; the Economy tab overrides them. Order = order in the tab. */
+	/** Defaults (phase 35b); the Economy tab overrides them. Order = order in the tab. */
 	public static final Map<String, Double> DEFAULTS = new LinkedHashMap<>();
 	public static final Map<String, Map<String, Double>> LIKES = new HashMap<>();
 
 	static {
-		DEFAULTS.put("daily_cap", 2000.0D);
+		// Phase 35b: numbers on the scale of the server (a good farm makes ~150 netherite coins a day). A village of ~30
+		// NPCs spreads ~5–10 netherite coins a day among all its shops: a side income, not a farm.
+		DEFAULTS.put("daily_cap", 1_000_000.0D);
 		DEFAULTS.put("trips_min", 1.0D);
 		DEFAULTS.put("trips_max", 3.0D);
 		DEFAULTS.put("market_day", 3.0D);
@@ -53,15 +55,13 @@ public final class VillageEconomy {
 		DEFAULTS.put("export_price_factor", 0.6D);
 		DEFAULTS.put("export_limit", 20.0D);
 		DEFAULTS.put("saturation", 6.0D);
-		DEFAULTS.put("gear_level_factor", 0.15D);
-		DEFAULTS.put("enchant_factor", 0.08D);
-		DEFAULTS.put("budget.peasant", 30.0D);
-		DEFAULTS.put("budget.monk", 20.0D);
-		DEFAULTS.put("budget.nun", 20.0D);
-		DEFAULTS.put("budget.middle", 120.0D);
-		DEFAULTS.put("budget.upper", 500.0D);
-		DEFAULTS.put("budget.adventurer", 400.0D);
-		DEFAULTS.put("adventurer_level_factor", 2.0D);
+		DEFAULTS.put("budget.peasant", 3_000.0D);
+		DEFAULTS.put("budget.monk", 2_000.0D);
+		DEFAULTS.put("budget.nun", 2_000.0D);
+		DEFAULTS.put("budget.middle", 15_000.0D);
+		DEFAULTS.put("budget.upper", 60_000.0D);
+		DEFAULTS.put("budget.adventurer", 40_000.0D);
+		DEFAULTS.put("adventurer_level_factor", 3.0D);
 		DEFAULTS.put("adventurers_per_day", 2.0D);
 		DEFAULTS.put("demand.food", 40.0D);
 		DEFAULTS.put("demand.fine_food", 10.0D);
@@ -75,6 +75,19 @@ public final class VillageEconomy {
 		DEFAULTS.put("demand.fine_armor", 1.0D);
 		DEFAULTS.put("demand.tool", 3.0D);
 		DEFAULTS.put("demand.other", 2.0D);
+		DEFAULTS.put("enchant_factor", 0.08D);
+		// Price factor of upgraded gear per level (+1…+10, then PRI…PEN as 11…15); level 0 = 1.
+		double[] levels = {1.1D, 1.2D, 1.35D, 1.5D, 1.7D, 2.0D, 2.4D, 2.9D, 3.5D, 4.5D, 6.0D, 8.0D, 11.0D, 15.0D, 20.0D};
+		for (int i = 0; i < levels.length; i++) {
+			DEFAULTS.put("gear_level." + (i + 1), levels[i]);
+		}
+		// Investment in houses (35c): price per house, days to get it back in rent, investor houses per village, build time.
+		DEFAULTS.put("estate.cost.low", 1_500_000.0D);
+		DEFAULTS.put("estate.cost.middle", 4_000_000.0D);
+		DEFAULTS.put("estate.cost.high", 10_000_000.0D);
+		DEFAULTS.put("estate.payback_days", 30.0D);
+		DEFAULTS.put("estate.max_houses", 40.0D);
+		DEFAULTS.put("estate.build_hours", 24.0D);
 
 		Map<String, Double> low = Map.of("food", 1.0D, "wine", 0.3D, "potion", 0.3D, "tool", 0.1D);
 		LIKES.put("peasant", low);
@@ -154,8 +167,31 @@ public final class VillageEconomy {
 		}
 		int level = GearData.getLevel(stack);
 		int enchants = EnchantmentHelper.get(stack).values().stream().mapToInt(Integer::intValue).sum();
-		double f = (1.0D + get("gear_level_factor") * Math.max(0, level)) * (1.0D + get("enchant_factor") * enchants);
+		double f = levelFactor(level) * (1.0D + get("enchant_factor") * enchants);
 		return Math.max(1L, Math.round(base * f));
+	}
+
+	/** Price factor of an upgrade level (table of the Economy tab); past the last level it keeps growing by a third. */
+	public static double levelFactor(int level) {
+		if (level <= 0) {
+			return 1.0D;
+		}
+		int last = 15;
+		if (level <= last) {
+			return Math.max(0.0D, get("gear_level." + level));
+		}
+		return get("gear_level." + last) * Math.pow(4.0D / 3.0D, level - last);
+	}
+
+	/** Forge result item id → coins its recipe charges: the automatic price of the mod's gear (35b). */
+	public static Map<String, Long> forgeCosts() {
+		Map<String, Long> m = new HashMap<>();
+		for (gabriel.dgm.blocks.ForgeRecipe r : gabriel.dgm.blocks.ForgeRecipes.all()) {
+			if (r.coins() > 0L) {
+				m.merge(r.result().toString(), r.coins(), Math::min);
+			}
+		}
+		return m;
 	}
 
 	/** Chance to buy against price / reference: ≤0.8 → 100 %, 1 → 80 %, 1.5 → 45 %, 2 → 20 %, ≥3 → never. */
@@ -342,6 +378,9 @@ public final class VillageEconomy {
 			days.add(v.name, d);
 		}
 		root.add("market", days);
+		JsonObject forge = new JsonObject();
+		forgeCosts().forEach(forge::addProperty);
+		root.add("forge_costs", forge);
 	}
 
 	static boolean handleAction(ServerPlayerEntity player, String action, JsonObject a) {

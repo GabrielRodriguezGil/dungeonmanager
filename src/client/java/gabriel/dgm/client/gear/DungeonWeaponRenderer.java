@@ -3,10 +3,10 @@ package gabriel.dgm.client.gear;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-import gabriel.dgm.items.DungeonBowItem;
-import gabriel.dgm.items.DungeonStaffItem;
-import gabriel.dgm.items.DungeonWeaponItem;
-import gabriel.dgm.items.GearItems;
+import gabriel.dgm.items.gear.GearItems;
+import gabriel.dgm.items.gear.weapons.DungeonBowItem;
+import gabriel.dgm.items.gear.weapons.DungeonStaffItem;
+import gabriel.dgm.items.gear.weapons.DungeonWeaponItem;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;

@@ -21,6 +21,40 @@ public final class VillageData {
 	public Map<String, List<String>> mail = new LinkedHashMap<>();
 	/** What an offline owner sold (uuid → summary), shown when they join. */
 	public Map<String, SalesSummary> sales = new LinkedHashMap<>();
+	/** The adventurers' guild (phase 35a): one per world, shared by every guild counter. */
+	public GuildState guild = new GuildState();
+	/** Rent waiting for owners that could not be paid into a bank account (uuid → coins), phase 35c. */
+	public Map<String, Long> rentMail = new LinkedHashMap<>();
+
+	public Map<String, Long> rentMail() {
+		return rentMail == null ? (rentMail = new LinkedHashMap<>()) : rentMail;
+	}
+
+	/** Guild prices and stock. Missing price = the default of GuildCatalog; missing stock = 0. */
+	public static final class GuildState {
+		/** Base price override per item id; 0 = the guild does not buy it. */
+		public Map<String, Long> prices = new LinkedHashMap<>();
+		/** Target stock override per item id (the stock at which prices reach their floor/ceiling). */
+		public Map<String, Integer> targets = new LinkedHashMap<>();
+		/** Units the guild holds, bought from players. */
+		public Map<String, Integer> stock = new LinkedHashMap<>();
+
+		public Map<String, Long> prices() {
+			return prices == null ? (prices = new LinkedHashMap<>()) : prices;
+		}
+
+		public Map<String, Integer> targets() {
+			return targets == null ? (targets = new LinkedHashMap<>()) : targets;
+		}
+
+		public Map<String, Integer> stock() {
+			return stock == null ? (stock = new LinkedHashMap<>()) : stock;
+		}
+	}
+
+	public GuildState guild() {
+		return guild == null ? (guild = new GuildState()) : guild;
+	}
 
 	public static final class SalesSummary {
 		public Map<String, Integer> items = new LinkedHashMap<>();

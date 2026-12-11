@@ -110,12 +110,13 @@ public final class VillageOutlineRenderer {
 				float[] c = switch (z.type) {
 					case Zone.CHURCH, Zone.CONVENT -> new float[] {0.55F, 0.8F, 1.0F};
 					case Zone.TAVERN -> new float[] {1.0F, 0.6F, 0.25F};
+					case Zone.PLOT -> new float[] {0.6F, 1.0F, 0.4F};
 					default -> new float[] {0.3F, 0.95F, 0.95F};
 				};
 				box(m, lines, cam, z.min, z.max, c[0], c[1], c[2], 0.75F, 0.02D);
 				Text name = Text.translatable("village.dungeonmanager.zone." + z.type.toLowerCase()).append(": " + z.id);
-				if (z.type.equals(Zone.SHOP) && !z.ownerName.isEmpty()) {
-					name = Text.translatable("village.dungeonmanager.outline.shop", z.id, z.ownerName);
+				if ((z.type.equals(Zone.SHOP) || z.type.equals(Zone.PLOT)) && !z.ownerName.isEmpty()) {
+					name = Text.translatable("village.dungeonmanager.outline." + z.type.toLowerCase(), z.id, z.ownerName);
 				}
 				label(context, cam, center(z.min, z.max, z.max.y + 0.5), name, rgb(c));
 				if (z.altar != null) {

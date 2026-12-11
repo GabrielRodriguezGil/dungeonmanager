@@ -5,9 +5,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-import gabriel.dgm.mobs.CombatReset;
 import gabriel.dgm.mobs.DungeonMobEntity;
-import gabriel.dgm.mobs.PatrolPath;
+import gabriel.dgm.mobs.ai.CombatReset;
+import gabriel.dgm.mobs.ai.PatrolPath;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.PatrolRoute;
 import gabriel.dgm.model.SpawnDefinition;

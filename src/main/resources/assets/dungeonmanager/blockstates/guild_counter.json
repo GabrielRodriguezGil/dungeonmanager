@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dungeonmanager:block/guild_counter"
+    },
+    "facing=east": {
+      "model": "dungeonmanager:block/guild_counter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dungeonmanager:block/guild_counter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dungeonmanager:block/guild_counter",
+      "y": 270
+    }
+  }
+}

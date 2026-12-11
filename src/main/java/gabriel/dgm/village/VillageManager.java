@@ -75,6 +75,8 @@ public final class VillageManager {
 	public static void init() {
 		ModVillage.register();
 		gabriel.dgm.village.shop.ModShops.register();
+		gabriel.dgm.village.guild.ModGuild.register();
+		gabriel.dgm.village.estate.ModEstate.register();
 		VillageEconomy.register();
 		VillageNetworking.registerServerReceivers();
 		TavernNetworking.registerServerReceivers();

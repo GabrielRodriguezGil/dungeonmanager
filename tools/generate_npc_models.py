@@ -250,9 +250,220 @@ def _pool():
 DESIGNS += _pool()
 
 
+# ---------------------------------------------------------------- fase 35: the pool x3 (30/30/30/15/15/30)
+# 100 more designs for the investors' houses. Colours and traits are dealt from shuffled decks (not drawn at random),
+# so neighbours rarely share them, and they use traits the first 50 do not have: cloth patterns, contrast sleeves,
+# more hair cuts and beards, and face details. The first 50 stay exactly as they were (saved residents use their ids).
+def _pool_x3():
+    rnd = random.Random(3535)
+
+    class Deck:
+        def __init__(self, *cards):
+            self.cards, self.left = list(cards), []
+
+        def draw(self):
+            if not self.left:
+                self.left = self.cards[:]
+                rnd.shuffle(self.left)
+            return self.left.pop()
+
+    skins = Deck("#F3D4BC", "#EBC3A6", "#E2B593", "#D9A887", "#C99572", "#B07A58", "#8E5C40", "#6E4430", "#F0CDB2", "#54341F")
+    hairs = Deck("#2B2420", "#3A2418", "#5B3A22", "#8E3F22", "#B38B4A", "#D9B66A", "#6A6A6A", "#C8C4BC", "#1E1E24", "#A0522D",
+                 "#E8D8A8", "#7A2E1A", "#EDEBE6", "#4A3A34")
+    eyes = Deck("#3E6C9A", "#5A3D22", "#4C7A3E", "#4A5A6A", "#3A6A7A", "#6A4A8A", "#2E2E2E", "#8A6A2E")
+    earthy = Deck("#7A5A3A", "#5E6B4B", "#8A6E4A", "#5A4A3A", "#4E5A3E", "#7A6A50", "#6A4E3A", "#8A4E34", "#4A5A64", "#9A8A5E",
+                  "#6A3E36", "#56604E", "#A07848", "#3E4A52")
+    wool = Deck("#3E5C8A", "#3F7A4E", "#8A3E3E", "#6A4E7A", "#2E6A6A", "#8A6A2E", "#4A6A8A", "#7A4A2E", "#3A5A3A", "#6A2E4E",
+                "#B0702E", "#4E4E5A", "#A89A78", "#2E3E5E", "#94506A")
+    rich = Deck("#7A1E2E", "#3A2E7A", "#1E4A3A", "#4A0F1A", "#2A2A5A", "#5A1E4A", "#1E3A5A", "#6A4A0E", "#3A0E2E", "#0E3A3A",
+                "#E4DCCC", "#1E1E26", "#8A3A14", "#4E6A8A", "#9A7A2E")
+    golds = Deck("#E0B54A", "#C9A54A", "#D6B24E", "#E6C25A", "#C0C0C8", "#B87A4A")
+    gems = Deck("#3B8FD0", "#C23A5A", "#3AC27A", "#9A3AC2", "#E0E0F0", "#E08A2E")
+    linen = Deck("#E4DCC8", "#D8CDB2", "#B8A88A", "#A8B0A0", "#A8946A", "#9AA4B0")
+    boots = Deck("#3F2C1E", "#33261C", "#2C1E16", "#5A3E28", "#1C1410", "#4A4038")
+    legs_ = Deck("#6A6355", "#4E4A44", "#3A3A40", "#5E5348", "#2A2440", "#3E4A3A", "#6A4A38")
+    hair_m = Deck("short", "long", "curly", "bald", "buzz", "short", "fringe")
+    hair_f = Deck("long", "up", "fringe", "curly", "long", "fringe")
+    beards = Deck("none", "full", "short", "trim", "moustache", "goatee", "none", "full")
+    marks = Deck("", "freckles", "", "wrinkles", "", "scar", "")
+    marks_f = Deck("", "freckles", "", "", "wrinkles", "freckles")
+    patterns = {g: Deck(*c) for g, c in {
+        "peasant": ("", "patches", "stripes", "", "plaid"), "middle": ("stripes", "", "plaid", "parti", "band"),
+        "upper": ("diamond", "", "parti", "band", "diamond"), "adventurer": ("", "patches", "band", "studs", "")}.items()}
+    out, num = [], {}
+
+    def dark(c, f=0.7):
+        return "#%02X%02X%02X" % sh(h(c), f)[:3]
+
+    def base(group, female):
+        d = {"skin": skins.draw(), "hair": hairs.draw(), "eyes": eyes.draw(), "boots": boots.draw(), "legs": legs_.draw(),
+             "hair_style": (hair_f if female else hair_m).draw(), "mark": (marks_f if female else marks).draw()}
+        if not female:
+            d["beard"] = beards.draw()
+        if group in patterns:
+            d["pattern"] = patterns[group].draw()
+        return d
+
+    def add(group, model, d, acc):
+        num[group] = num.get(group, 10) + 1
+        prefix = "noble" if group == "upper" else group
+        if d.get("beard") in ("full", "short", "trim", "goatee"):
+            acc.append("beard")
+        d.update({"id": f"{prefix}_{'f' if 'female' in model else 'm'}_{num[group]:02d}", "group": group, "model": model,
+                  "accessories": acc})
+        out.append(d)
+
+    def hair_acc(d, covered):
+        """Hair piece of a woman: a bun does not fit under a hood, kerchief or beret."""
+        if d["hair_style"] == "up":
+            return ["braid" if covered else "bun"]
+        return [] if d["hair_style"] == "curly" else [rnd.choice(["braid", "long_hair"])]
+
+    heads = Deck("", "straw_hat", "hood", "straw_hat", "")
+    heads_f = Deck("kerchief", "", "straw_hat", "kerchief", "hood")
+    extras = Deck("apron", "pouch", "", "apron", "pouch")
+    for i in range(20):
+        female = i % 2 == 1
+        d, top, head, extra = base("peasant", female), earthy.draw(), (heads_f if female else heads).draw(), extras.draw()
+        d.update({"top": top, "trim": dark(top), "pattern_c": rnd.choice([linen.draw(), earthy.draw()]), "belt": rnd.choice(["#8B7652", "#4A3522", "#5A4028"]),
+                  "apron": rnd.choice([linen.draw(), "#6B4A2E"]), "pouch": rnd.choice(["#7A5634", "#4E3E2E"]),
+                  "hat": rnd.choice(["#D8BE6A", "#B89A52", "#E2D08E"]), "hat_band": wool.draw(), "hood": earthy.draw()})
+        acc = ["belt"] + [a for a in (head, extra) if a]
+        if female:
+            d.update({"top_style": "bodice", "top2": linen.draw(), "skirt": earthy.draw(), "kerchief": rnd.choice([linen.draw(), wool.draw()])})
+            acc += hair_acc(d, head != "")
+        else:
+            d["top_style"] = "tunic"
+            if i % 4 == 0:
+                d["sleeve"] = linen.draw()
+            if d["hair_style"] == "long":
+                acc.append("long_hair")
+        add("peasant", "female" if female else "male", d, acc)
+
+    heads = Deck("beret", "", "cape", "hood", "beret", "cape")
+    heads_f = Deck("shawl", "necklace", "beret", "shawl", "kerchief", "necklace")
+    for i in range(20):
+        female = i % 2 == 1
+        d, top, head = base("middle", female), wool.draw(), (heads_f if female else heads).draw()
+        d.update({"top": top, "trim": rnd.choice([golds.draw(), dark(top, 0.6)]), "pattern_c": wool.draw(), "belt": "#3A2618",
+                  "pouch": "#6E4A2C", "cape": wool.draw(), "cape_trim": golds.draw(), "hood": wool.draw(),
+                  "beret": rnd.choice(["#1E1E28", "#4A1E1E", "#1E3A2A", "#5A4A1E"]), "feather": rnd.choice(["#E8E8F0", "#C23A3A", "#3A8AC2"]),
+                  "metal": golds.draw(), "gem": gems.draw()})
+        acc = ["belt"] + ([head] if head else []) + (["pouch"] if i % 3 else [])
+        if female:
+            d.update({"top_style": "bodice", "top2": linen.draw(), "skirt": rnd.choice([dark(top, 0.85), wool.draw()]), "shawl": wool.draw(),
+                      "kerchief": wool.draw()})
+            acc += hair_acc(d, head in ("beret", "kerchief"))
+        else:
+            d["top_style"] = "doublet" if i % 6 else "tunic"
+            if i % 4 == 0:
+                d["sleeve"] = linen.draw()
+            if i % 10 == 0:
+                d["apron"] = rnd.choice(["#6B4A2E", "#4A4038"])  # craftsman
+                acc.append("apron")
+            if d["hair_style"] == "long":
+                acc.append("long_hair")
+        add("middle", "female" if female else "male", d, acc)
+
+    heads = Deck("beret", "chain", "beret+chain", "", "chain")
+    heads_f = Deck("circlet", "circlet+necklace", "necklace", "shawl", "circlet+shawl", "beret+necklace")
+    for i in range(20):
+        female = i % 2 == 1
+        d, top, gold, head = base("upper", female), rich.draw(), golds.draw(), (heads_f if female else heads).draw()
+        d.update({"top": top, "trim": gold, "pattern_c": rnd.choice([gold, rich.draw()]), "top2": linen.draw(), "belt": "#2A1A12",
+                  "cape": rnd.choice([dark(top, 0.6), rich.draw()]), "cape_trim": gold, "fur": rnd.choice(["#E6E0D6", "#6A4A2E", "#4A4A52", "#B89A72"]),
+                  "metal": gold, "gem": gems.draw(), "beret": rnd.choice(["#1E1E28", "#3A0E1A", "#1E2E4A"]),
+                  "feather": rnd.choice(["#E8E8F0", "#C23A3A", "#E0B54A"])})
+        acc = [a for a in head.split("+") if a]
+        if female:
+            d.update({"top_style": "gown", "skirt": rnd.choice([top, top, rich.draw()]), "shawl": d["cape"]})
+            acc += hair_acc(d, "beret" in head)
+        else:
+            d["top_style"] = "coat"
+            acc.append("belt")
+            if i % 5:
+                acc.append("cape")
+            if d["hair_style"] == "long":
+                acc.append("long_hair")
+        add("upper", "noble_female" if female else "noble_male", d, acc)
+
+    robes = Deck("#6E5A44", "#5A4E40", "#4E4438", "#7A6A58", "#8A7A62", "#3E3A36", "#5E4A4A", "#4A5248", "#9A8E7A", "#5A3E2E")
+    habits = Deck("#3A3E48", "#2E2A28", "#4A4440", "#E4E0D8", "#4E3A34", "#2E3E3A", "#5A5A64", "#C8BEA8", "#3A2E42", "#26303E")
+    veils = Deck("#1E2026", "#2A2A3A", "#3A2E2A", "#E2DED4", "#4A4440", "#22342E")
+    cuts = Deck("tonsure", "tonsure", "bald", "buzz")
+    for k in (2, 3):
+        for deity in DEITIES:
+            d, top = base("monk", False), robes.draw()
+            d.update({"id": f"monk_{deity}_{k}", "group": "monk", "model": "monk", "deity": deity, "hair_style": cuts.draw(),
+                      "top_style": "robe", "top": top, "trim": dark(top), "legs": "#5E4C3A", "hood": dark(top, 0.85),
+                      "accessories": [rnd.choice(["cowl", "cowl", "hood"])] +
+                                     (["beard"] if d["beard"] in ("full", "short", "trim", "goatee") else [])})
+            out.append(d)
+            d, top = base("nun", True), habits.draw()
+            d.update({"id": f"nun_{deity}_{k}", "group": "nun", "model": "nun", "deity": deity, "hair_style": "none", "top_style": "robe",
+                      "top": top, "trim": dark(top), "legs": "#2E3038", "veil": veils.draw(), "coif": rnd.choice(["#ECEAE4", "#DCD2BE"]),
+                      "accessories": []})
+            out.append(d)
+
+    cloth = {"warrior": Deck("#8A8C94", "#6E7078", "#9A9CA4", "#5A5E6A", "#A08A5A"), "archer": Deck("#3E5A2E", "#4E6A3A", "#5A4A2E", "#6A6A3A", "#2E4A3E"),
+             "mage": Deck("#2E2E7A", "#5A1E6A", "#1E4A6A", "#6A1E2E", "#D8D0C0"), "mercenary": Deck("#5A3A22", "#3A2A1E", "#4A3A2A", "#3A3A42", "#6A2A22")}
+    accents = Deck("#7A1E1E", "#1E3A7A", "#C9A54A", "#2E6A4A", "#8A8C94", "#B0602E")
+    marks_a = Deck("scar", "", "eyepatch", "freckles", "scar", "wrinkles", "")
+    for i in range(20):
+        role, female = ("warrior", "archer", "mage", "mercenary")[i % 4], (i // 4 + i) % 2 == 1
+        d, top, trim = base("adventurer", female), cloth[role].draw(), golds.draw() if i % 4 == 2 else accents.draw()
+        d.update({"top": top, "trim": trim, "pattern_c": accents.draw(), "belt": "#3A2618", "pouch": "#6E4A2C", "cape": rnd.choice([dark(top, 0.6), wool.draw()]),
+                  "cape_trim": trim, "hood": rnd.choice([dark(top, 0.8), earthy.draw()]), "metal": "#B8BAC2", "mark": marks_a.draw()})
+        acc = ["belt", "pouch"]
+        hooded = role == "archer" or (role in ("mage", "mercenary") and i % 3 == 0)
+        if hooded:
+            acc.append("hood")
+        if role != "archer" or i % 8 == 1:
+            acc.append("cape" if not female else "shawl")
+        if female:
+            d.update({"top_style": "bodice", "top2": "#B8BAC2" if role == "warrior" else linen.draw(), "skirt": dark(top, 0.8), "shawl": d["cape"]})
+            acc += hair_acc(d, hooded)
+        else:
+            d["top_style"] = "tunic" if role == "mage" else "doublet"
+            if role == "warrior":
+                d["sleeve"] = "#7A7C84"
+            if d["hair_style"] == "long":
+                acc.append("long_hair")
+        add("adventurer", "female" if female else "male", d, acc)
+    return out
+
+
+DESIGNS += _pool_x3()
+
+
 # ---------------------------------------------------------------- painters: (face, x, y, w, hh, D) -> colour
 def folds(c, x, y, w, hh, a=0.035):
     return n(sh(c, 0.9) if x % 3 == 2 else c, a)
+
+
+def pat(c, f, x, y, w, D):
+    """Cloth colour with the design's pattern (only designs of the x3 pool have one)."""
+    kind = D.get("pattern")
+    if not kind:
+        return c
+    c2 = h(D["pattern_c"])
+    if kind == "stripes":
+        return mix(c, c2, 0.75) if x % 4 == 1 else c
+    if kind == "plaid":
+        a, b = x % 4 == 0, y % 4 == 1
+        return mix(c, c2, 0.8) if a and b else mix(c, c2, 0.4) if a or b else c
+    if kind == "parti":  # two halves of different colours
+        half = x < w // 2 if f in ("front", "up") else x >= w // 2 if f == "back" else f == "right"
+        return c2 if half else c
+    if kind == "band":
+        return c2 if y in (4, 5) else c
+    if kind == "diamond":
+        return mix(c, c2, 0.7) if (x + y) % 4 == 0 and (x - y) % 4 == 0 else c
+    if kind == "studs":
+        return mix(c, (200, 200, 205), 0.7) if x % 3 == 1 and y % 3 == 1 else c
+    if kind == "patches":
+        return c2 if (f == "front" and x >= w - 3 and 6 <= y <= 8) or (f in ("back", "left") and 1 <= x <= 2 and 3 <= y <= 5) else c
+    return c
 
 
 def cloth_faces(c, face, x, y, w, hh):
@@ -271,6 +482,17 @@ def p_face(f, x, y, w, hh, D):
         return n(skin, 0.02)
     hair, eyes = h(D["hair"]), h(D["eyes"])
     female = D["model"] in ("female", "noble_female", "nun")
+    mark = D.get("mark", "")
+    if mark == "eyepatch" and ((y == 4 and x in (5, 6)) or (x, y) in ((7, 3), (4, 3), (3, 2), (2, 1))):
+        return (28, 24, 24, 255)
+    if mark == "scar" and x == 6 and 2 <= y <= 6 and y != 4:
+        return mix(skin, (170, 70, 70), 0.55)
+    if mark == "freckles" and (x, y) in ((1, 5), (2, 6), (5, 6), (6, 5), (2, 5), (5, 5)):
+        return mix(skin, (130, 70, 40), 0.35)
+    if mark == "wrinkles" and ((y == 2 and 2 <= x <= 5) or (y == 5 and x in (1, 6))):
+        return sh(skin, 0.86)
+    if D.get("beard") == "moustache" and y == 6 and 2 <= x <= 5:
+        return sh(hair, 0.9)
     if y == 3 and x in (1, 2, 5, 6):
         return sh(hair, 0.7) if not female or x in (2, 5) else n(skin, 0.02)  # brows
     if y == 4:
@@ -299,12 +521,24 @@ def p_hair(f, x, y, w, hh, D):
     if f == "down":
         return CLEAR
     if f == "up":
-        if style == "tonsure" and 2 <= x <= 5 and 2 <= y <= 5:
+        if style == "tonsure" and 2 <= x <= 5 and 2 <= y <= 5 or style == "bald":
             return CLEAR
         return hair_px(D, x, y)
+    if style == "buzz":  # very short: the skin shows through
+        edge = 1 if f == "front" else 5 if f == "back" else 3
+        return mix(h(D["skin"]), hair_px(D, x, y), 0.7) if y < edge else CLEAR
     if style == "tonsure":  # a ring of hair around the head
         return hair_px(D, x, y) if 1 <= y <= 3 or (f == "back" and y <= 5) else CLEAR
-    long_ = style == "long"
+    if style == "bald":  # only the sides and the back
+        return hair_px(D, x, y) if f != "front" and 3 <= y <= 5 and (f == "back" or (x <= 4 if f == "right" else x >= 3)) else CLEAR
+    if style == "curly":  # full and uneven, down to the neck
+        if f == "front":
+            return hair_px(D, x, y) if y <= 1 or (y == 2 and x % 3 == 0) or (x in (0, 7) and y <= 5) else CLEAR
+        edge = 3 if f != "back" and (x >= 6 if f == "right" else x <= 1) else 6 + x % 2
+        return n(sh(h(D["hair"]), 0.78 if (x + y * 2) % 4 == 0 else 1.1 if (x * 3 + y) % 5 == 0 else 1), 0.05) if y <= edge else CLEAR
+    if style == "fringe" and f == "front" and y <= 2 and (y < 2 or x not in (2, 5)):
+        return hair_px(D, x, y)
+    long_ = style in ("long", "fringe")
     if f == "front":
         if y == 0 or (y == 1 and x not in (3, 4)):
             return hair_px(D, x, y)
@@ -351,6 +585,10 @@ def p_beard(f, x, y, w, hh, D):
             if y == 1:
                 return CLEAR if w // 2 - 2 <= x <= w // 2 + 1 else c()
             return c() if y <= 2 else CLEAR
+        if style == "goatee":
+            return c() if 2 <= y <= 3 and abs(x - w // 2) <= 1 else CLEAR
+        return CLEAR
+    if style == "goatee":
         return CLEAR
     # sides: sideburns joining the beard, only near the face
     near_front = x >= w - 2 if f == "right" else x <= 1
@@ -372,7 +610,7 @@ def p_torso(f, x, y, w, hh, D):
             return n(sh(trim, 0.9)) if (y + x) % 2 else n(top)  # lacing
         if y == 0:
             return n(trim)
-        return folds(top, x, y, w, hh)
+        return folds(pat(top, f, x, y, w, D), x, y, w, hh)
     if style == "doublet":
         if y == 0:
             return n(trim if f == "front" else sh(top, 0.85))
@@ -382,7 +620,7 @@ def p_torso(f, x, y, w, hh, D):
             return n(sh(top, 0.82))
         if y >= hh - 1:
             return n(sh(top, 0.8))
-        return folds(top, x, y, w, hh)
+        return folds(pat(top, f, x, y, w, D), x, y, w, hh)
     if style in ("bodice", "gown"):
         chem = h(D.get("top2", "#E9E2D2"))
         if f == "front":
@@ -396,17 +634,17 @@ def p_torso(f, x, y, w, hh, D):
                 return n(trim, 0.03) if y % 2 else n(sh(trim, 0.85))  # embroidered strip
         if f in ("right", "left", "back") and y == 0:
             return n(chem, 0.02)
-        return folds(top, x, y, w, hh)
+        return folds(pat(top, f, x, y, w, D), x, y, w, hh)
     if style == "coat":
         if y == 0 or (f == "front" and x in (mid - 1, mid)):
             return n(trim, 0.03) if not (f == "front" and y > 0 and y % 2 == 0) else n(sh(trim, 0.8))
         if f == "front" and y in (1, 2) and x in (mid - 2, mid + 1):
             return n(h(D.get("top2", "#E9E2D2")))  # shirt collar
-        return folds(top, x, y, w, hh)
+        return folds(pat(top, f, x, y, w, D), x, y, w, hh)
     # robe
     if f == "front" and y == 0 and mid - 1 <= x <= mid:
         return n(skin, 0.02)
-    return folds(top, x, y, w, hh)
+    return folds(pat(top, f, x, y, w, D), x, y, w, hh)
 
 
 def p_hem(f, x, y, w, hh, D):
@@ -419,7 +657,7 @@ def p_hem(f, x, y, w, hh, D):
         return n(trim)
     if f == "front" and D["top_style"] == "tunic" and x == w // 2 and y >= hh - 3:
         return n(sh(top, 0.55))  # slit
-    return folds(top, x, y, w, hh)
+    return folds(pat(top, f, x, y, w, D), x, y, w, hh)
 
 
 def p_skirt(f, x, y, w, hh, D):
@@ -432,6 +670,7 @@ def p_skirt(f, x, y, w, hh, D):
         return n(trim, 0.03) if y % 2 else n(sh(trim, 0.85))
     if y >= hh - 1:
         return n(sh(c, 0.75))
+    c = pat(c, f, x, y, w, D)
     return n(sh(c, 0.88) if x % 3 == 1 else c, 0.035)
 
 
@@ -448,6 +687,7 @@ def p_flare(f, x, y, w, hh, D):
             return n(trim, 0.03)
         if f == "front" and x in (w // 2 - 1, w // 2):
             return n(trim, 0.03) if y % 2 else n(sh(trim, 0.85))
+    c = pat(c, f, x, y, w, D)
     return n(sh(c, 0.86) if x % 3 == 1 else c, 0.035)
 
 

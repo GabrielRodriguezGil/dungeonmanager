@@ -40,10 +40,10 @@ public final class ShopNetworking {
 		});
 	}
 
-	/** Reference price of an item from the Prices tab (34d), or -1. */
+	/** Reference price of an item: the one set in the Prices tab (34d), else the automatic one (35b), else -1. */
 	public static long referencePrice(ItemStack stack) {
 		Long p = VillageManager.get().data().prices().get(Registries.ITEM.getId(stack.getItem()).toString());
-		return p == null ? -1L : p;
+		return p != null ? p : gabriel.dgm.village.AutoPrices.of(stack, gabriel.dgm.village.VillageEconomy.forgeCosts());
 	}
 
 	public static void open(ServerPlayerEntity player, ShopDisplayBlockEntity be, boolean manage) {
@@ -69,7 +69,7 @@ public final class ShopNetworking {
 			buf.writeItemStack(o.item);
 			buf.writeVarLong(o.price);
 			buf.writeVarInt(manage ? o.stock : o.available());
-			buf.writeLong(o.isSet() ? referencePrice(o.item) : -1L);
+			buf.writeLong(o.isSet() ? gabriel.dgm.village.VillageEconomy.reference(o.item) : -1L);
 		}
 		ServerPlayNetworking.send(player, OPEN, buf);
 	}

@@ -46,6 +46,9 @@ El `README.md` del repo es solo la **guía de uso** para quien monta las dungeon
 ## Convenciones
 
 - Paquete base `gabriel.dgm`: `command/`, `model/`, `network/`, `storage/`, `items/`, `mobs/`, `blocks/`, `camps/`, `mines/`, `patrols/`. Lo del cliente va en `gabriel.dgm.client`.
+  - `mobs/`: en la raíz solo `ModMobs` y `DungeonMobEntity`. Lo compartido va en `ai/`, `combat/` y `effects/`; cada mob, con sus goals y proyectiles, en `goblin/<mob>/` o `luminar/<mob>/`.
+  - `items/`: en la raíz solo `ModItems` y `ModItemGroup`. El resto en `loot/`, `manacore/` y `gear/` (con `armor/`, `weapons/` y `stats/`).
+  - `client/mobs/` replica las subcarpetas de `mobs/`: cada renderer va en la de su entidad. Los del equipo van en `client/gear/`.
 - Código e identificadores en inglés. Textos para el jugador: en el código en inglés y con traducción en `assets/dungeonmanager/lang/es_es.json` y `en_us.json`.
 - Commits: `feat:…`, `fix:…`, `refactor:…`, `docs:…`, con descripción en español. Haz commit solo cuando te lo pida. El vault tiene su propio git: no lo confirmes salvo que te lo pida.
 - **Versión del jar:** cada implementación sube `version` en `gradle.properties` (de ahí sale el nombre del jar y la versión de `fabric.mod.json`). Usa versionado semántico: `feat` sube el minor (`1.1.0` → `1.2.0`); `fix` y `refactor` suben el patch (`1.1.0` → `1.1.1`); `docs` no cambia la versión. Súbela una sola vez por cambio o commit, no en cada iteración dentro del mismo cambio.

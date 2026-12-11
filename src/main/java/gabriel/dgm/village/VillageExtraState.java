@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 
 import net.minecraft.server.network.ServerPlayerEntity;
 
-/** Extra parts of the village state for the later screens: prices and categories (34d), economy (34e). */
+/** Extra parts of the village state for the later screens: prices and categories (34d), economy (34e), guild (35a). */
 public final class VillageExtraState {
 	private VillageExtraState() {
 	}
@@ -21,5 +21,6 @@ public final class VillageExtraState {
 		VillageManager.get().data().categories().forEach(cats::addProperty);
 		root.add("categories", cats);
 		VillageEconomy.writeState(root);
+		gabriel.dgm.village.guild.Guild.writeState(root);
 	}
 }

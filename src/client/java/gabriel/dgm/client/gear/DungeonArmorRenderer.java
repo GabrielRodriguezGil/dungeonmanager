@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.NotNull;
 
 import gabriel.dgm.DungeonManager;
-import gabriel.dgm.items.DungeonArmorItem;
+import gabriel.dgm.items.gear.armor.DungeonArmorItem;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;

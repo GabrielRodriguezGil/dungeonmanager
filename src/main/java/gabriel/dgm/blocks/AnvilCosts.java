@@ -19,9 +19,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import gabriel.dgm.DungeonManager;
-import gabriel.dgm.items.DungeonGear;
-import gabriel.dgm.items.GearRegistry;
-import gabriel.dgm.items.GearStats;
+import gabriel.dgm.items.gear.DungeonGear;
+import gabriel.dgm.items.gear.stats.GearRegistry;
+import gabriel.dgm.items.gear.stats.GearStats;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;

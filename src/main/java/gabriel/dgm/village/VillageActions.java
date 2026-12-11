@@ -340,7 +340,7 @@ public final class VillageActions {
 
 	private static Text createZone(ServerPlayerEntity player, Village v, String type, String id, String ownerName) {
 		type = type.toUpperCase(Locale.ROOT);
-		if (!List.of(Zone.CHURCH, Zone.CONVENT, Zone.TAVERN, Zone.SHOP).contains(type)) {
+		if (!List.of(Zone.CHURCH, Zone.CONVENT, Zone.TAVERN, Zone.SHOP, Zone.PLOT).contains(type)) {
 			return t("bad_type");
 		}
 		if (!VillageLimits.ID.matcher(id).matches()) {

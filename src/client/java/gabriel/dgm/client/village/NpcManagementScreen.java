@@ -35,13 +35,13 @@ public class NpcManagementScreen extends Screen {
 	private static final int STATUS_H = 16;
 	private static final int ROW = 16;
 
-	public enum Tab { VILLAGES, POPULATION, POOL, PRICES, ECONOMY }
+	public enum Tab { VILLAGES, POPULATION, POOL, PRICES, ECONOMY, GUILD }
 
 	private static Tab tab = Tab.VILLAGES;
 	private static String selectedVillage = "";
 	private static String selectedRow = "";
 	private static int zoneTypeIndex;
-	private static final String[] ZONE_TYPES = {Zone.CHURCH, Zone.CONVENT, Zone.TAVERN, Zone.SHOP};
+	private static final String[] ZONE_TYPES = {Zone.CHURCH, Zone.CONVENT, Zone.TAVERN, Zone.SHOP, Zone.PLOT};
 
 	private int px, py, pw, ph, bodyY, bodyBottom, sideW, detailX, detailW;
 	private int seenVersion = -1;
@@ -124,7 +124,7 @@ public class NpcManagementScreen extends Screen {
 			case POPULATION -> initPopulation();
 			case POOL -> {
 			}
-			case PRICES, ECONOMY -> host.init(this, tab, detailX - sideW - 6, bodyY, pw - 8, bodyBottom - bodyY);
+			case PRICES, ECONOMY, GUILD -> host.init(this, tab, detailX - sideW - 6, bodyY, pw - 8, bodyBottom - bodyY);
 		}
 		if (seenVersion < 0) {
 			VillageClientState.send("refresh");

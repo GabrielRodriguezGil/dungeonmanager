@@ -103,7 +103,7 @@ public final class VillageExtraActions {
 				}
 			}
 			default -> {
-				return VillageEconomy.handleAction(player, action, a);
+				return gabriel.dgm.village.guild.Guild.handleAction(player, action, a) || VillageEconomy.handleAction(player, action, a);
 			}
 		}
 		VillageManager.get().markDirty();

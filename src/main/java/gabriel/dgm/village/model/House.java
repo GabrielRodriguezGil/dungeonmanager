@@ -10,4 +10,6 @@ public final class House {
 	public String tier = "LOW";
 	public Pos door;
 	public List<Pos> beds = new ArrayList<>();
+	/** Investor who paid for it (phase 35c, uuid); empty = a house of the village. */
+	public String owner = "";
 }

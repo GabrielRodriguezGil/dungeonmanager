@@ -15,6 +15,10 @@ public final class VillageClient {
 		WandHud.register();
 		TavernMenuScreen.register();
 		ShopScreen.register();
+		GuildScreen.register();
+		EstateScreen.register();
+		net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(gabriel.dgm.village.guild.ModGuild.COUNTER,
+			net.minecraft.client.render.RenderLayer.getCutout());
 		for (gabriel.dgm.village.shop.ShopDisplayBlock block : gabriel.dgm.village.shop.ModShops.BLOCKS.values()) {
 			net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(block, net.minecraft.client.render.RenderLayer.getCutout());
 		}

@@ -26,6 +26,30 @@ public final class PriceCategories {
 	private PriceCategories() {
 	}
 
+	/** Special Let's Do Vinery wines (rare recipes or aged), the "fine" ones (phase 35b). */
+	public static final java.util.Set<String> FINE_WINES = java.util.Set.of("aegis_wine", "bolvar_wine", "bottle_mojang_noir",
+		"chenet_wine", "chorus_wine", "clark_wine", "creepers_crush", "cristel_wine", "eiswein", "glowing_wine", "jellie_wine",
+		"jo_special_mixture", "lilitu_wine", "magnetic_wine", "mellohi_wine", "noir_wine", "solaris_wine", "stal_wine", "strad_wine",
+		"villagers_fright");
+
+	/**
+	 * A drink of the wine market: Vinery wines, ciders, mead and juices, or anything with "wine" in its id that is not a
+	 * wine rack, a wine box or an empty bottle (phase 35b; before, every Vinery item counted as wine, planks included).
+	 */
+	public static boolean isDrink(Identifier id) {
+		String p = id.getPath();
+		if (p.contains("rack") || p.contains("box") || p.equals("wine_bottle") || p.contains("winemaker") || p.contains("barrel")) {
+			return false;
+		}
+		boolean vinery = id.getNamespace().equals("vinery");
+		return p.endsWith("_wine") || p.equals("eiswein") || (vinery && (p.contains("cider") || p.equals("mead") || p.contains("juice")
+			|| FINE_WINES.contains(p)));
+	}
+
+	public static boolean isJuice(String id) {
+		return id.contains("juice");
+	}
+
 	public static String of(Item item) {
 		String id = Registries.ITEM.getId(item).toString();
 		String set = VillageManager.get().data().categories().get(id);
@@ -35,13 +59,13 @@ public final class PriceCategories {
 	public static String guess(Item item) {
 		Identifier id = Registries.ITEM.getId(item);
 		String path = id.getPath().toLowerCase(Locale.ROOT);
-		if (id.getNamespace().equals("vinery") || path.contains("wine")) {
-			return "wine";
+		if (isDrink(id)) {
+			return FINE_WINES.contains(path) ? "fine_wine" : "wine";
 		}
 		if (item instanceof PotionItem) {
 			return "potion";
 		}
-		if (item.isFood() || id.getNamespace().equals("farmersdelight")) {
+		if (item.isFood()) {
 			return item.getFoodComponent() != null && item.getFoodComponent().getHunger() >= 8 ? "fine_food" : "food";
 		}
 		if (item instanceof ArmorItem) {

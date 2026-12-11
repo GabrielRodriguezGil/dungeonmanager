@@ -6,11 +6,11 @@ import java.util.Optional;
 
 import org.jetbrains.annotations.Nullable;
 
-import gabriel.dgm.items.GearData;
-import gabriel.dgm.items.GearDurability;
-import gabriel.dgm.items.DungeonGear;
-import gabriel.dgm.items.GearRegistry;
-import gabriel.dgm.items.GearStats;
+import gabriel.dgm.items.gear.DungeonGear;
+import gabriel.dgm.items.gear.GearData;
+import gabriel.dgm.items.gear.GearDurability;
+import gabriel.dgm.items.gear.stats.GearRegistry;
+import gabriel.dgm.items.gear.stats.GearStats;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;

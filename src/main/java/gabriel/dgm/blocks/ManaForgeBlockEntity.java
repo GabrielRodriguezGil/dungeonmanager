@@ -5,8 +5,8 @@ import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
-import gabriel.dgm.items.GearData;
-import gabriel.dgm.items.GearRegistry;
+import gabriel.dgm.items.gear.GearData;
+import gabriel.dgm.items.gear.stats.GearRegistry;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;

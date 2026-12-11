@@ -1,11 +1,13 @@
 # Renders preview sheets of the village NPC designs (front, 3/4, side, back), without dependencies.
 # Reads the geo models, textures and npc/designs.json written by tools/generate_npc_models.py.
-# Usage (from the project root):  python tools/render_npc_previews.py [output.png]
+# Usage (from the project root):  python tools/render_npc_previews.py [output.png] [group,group…] [designs per row]
 # Default output: diseño/fase34/imagenes/npc_diseños.png (not part of the mod).
 import json, math, os, struct, sys, zlib
 
 ROOT = "src/main/resources/assets/dungeonmanager"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "diseño/fase34/imagenes/npc_diseños.png"
+ONLY = sys.argv[2].split(",") if len(sys.argv) > 2 else None  # group names, to render only those
+PER_ROW = int(sys.argv[3]) if len(sys.argv) > 3 else 1  # designs per row (with more than 1: front, 3/4 and back)
 SCALE = 6  # pixels per model unit
 CELL_W, CELL_H = 150, 250
 VIEWS = [(0, 0), (-35, 12), (90, 0), (180, 0)]  # (yaw, pitch) in degrees
@@ -189,25 +191,25 @@ def load_cubes(model, hidden):
 
 def main():
     cat = json.load(open(f"{ROOT}/npc/designs.json", encoding="utf-8"))
-    designs = cat["designs"]
-    cols = len(VIEWS)
-    W, H = CELL_W * cols, (CELL_H + 18) * len(designs)
+    designs = [d for d in cat["designs"] if ONLY is None or d["group"] in ONLY]
+    views = VIEWS if PER_ROW == 1 else [VIEWS[0], VIEWS[1], VIEWS[3]]
+    block = CELL_W * len(views)
+    W, H = block * PER_ROW, (CELL_H + 18) * math.ceil(len(designs) / PER_ROW)
     sheet = [BG] * (W * H)
-    for row, D in enumerate(designs):
+    for i, D in enumerate(designs):
         accs = cat["models"][D["model"]]["accessories"]
         hidden = set(a for a in accs if a not in D["accessories"])
         tw, th, tex = read_png(f"{ROOT}/textures/entity/npc/{D['id']}.png")
         cubes = load_cubes(D["model"], hidden)
-        oy = row * (CELL_H + 18)
-        text(sheet, W, 6, oy + 4, f"{D['id']}  {D['group']}")
-        for col, (yaw, pitch) in enumerate(VIEWS):
+        ox, oy = (i % PER_ROW) * block, (i // PER_ROW) * (CELL_H + 18)
+        text(sheet, W, ox + 6, oy + 4, f"{D['id']}  {D['group']}")
+        for col, (yaw, pitch) in enumerate(views):
             img = render(cubes, tex, tw, yaw, pitch)
             for y in range(CELL_H):
-                base = (oy + 18 + y) * W + col * CELL_W
+                base = (oy + 18 + y) * W + ox + col * CELL_W
                 sheet[base:base + CELL_W] = img[y * CELL_W:(y + 1) * CELL_W]
-        print("rendered", D["id"])
     write_png(OUT, sheet, W, H)
-    print("wrote", OUT)
+    print("wrote", OUT, len(designs), "designs")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import gabriel.dgm.client.ui.UiTheme;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 
-/** Prices (34d) and Economy (34e) panels of the NPC screen. Until they exist, a "coming soon" notice. */
+/** Prices (34d), Economy (34e) and Guild (35a) panels of the NPC screen. Until they exist, a "coming soon" notice. */
 final class NpcPanels {
 	private NpcPanels() {
 	}
@@ -19,6 +19,9 @@ final class NpcPanels {
 		if (tab == NpcManagementScreen.Tab.ECONOMY) {
 			return EconomyPanel.create(screen, x, y, w, h);
 		}
+		if (tab == NpcManagementScreen.Tab.GUILD) {
+			return new GuildPanel(screen, x, y, w, h);
+		}
 		return new Placeholder(screen, tab, x, y, w, h);
 	}
 
@@ -27,6 +30,8 @@ final class NpcPanels {
 			p.tick();
 		} else if (panel instanceof EconomyPanel e) {
 			e.tick();
+		} else if (panel instanceof GuildPanel g) {
+			g.tick();
 		}
 	}
 
@@ -35,6 +40,8 @@ final class NpcPanels {
 			pp.render(ctx, mouseX, mouseY);
 		} else if (panel instanceof EconomyPanel e) {
 			e.render(ctx, mouseX, mouseY);
+		} else if (panel instanceof GuildPanel g) {
+			g.render(ctx, mouseX, mouseY);
 		} else if (panel instanceof Placeholder p) {
 			ctx.drawCenteredTextWithShadow(p.screen().font(), Text.translatable("screen.dungeonmanager.npcs.coming_soon"),
 				p.x() + p.w() / 2, p.y() + p.h() / 2 - 4, UiTheme.TEXT_DIM);
@@ -51,6 +58,9 @@ final class NpcPanels {
 	static boolean mouseScrolled(Object panel, double x, double y, double amount) {
 		if (panel instanceof PricesPanel p) {
 			return p.mouseScrolled(x, y, amount);
+		}
+		if (panel instanceof GuildPanel g) {
+			return g.mouseScrolled(x, y, amount);
 		}
 		return false;
 	}

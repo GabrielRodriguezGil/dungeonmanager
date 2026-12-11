@@ -62,10 +62,11 @@ final class PricesPanel {
 			ctx.drawItem(icon, 0, 0);
 			ctx.getMatrices().pop();
 			long p = price(key);
-			String ps = p < 0 ? "—" : CoinDisplay.compact(p);
+			long a = p < 0 ? auto(key) : -1L;
+			String ps = p >= 0 ? CoinDisplay.compact(p) : a > 0 ? "≈" + CoinDisplay.compact(a) : "—";
 			int pw = screen.font().getWidth(ps);
 			UiTheme.drawTrimmed(ctx, screen.font(), name(key), rx + 18, ry + 3, rw - 24 - pw, sel ? UiTheme.TEXT : 0xFFC8CBD2);
-			ctx.drawText(screen.font(), ps, rx + rw - pw - 4, ry + 3, p < 0 ? UiTheme.TEXT_DISABLED : UiTheme.ACCENT, false);
+			ctx.drawText(screen.font(), ps, rx + rw - pw - 4, ry + 3, p >= 0 ? UiTheme.ACCENT : a > 0 ? UiTheme.TEXT_DIM : UiTheme.TEXT_DISABLED, false);
 		}, key -> key.equals(selected), key -> {
 			selected = key;
 			catIndex = -1;
@@ -153,6 +154,20 @@ final class PricesPanel {
 		return -1L;
 	}
 
+	/** Automatic price (35b) of an item without a price set by hand, or -1. */
+	static long auto(String key) {
+		if (key.startsWith("tavern:")) {
+			return -1L;
+		}
+		Identifier id = Identifier.tryParse(key);
+		if (id == null || !Registries.ITEM.containsId(id)) {
+			return -1L;
+		}
+		java.util.Map<String, Long> forge = new java.util.HashMap<>();
+		obj("forge_costs").entrySet().forEach(e -> forge.put(e.getKey(), e.getValue().getAsLong()));
+		return gabriel.dgm.village.AutoPrices.of(new ItemStack(Registries.ITEM.get(id)), forge);
+	}
+
 	private static String category(String key) {
 		JsonObject cats = obj("categories");
 		if (cats.has(key)) {
@@ -203,7 +218,7 @@ final class PricesPanel {
 			if (!mod.isEmpty() && !id.getNamespace().equals(mod)) {
 				continue;
 			}
-			if (onlyPriced && !prices.has(key)) {
+			if (onlyPriced && !prices.has(key) && auto(key) < 0) {
 				continue;
 			}
 			if (!q.isEmpty() && !key.contains(q) && !item.getName().getString().toLowerCase(Locale.ROOT).contains(q)) {
@@ -240,6 +255,11 @@ final class PricesPanel {
 		UiTheme.drawTrimmed(ctx, screen.font(), name(selected), dx + 28, y + 22, dw - 28, UiTheme.TEXT);
 		UiTheme.drawTrimmed(ctx, screen.font(), Text.literal(selected), dx + 28, y + 32, dw - 28, UiTheme.TEXT_DIM);
 		ctx.drawText(screen.font(), Text.translatable(K + "price"), dx, y + 50, UiTheme.TEXT_DIM, false);
+		long auto = auto(selected);
+		if (auto > 0) {
+			Text at = Text.translatable(K + "auto", CoinDisplay.compact(auto));
+			ctx.drawText(screen.font(), at, dx + dw - screen.font().getWidth(at), y + 50, UiTheme.TEXT_DIM, false);
+		}
 		if (!selected.startsWith("tavern:")) {
 			ctx.drawText(screen.font(), Text.translatable(K + "category"), dx, y + 86, UiTheme.TEXT_DIM, false);
 		}

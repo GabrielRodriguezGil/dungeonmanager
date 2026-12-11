@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dungeonmanager:block/estate_board"
+    },
+    "facing=east": {
+      "model": "dungeonmanager:block/estate_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dungeonmanager:block/estate_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dungeonmanager:block/estate_board",
+      "y": 270
+    }
+  }
+}

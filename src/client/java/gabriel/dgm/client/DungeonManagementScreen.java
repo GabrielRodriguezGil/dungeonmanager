@@ -11,13 +11,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import gabriel.dgm.DungeonManager;
 import gabriel.dgm.client.ui.FlatButton;
 import gabriel.dgm.client.ui.ScrollList;
 import gabriel.dgm.client.ui.SuggestionDropdown;
 import gabriel.dgm.client.ui.UiTheme;
-import gabriel.dgm.DungeonManager;
 import gabriel.dgm.mobs.DungeonMobEntity;
-import gabriel.dgm.mobs.ManaDamage;
+import gabriel.dgm.mobs.combat.ManaDamage;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.FloorScaling;

@@ -25,6 +25,12 @@ public final class Village {
 	public int nextId = 1;
 	/** Today's market (phase 34e); null until the first purchase. */
 	public MarketDay market;
+	/** Bought building plots (phase 35c), by plot zone id. */
+	public java.util.Map<String, Estate> estates = new java.util.LinkedHashMap<>();
+
+	public java.util.Map<String, Estate> estates() {
+		return estates == null ? (estates = new java.util.LinkedHashMap<>()) : estates;
+	}
 
 	public boolean contains(BlockPos pos) {
 		return min != null && max != null

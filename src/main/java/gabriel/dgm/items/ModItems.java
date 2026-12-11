@@ -1,6 +1,11 @@
 package gabriel.dgm.items;
 
 import gabriel.dgm.DungeonManager;
+import gabriel.dgm.items.loot.LootItems;
+import gabriel.dgm.items.manacore.ManaCoreGrade;
+import gabriel.dgm.items.manacore.ManaCoreItem;
+import gabriel.dgm.items.manacore.ManaCoreLootFunction;
+import gabriel.dgm.items.manacore.ManaCoreSize;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.Item;

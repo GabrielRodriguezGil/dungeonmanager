@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-import gabriel.dgm.mobs.CombatReset;
 import gabriel.dgm.mobs.DungeonMobEntity;
+import gabriel.dgm.mobs.ai.CombatReset;
 import gabriel.dgm.model.CampDefinition;
 import gabriel.dgm.model.DungeonDefinition;
 import gabriel.dgm.model.SpawnDefinition;

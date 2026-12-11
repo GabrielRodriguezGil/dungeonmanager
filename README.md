@@ -352,11 +352,24 @@ Con una taberna (barra, mesas con asientos), un **tabernero** y un **camarero**,
 - Solo el dueño (o un operador) puede romper un expositor; su contenido y su dinero vuelven al dueño.
 
 ### Precios y economía
-- **Precios**: todos los objetos del juego (con buscador y filtro por mod) y la carta de la taberna. Pon a cada uno un precio de referencia y su categoría. Sin precio, los vecinos no lo compran. **Exportar/Importar** usan un archivo en la carpeta del mundo.
-- **Economía**: cuánto pueden gastar los vecinos, la demanda de cada tipo de objeto, el día de mercado y cuántos aventureros llegan. Son valores **provisionales**.
+- **Precios**: todos los objetos del juego (con buscador y filtro por mod) y la carta de la taberna. La comida, los vinos, las pociones, las armas, las armaduras, las herramientas y el equipo del mod ya tienen un **precio automático** (aparece con «≈»); puedes poner el tuyo, que manda sobre el automático. Lo que no tiene ningún precio, los vecinos no lo compran. **Exportar/Importar** usan un archivo en la carpeta del mundo.
+- **Economía**: cuánto gastan los vecinos en cada salida, el techo de dinero diario de cada pueblo, la demanda de cada tipo de objeto, el día de mercado, cuántos aventureros llegan, cuánto más vale el equipo mejorado en cada nivel (+1 … PEN) y los números de la inversión en casas. Están pensados para que una tienda sea un complemento, no una granja de dinero.
 
 ### Aventureros
 Si el pueblo tiene **entradas** y camas en la **posada**, de vez en cuando llega un aventurero por el camino, se aloja unos días, compra armas, armaduras y pociones, y se va. Si no encuentra nada para él, se marcha antes y lo dice.
+
+### Gremio de aventureros
+- Un operador pone el **mostrador del gremio** (pensado para el pueblo de arriba de la mazmorra). Todos los mostradores son el mismo gremio.
+- Clic derecho: **vende** el botín de la mazmorra (orejas, colmillos, trofeos, tesoros, núcleos y fragmentos de maná) y cobras al momento, o **compra** lo que han vendido otros jugadores. El gremio solo vende lo que le han vendido.
+- El precio se mueve con lo que tiene el gremio: cuanto más tiene de algo, menos paga por ello y más barato lo vende (pero siempre lo vende bastante más caro de lo que lo paga).
+- El **corazón de maná corrupto** no lo compra: se consigue bajando o comprándoselo a otro jugador.
+- Pestaña **Gremio** de `/dungeon npcs`: precio base y stock objetivo de cada objeto, y lo que tiene ahora. Con precio 0 el gremio no compra ese objeto.
+
+### Inversión en casas
+- Con la vara, marca **solares** en el pueblo: dos esquinas sobre el suelo y, en la pantalla, zona de tipo **Solar**. El terreno tiene que estar llano.
+- Un operador pone un **tablón de obras** dentro del pueblo. Ahí cualquier jugador ve los solares y compra uno entero eligiendo la clase (baja, media o alta): se construyen todas las casas de esa clase que caben.
+- La obra avanza sola durante unas horas reales (solo mientras la zona está cargada). Al acabar, las casas pasan a ser del pueblo, llegan vecinos y el dueño cobra un **alquiler cada día real**, que se ingresa en su **banco** de Lightman's Currency. Con los valores por defecto, lo invertido se recupera en unos 30 días y después es ganancia.
+- Si no se puede ingresar en el banco, el alquiler llega en monedas al inventario, o al entrar al servidor si no estabas conectado.
 
 ## Datos y copias de seguridad
 
@@ -364,7 +377,7 @@ Todo se guarda en la carpeta del mundo:
 
 - `dungeon_manager.json`: las dungeons, sus spawns, campamentos, rutas y minas.
 - `dungeon_manager_settings.json`: el escalado por piso.
-- `dungeon_manager_villages.json`: los pueblos, sus vecinos, los precios y la economía.
+- `dungeon_manager_villages.json`: los pueblos, sus vecinos, los precios, la economía, el gremio y las casas compradas.
 
 Para hacer una copia, copia esos archivos con el servidor apagado. Si vienes de una versión anterior del mod, tus datos se cargan igual.
 

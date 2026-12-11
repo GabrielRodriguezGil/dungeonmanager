@@ -1,6 +1,12 @@
 package gabriel.dgm.mobs;
 
-import gabriel.dgm.items.ModAttributes;
+import gabriel.dgm.items.gear.stats.ModAttributes;
+import gabriel.dgm.mobs.ai.CampAreaNavigation;
+import gabriel.dgm.mobs.ai.PatrolGoal;
+import gabriel.dgm.mobs.ai.PatrolPath;
+import gabriel.dgm.mobs.ai.ReturnToCampGoal;
+import gabriel.dgm.mobs.ai.ReturnToPatrolGoal;
+import gabriel.dgm.mobs.combat.ManaDamage;
 import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.entity.Entity;

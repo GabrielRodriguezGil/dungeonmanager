@@ -1,6 +1,6 @@
 package gabriel.dgm.client.gear;
 
-import gabriel.dgm.items.DungeonBowItem;
+import gabriel.dgm.items.gear.weapons.DungeonBowItem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
