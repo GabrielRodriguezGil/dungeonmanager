@@ -190,7 +190,7 @@ public final class CampManager {
 				}
 				DungeonMobEntity dungeonMob = mob instanceof DungeonMobEntity dm ? dm : null;
 				if (dungeonMob != null) {
-					dungeonMob.setCampLeash(area, home);
+					dungeonMob.setCampLeash(area, home, camp.isBossZone());
 				}
 				containMob(world, area, mob, dungeonMob, home);
 				if (firstReset || recheck) {

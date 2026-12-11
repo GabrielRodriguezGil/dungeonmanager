@@ -70,6 +70,12 @@ public class GreatGoblinEntity extends GoblinEntity {
 			.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.6D);
 	}
 
+	/** Too big for the props: in a camp it only stands guard. */
+	@Override
+	public boolean isCampGuardOnly() {
+		return true;
+	}
+
 	@Override
 	protected void initGoals() {
 		super.initGoals();

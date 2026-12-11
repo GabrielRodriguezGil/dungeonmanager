@@ -134,6 +134,12 @@ public class GoblinWolfRiderEntity extends DungeonMobEntity {
 		dataTracker.set(STATE, (byte) state.ordinal());
 	}
 
+	/** Too big for the props: in a camp it only stands guard. */
+	@Override
+	public boolean isCampGuardOnly() {
+		return true;
+	}
+
 	@Override
 	protected void initGoals() {
 		goalSelector.add(0, new SwimGoal(this));

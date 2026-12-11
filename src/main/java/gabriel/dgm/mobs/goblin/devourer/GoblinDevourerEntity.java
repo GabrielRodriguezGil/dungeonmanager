@@ -349,6 +349,12 @@ public class GoblinDevourerEntity extends GoblinEntity {
 			.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.9D);
 	}
 
+	/** Too big for the props: in a camp it only stands guard. */
+	@Override
+	public boolean isCampGuardOnly() {
+		return true;
+	}
+
 	@Override
 	protected void initGoals() {
 		goalSelector.add(0, new SwimGoal(this));
@@ -1135,7 +1141,7 @@ public class GoblinDevourerEntity extends GoblinEntity {
 		goblin.setTarget(getTarget());
 		if (getCampArea() != null) {
 			// In a camp, they do not path out of it either (they are not camp members: no teleport).
-			goblin.setCampLeash(getCampArea(), getCampHome());
+			goblin.setCampLeash(getCampArea(), getCampHome(), isCampGuardOnly());
 		}
 		world.spawnEntity(goblin);
 		reinforcements.add(goblin.getUuid());
