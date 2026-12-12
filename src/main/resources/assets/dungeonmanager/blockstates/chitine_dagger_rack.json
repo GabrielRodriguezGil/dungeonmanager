@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"dungeonmanager:block/chitine_props/chitine_dagger_rack"},"facing=east":{"model":"dungeonmanager:block/chitine_props/chitine_dagger_rack","y":90},"facing=south":{"model":"dungeonmanager:block/chitine_props/chitine_dagger_rack","y":180},"facing=west":{"model":"dungeonmanager:block/chitine_props/chitine_dagger_rack","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"dungeonmanager:block/chitine_props/chitine_egg_sack"},"facing=east":{"model":"dungeonmanager:block/chitine_props/chitine_egg_sack","y":90},"facing=south":{"model":"dungeonmanager:block/chitine_props/chitine_egg_sack","y":180},"facing=west":{"model":"dungeonmanager:block/chitine_props/chitine_egg_sack","y":270}}}

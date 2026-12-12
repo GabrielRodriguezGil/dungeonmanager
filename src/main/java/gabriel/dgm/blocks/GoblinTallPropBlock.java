@@ -23,7 +23,8 @@ import net.minecraft.world.WorldView;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Decoration of the goblin camps that is 2 blocks tall (fase 32): totem, skull pike, banner. It works like a door:
+ * Decoration of the goblin camps that is 2 blocks tall (fase 32): totem, skull pike, banner; also used by the
+ * chitine camps (fase 43): idol, cocoon, larder. It works like a door:
  * placing it fills the block above too, and removing either half removes the other. Each half has its own model.
  * Rotatable (the front faces whoever places it); shapes are given for the north facing.
  */

@@ -148,6 +148,14 @@ Los dos están en la pestaña *Dungeon Manager* del creativo. Se colocan dentro 
 - **En el camastro se puede dormir** (clic derecho), como en una cama: solo de noche y sin monstruos cerca, y si duerme todo el mundo pasa la noche. **No cambia el punto de reaparición.**
 - No se pueden romper en supervivencia ni se mueven con pistones. No tienen que estar dentro de ningún campamento.
 
+**Props de campamento Chitine**
+- Decoración de seda, piedra oscura y presas envueltas para los campamentos de las chitines: **Ídolo de la Tejedora**, **Capullo de presa**, **Saco de huevos**, **Nido de seda**, **Telar de seda**, **Armero de dagas**, **Colgadero de presas** y **Restos envueltos**.
+- Se colocan igual que los goblin, con el frente mirando hacia ti. El ídolo, el capullo y el colgadero miden **2 bloques** y necesitan el bloque de arriba libre.
+- El ídolo da una luz suave y el saco de huevos, una muy tenue.
+- **En el nido de seda se puede dormir**, con las mismas reglas que en el camastro: **no cambia el punto de reaparición.**
+- Los restos envueltos se atraviesan.
+- No se pueden romper en supervivencia ni se mueven con pistones. No tienen que estar dentro de ningún campamento.
+
 ## Rutas de patrulla
 
 Una **ruta** es un camino de puntos que recorren los mobs de un spawn, por ejemplo el goblin jinete de lobo por los pasillos.
