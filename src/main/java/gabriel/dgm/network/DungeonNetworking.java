@@ -29,6 +29,7 @@ public final class DungeonNetworking {
 	public static final Identifier MINE_ACTION = new Identifier(DungeonManager.MOD_ID, "mine_action");
 	public static final Identifier CAMP_ACTION = new Identifier(DungeonManager.MOD_ID, "camp_action");
 	public static final Identifier ROUTE_ACTION = new Identifier(DungeonManager.MOD_ID, "route_action");
+	public static final Identifier PORTAL_ACTION = new Identifier(DungeonManager.MOD_ID, "portal_action");
 	public static final int EXTRA_BLOCKS_PACKET_LIMIT = 1024;
 	/** Wire limit for custom names; the server validates the real limit ({@link SpawnStats#MAX_NAME_LENGTH}). */
 	private static final int NAME_PACKET_LIMIT = 64;
@@ -104,6 +105,29 @@ public final class DungeonNetworking {
 
 			server.execute(() -> DungeonManager.getInstance().handleRouteAction(
 				player, action, dungeonName, routeId, previousRouteId, mode, points));
+		});
+		registerPortalReceiver();
+	}
+
+	/** Portal actions from the GUI (phase 41). */
+	private static void registerPortalReceiver() {
+		ServerPlayNetworking.registerGlobalReceiver(PORTAL_ACTION, (server, player, handler, buf, responseSender) -> {
+			String action = buf.readString(32);
+			String dungeonName = buf.readString(64);
+			String portalId = buf.readString(64);
+			String previousId = buf.readString(64);
+			BlockPos first = readPos(buf);
+			BlockPos second = readPos(buf);
+			String dimension = buf.readString(256);
+			double x = buf.readDouble();
+			double y = buf.readDouble();
+			double z = buf.readDouble();
+			float yaw = buf.readFloat();
+			String items = buf.readString(EXTRA_BLOCKS_PACKET_LIMIT);
+			int openSeconds = buf.readVarInt();
+
+			server.execute(() -> gabriel.dgm.portals.PortalManager.handleAction(player, action, dungeonName, portalId,
+				previousId, first, second, dimension, x, y, z, yaw, items, openSeconds));
 		});
 	}
 
@@ -244,6 +268,24 @@ public final class DungeonNetworking {
 				buf.writeString(route.getId(), 64);
 				buf.writeVarInt(route.getMode().ordinal());
 				writePoints(buf, route.getPoints());
+			}
+			int portalCount = Math.min(dungeon.getPortals().size(), gabriel.dgm.portals.PortalManager.MAX_PORTALS_PER_DUNGEON);
+			buf.writeVarInt(portalCount);
+			for (int portalIndex = 0; portalIndex < portalCount; portalIndex++) {
+				gabriel.dgm.model.PortalDefinition portal = dungeon.getPortals().get(portalIndex);
+				buf.writeString(portal.getId(), 64);
+				writePos(buf, portal.getMin());
+				writePos(buf, portal.getMax());
+				buf.writeString(portal.getDestinationDimension(), 256);
+				buf.writeDouble(portal.getDestinationX());
+				buf.writeDouble(portal.getDestinationY());
+				buf.writeDouble(portal.getDestinationZ());
+				buf.writeFloat(portal.getDestinationYaw());
+				buf.writeString(String.join(", ", portal.getRequiredItems()), EXTRA_BLOCKS_PACKET_LIMIT);
+				buf.writeVarInt(portal.getOpenSeconds());
+				buf.writeBoolean(portal.isOpen());
+				buf.writeVarInt(portal.getSlots().size());
+				buf.writeVarLong(gabriel.dgm.portals.PortalManager.remainingSeconds(player.getServer(), dungeon, portal));
 			}
 		}
 

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "filled=false": {
+      "model": "dungeonmanager:block/portal_frame"
+    },
+    "filled=true": {
+      "model": "dungeonmanager:block/portal_frame_filled"
+    }
+  }
+}

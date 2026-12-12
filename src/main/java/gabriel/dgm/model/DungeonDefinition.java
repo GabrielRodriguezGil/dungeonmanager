@@ -22,6 +22,8 @@ public class DungeonDefinition {
 	private List<CampDefinition> camps = new ArrayList<>();
 	/** Patrol routes (phase 24); missing in older saves. */
 	private List<PatrolRoute> routes = new ArrayList<>();
+	/** Portals between floors (phase 41); missing in older saves. */
+	private List<PortalDefinition> portals = new ArrayList<>();
 	/** Floor of the dungeon (mana cluster); null = no floor (saves from before phase 19), mobs do not scale. */
 	private Integer floor;
 
@@ -157,6 +159,17 @@ public class DungeonDefinition {
 		return getMines().stream()
 				.filter(mine -> mine.getId().equalsIgnoreCase(mineId))
 				.findFirst();
+	}
+
+	public List<PortalDefinition> getPortals() {
+		if (portals == null) {
+			portals = new ArrayList<>();
+		}
+		return portals;
+	}
+
+	public Optional<PortalDefinition> getPortal(String portalId) {
+		return getPortals().stream().filter(portal -> portal.getId().equalsIgnoreCase(portalId)).findFirst();
 	}
 
 	public List<CampDefinition> getCamps() {

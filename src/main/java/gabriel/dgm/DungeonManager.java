@@ -122,6 +122,7 @@ public class DungeonManager implements ModInitializer {
 			pendingChunkReconciliations.add(new LoadedChunk(world, chunkX, chunkZ));
 		});
 		ServerTickEvents.END_SERVER_TICK.register(this::onServerTick);
+		ServerTickEvents.END_SERVER_TICK.register(gabriel.dgm.portals.PortalManager::onServerTick);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
 			if (untrackLivingEntity(entity)) {
 				storageDirty = true;

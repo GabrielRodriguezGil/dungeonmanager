@@ -24,6 +24,7 @@ import gabriel.dgm.model.FloorScaling;
 import gabriel.dgm.model.MineDefinition;
 import gabriel.dgm.model.PatrolPoint;
 import gabriel.dgm.model.PatrolRoute;
+import gabriel.dgm.model.PortalDefinition;
 import gabriel.dgm.model.SpawnDefinition;
 import gabriel.dgm.model.SpawnStats;
 import net.minecraft.client.MinecraftClient;
@@ -75,7 +76,7 @@ public class DungeonManagementScreen extends Screen {
 	 * What the dungeon view shows. SPAWNS and CAMPS are the same section on screen (phase 37): the camp tree on the
 	 * left, with the form of the selected spawn (SPAWNS) or of the selected camp (CAMPS) on the right.
 	 */
-	private enum Section { SPAWNS, MINES, CAMPS, ROUTES }
+	private enum Section { SPAWNS, MINES, CAMPS, ROUTES, PORTALS }
 
 	private static Section section = Section.CAMPS;
 	/** Groups of the camp tree that show their spawns (lower-case camp IDs; "" = the spawns without a camp). */
@@ -89,6 +90,10 @@ public class DungeonManagementScreen extends Screen {
 	}
 	private static String selectedMineId = "";
 	private static String pendingMineSelection = "";
+	private static String selectedPortalId = "";
+	private static String pendingPortalSelection = "";
+	/** Yaw of the portal destination: set by its "Here" button (the form has no field for it). */
+	private static float portalYawDraft;
 	private static String selectedCampId = "";
 	/** Purple of the boss zones (list tag; the highlight uses the same hue). */
 	private static final int BOSS_TAG_COLOR = 0xFFC77DFF;
@@ -173,6 +178,23 @@ public class DungeonManagementScreen extends Screen {
 	private FlatButton routesSectionButton;
 	private final List<FlatButton> routeViewButtons = new ArrayList<>();
 	private final List<TextFieldWidget> routeViewFields = new ArrayList<>();
+	// Portals (phase 41)
+	private FlatButton portalsSectionButton;
+	private ScrollList<PortalDefinition> portalList;
+	private final List<FlatButton> portalViewButtons = new ArrayList<>();
+	private final List<TextFieldWidget> portalViewFields = new ArrayList<>();
+	private TextFieldWidget portalIdField;
+	private final TextFieldWidget[] portalCornerFields = new TextFieldWidget[6];
+	private final TextFieldWidget[] portalDestFields = new TextFieldWidget[3];
+	private TextFieldWidget portalDimField;
+	private TextFieldWidget portalTimeField;
+	private TextFieldWidget portalItemsField;
+	private FlatButton savePortalButton;
+	private FlatButton openPortalButton;
+	private FlatButton closePortalButton;
+	private FlatButton removePortalButton;
+	private int portalButtonsBottom;
+	private boolean confirmPortalDelete;
 
 	// Route view
 	private ScrollList<PatrolRoute> routeList;
@@ -319,6 +341,11 @@ public class DungeonManagementScreen extends Screen {
 			selectedMineId = pendingMineSelection;
 		}
 		pendingMineSelection = "";
+		if (!pendingPortalSelection.isEmpty()
+				&& findDungeon(selectedDungeonName).flatMap(d -> d.getPortal(pendingPortalSelection)).isPresent()) {
+			selectedPortalId = pendingPortalSelection;
+		}
+		pendingPortalSelection = "";
 		if (!pendingCampSelection.isEmpty()
 				&& findDungeon(selectedDungeonName).flatMap(d -> d.getCamp(pendingCampSelection)).isPresent()) {
 			selectedCampId = pendingCampSelection;
@@ -341,6 +368,9 @@ public class DungeonManagementScreen extends Screen {
 			if (findSelectedMine().isEmpty()) {
 				selectedMineId = "";
 			}
+			if (findSelectedPortal().isEmpty()) {
+				selectedPortalId = "";
+			}
 			if (findSelectedCamp().isEmpty()) {
 				selectedCampId = "";
 			}
@@ -358,6 +388,7 @@ public class DungeonManagementScreen extends Screen {
 		selectedDungeonName = name;
 		selectedSpawnId = "";
 		selectedMineId = "";
+		selectedPortalId = "";
 		selectedCampId = "";
 		newSpawnGroup = null;
 		if (section == Section.SPAWNS) {
@@ -392,6 +423,8 @@ public class DungeonManagementScreen extends Screen {
 		campViewFields.clear();
 		routeViewButtons.clear();
 		routeViewFields.clear();
+		portalViewButtons.clear();
+		portalViewFields.clear();
 		scalingFields.clear();
 		floorFieldDungeon = null;
 		floorFieldValue = -1;
@@ -414,12 +447,14 @@ public class DungeonManagementScreen extends Screen {
 		initMineView();
 		initCampView();
 		initRouteView();
+		initPortalView();
 		initCreateView();
 		initScalingView();
 
 		SpawnHighlightRenderer.selectDungeon(selectedDungeonName);
 		findSelectedSpawn().ifPresentOrElse(this::populateSpawnFields, this::clearSpawnFields);
 		findSelectedMine().ifPresentOrElse(this::populateMineFields, this::clearMineFields);
+		findSelectedPortal().ifPresentOrElse(this::populatePortalFields, this::clearPortalFields);
 		findSelectedCamp().ifPresentOrElse(this::populateCampFields, this::clearCampFields);
 		loadRouteDraftIntoFields();
 		DungeonClientNetworking.sendAction("refresh", "", "", "", 0, 0, 0, 0, 0);
@@ -476,6 +511,7 @@ public class DungeonManagementScreen extends Screen {
 			dungeon -> {
 				selectDungeonStatic(dungeon.getName());
 				mineList.resetScroll();
+				portalList.resetScroll();
 				campTree.resetScroll();
 				routeList.resetScroll();
 				pointList.resetScroll();
@@ -609,6 +645,10 @@ public class DungeonManagementScreen extends Screen {
 					selectedMineId = "";
 					clearMineFields();
 					setFocused(mineIdField);
+				} else if (section == Section.PORTALS) {
+					selectedPortalId = "";
+					clearPortalFields();
+					setFocused(portalIdField);
 				} else if (section == Section.ROUTES) {
 					selectedRouteId = "";
 					clearRouteDraft();
@@ -627,7 +667,7 @@ public class DungeonManagementScreen extends Screen {
 
 		// Camps / Mines / Routes switch, where the list caption used to be: Camps on the first row (its label is the
 		// longest), Mines and Routes on the second.
-		int switchWidth = (spawnListWidth - 18) / 2;
+		int switchWidth = (spawnListWidth - 4) / 3;
 		int switchRow2 = contentY - 2 + TAB_HEIGHT + 2;
 		campsSectionButton = addDrawableChild(new FlatButton(spawnListX, contentY - 2, spawnListWidth - 18,
 			TAB_HEIGHT, Text.translatable(KEY + "section.camps"), button -> {
@@ -643,10 +683,16 @@ public class DungeonManagementScreen extends Screen {
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
 		routesSectionButton = addDrawableChild(new FlatButton(spawnListX + switchWidth + 2, switchRow2,
-			spawnListWidth - switchWidth - 2, TAB_HEIGHT, Text.translatable(KEY + "section.routes"), button -> {
+			switchWidth, TAB_HEIGHT, Text.translatable(KEY + "section.routes"), button -> {
 				section = Section.ROUTES;
 				resetConfirmations();
 			}, FlatButton.Style.NORMAL));
+		portalsSectionButton = addDrawableChild(new FlatButton(spawnListX + 2 * (switchWidth + 2), switchRow2,
+			spawnListWidth - 2 * (switchWidth + 2), TAB_HEIGHT, Text.translatable(KEY + "section.portals"), button -> {
+				section = Section.PORTALS;
+				resetConfirmations();
+			}, FlatButton.Style.NORMAL));
+		spawnViewButtons.add(portalsSectionButton);
 		spawnViewButtons.add(routesSectionButton);
 		spawnViewButtons.add(minesSectionButton);
 		spawnViewButtons.add(campsSectionButton);
@@ -848,6 +894,238 @@ public class DungeonManagementScreen extends Screen {
 		}, FlatButton.Style.NORMAL);
 		mineButtonsBottom = row + FIELD_HEIGHT;
 	}
+
+	// ------------------------------------------------------------------ portals (phase 41)
+
+	/** Portal form: area corners, destination (position, dimension), open time and required items. */
+	private void initPortalView() {
+		portalList = new ScrollList<>(
+			(context, portal, rowX, rowY, rowWidth, selected, hovered) -> {
+				boolean open = portal.isOpen();
+				context.drawText(textRenderer, open ? "●" : "○", rowX + 6, rowY + 3,
+					open ? UiTheme.ACCENT : UiTheme.TEXT_DISABLED, false);
+				String count = portal.getClientFilled() + "/" + portal.getRequiredItems().size();
+				int countWidth = textRenderer.getWidth(count);
+				UiTheme.drawTrimmed(context, textRenderer, Text.literal(portal.getId()), rowX + 16, rowY + 3,
+					rowWidth - 24 - countWidth, selected ? UiTheme.TEXT : 0xFFC8CBD2);
+				context.drawText(textRenderer, count, rowX + rowWidth - countWidth - 4, rowY + 3, UiTheme.TEXT_DIM, false);
+			},
+			portal -> portal.getId().equalsIgnoreCase(selectedPortalId),
+			portal -> {
+				selectedPortalId = portal.getId();
+				resetConfirmations();
+				populatePortalFields(portal);
+				setFocused(null);
+			},
+			Text.translatable(KEY + "no_portals"));
+		portalList.setBounds(spawnListX, listTop(), spawnListWidth, bodyBottom - PAD - listTop());
+
+		int fieldX = formX + labelWidth;
+		int fieldWidth = formWidth - labelWidth;
+		int row = contentY - 2;
+		portalIdField = portalField(fieldX, row, fieldWidth, 32);
+		int hereWidth = 40;
+		int coordWidth = (fieldWidth - hereWidth - 12) / 3;
+		for (int corner = 0; corner < 3; corner++) {
+			row += ROW_STEP;
+			TextFieldWidget[] target = corner < 2 ? portalCornerFields : portalDestFields;
+			int base = corner < 2 ? corner * 3 : 0;
+			for (int axis = 0; axis < 3; axis++) {
+				target[base + axis] = portalField(fieldX + axis * (coordWidth + 4), row, coordWidth, 16);
+			}
+			boolean destination = corner == 2;
+			FlatButton here = addDrawableChild(new FlatButton(fieldX + fieldWidth - hereWidth, row, hereWidth, FIELD_HEIGHT,
+				Text.translatable(KEY + "here"), button -> {
+					fillWithPlayerPosition(target[base], target[base + 1], target[base + 2], destination);
+					if (destination && client != null && client.player != null) {
+						portalDimField.setText(client.player.getWorld().getRegistryKey().getValue().toString());
+						portalYawDraft = client.player.getYaw();
+					}
+				}, FlatButton.Style.NORMAL));
+			portalViewButtons.add(here);
+		}
+		// Dimension and open time share a row.
+		row += ROW_STEP;
+		int timeWidth = 44;
+		int timeLabelWidth = textRenderer.getWidth(Text.translatable(KEY + "portal.time")) + 6;
+		portalTimeField = portalField(fieldX + fieldWidth - timeWidth - 10, row, timeWidth, 8);
+		portalDimField = portalField(fieldX, row, Math.max(40, fieldWidth - timeWidth - 10 - timeLabelWidth - 6), 256);
+		row += ROW_STEP;
+		portalItemsField = portalField(fieldX, row, fieldWidth, 512);
+		row += ROW_STEP + 2;
+
+		int buttonWidth = (formWidth - 8) / 3;
+		savePortalButton = portalButton(formX, row, buttonWidth, "portal.add", this::sendPortalUpdate,
+			FlatButton.Style.PRIMARY);
+		openPortalButton = portalButton(formX + buttonWidth + 4, row, buttonWidth, "portal.open",
+			() -> sendSelectedPortalAction("open_portal"), FlatButton.Style.NORMAL);
+		closePortalButton = portalButton(formX + 2 * (buttonWidth + 4), row, buttonWidth, "portal.close",
+			() -> sendSelectedPortalAction("close_portal"), FlatButton.Style.NORMAL);
+		row += ROW_STEP;
+		removePortalButton = portalButton(formX, row, buttonWidth, "portal.remove", () -> {
+			if (selectedPortalId.isEmpty()) {
+				return;
+			}
+			if (confirmPortalDelete) {
+				sendSelectedPortalAction("remove_portal");
+				selectedPortalId = "";
+				clearPortalFields();
+				resetConfirmations();
+			} else {
+				confirmPortalDelete = true;
+				setLocalStatus(Text.translatable(KEY + "confirm.remove_portal"), StatusKind.NEUTRAL);
+			}
+		}, FlatButton.Style.NORMAL);
+		portalButtonsBottom = row + FIELD_HEIGHT;
+	}
+
+	private FlatButton portalButton(int x, int y, int width, String key, Runnable action, FlatButton.Style style) {
+		FlatButton button = addDrawableChild(new FlatButton(x, y, width, FIELD_HEIGHT, Text.translatable(KEY + key),
+			pressed -> action.run(), style));
+		portalViewButtons.add(button);
+		return button;
+	}
+
+	private TextFieldWidget portalField(int x, int y, int width, int maxLength) {
+		TextFieldWidget field = field(x, y, width, maxLength);
+		portalViewFields.add(field);
+		return field;
+	}
+
+	private void sendPortalUpdate() {
+		if (selectedDungeonName.isEmpty()) {
+			setLocalStatus(Text.translatable(KEY + "error.select_dungeon"), StatusKind.ERROR);
+			return;
+		}
+		try {
+			int[] coords = new int[6];
+			for (int i = 0; i < 6; i++) {
+				coords[i] = Integer.parseInt(portalCornerFields[i].getText().trim());
+			}
+			double x = Double.parseDouble(portalDestFields[0].getText().trim());
+			double y = Double.parseDouble(portalDestFields[1].getText().trim());
+			double z = Double.parseDouble(portalDestFields[2].getText().trim());
+			int seconds = (int) Math.min(Integer.MAX_VALUE, Math.round(parseSeconds(portalTimeField.getText())));
+			boolean updating = findSelectedPortal().isPresent();
+			String portalId = portalIdField.getText().trim();
+			DungeonClientNetworking.sendPortalAction(updating ? "update_portal" : "add_portal", selectedDungeonName,
+				portalId, updating ? selectedPortalId : "", new BlockPos(coords[0], coords[1], coords[2]),
+				new BlockPos(coords[3], coords[4], coords[5]), portalDimField.getText().trim(), x, y, z, portalYawDraft,
+				portalItemsField.getText().trim(), seconds);
+			pendingPortalSelection = portalId;
+			resetConfirmations();
+		} catch (NumberFormatException exception) {
+			setLocalStatus(Text.translatable(KEY + "error.portal_numbers"), StatusKind.ERROR);
+		}
+	}
+
+	/** Open, close (reset) or remove the selected portal (the server only needs its ID). */
+	private void sendSelectedPortalAction(String action) {
+		if (selectedDungeonName.isEmpty() || selectedPortalId.isEmpty()) {
+			return;
+		}
+		DungeonClientNetworking.sendPortalAction(action, selectedDungeonName, selectedPortalId, "", BlockPos.ORIGIN,
+			BlockPos.ORIGIN, "", 0, 0, 0, 0, "", 0);
+	}
+
+	private void populatePortalFields(PortalDefinition portal) {
+		portalIdField.setText(portal.getId());
+		BlockPos min = portal.getMin();
+		BlockPos max = portal.getMax();
+		int[] values = { min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ() };
+		for (int i = 0; i < 6; i++) {
+			portalCornerFields[i].setText(Integer.toString(values[i]));
+		}
+		portalDestFields[0].setText(format(portal.getDestinationX()));
+		portalDestFields[1].setText(format(portal.getDestinationY()));
+		portalDestFields[2].setText(format(portal.getDestinationZ()));
+		portalYawDraft = portal.getDestinationYaw();
+		portalDimField.setText(portal.getDestinationDimension());
+		portalTimeField.setText(Integer.toString(portal.getOpenSeconds()));
+		portalItemsField.setText(String.join(", ", portal.getRequiredItems()));
+	}
+
+	private void clearPortalFields() {
+		portalIdField.setText("");
+		for (TextFieldWidget field : portalCornerFields) {
+			field.setText("");
+		}
+		for (TextFieldWidget field : portalDestFields) {
+			field.setText("");
+		}
+		portalYawDraft = 0.0F;
+		portalDimField.setText(client != null && client.player != null
+			? client.player.getWorld().getRegistryKey().getValue().toString() : "minecraft:overworld");
+		portalTimeField.setText(Integer.toString(PortalDefinition.DEFAULT_OPEN_SECONDS));
+		portalItemsField.setText(String.join(", ", PortalDefinition.DEFAULT_ITEMS));
+	}
+
+	private static Optional<PortalDefinition> findSelectedPortal() {
+		if (selectedPortalId.isEmpty()) {
+			return Optional.empty();
+		}
+		return findSelectedDungeon().flatMap(dungeon -> dungeon.getPortal(selectedPortalId));
+	}
+
+	private BlockPos[] portalFormCorners() {
+		try {
+			int[] coords = new int[6];
+			for (int i = 0; i < 6; i++) {
+				coords[i] = Integer.parseInt(portalCornerFields[i].getText().trim());
+			}
+			return new BlockPos[] { new BlockPos(coords[0], coords[1], coords[2]), new BlockPos(coords[3], coords[4], coords[5]) };
+		} catch (NumberFormatException exception) {
+			return null;
+		}
+	}
+
+	private void updatePortalWidgetStates(boolean portalsSection) {
+		for (FlatButton button : portalViewButtons) {
+			button.visible = portalsSection;
+		}
+		for (TextFieldWidget field : portalViewFields) {
+			field.setVisible(portalsSection);
+		}
+		portalItemsField.setSuggestion(portalItemsField.getText().isEmpty()
+			? Text.translatable(KEY + "portal.items_none").getString() : null);
+		Optional<PortalDefinition> portal = findSelectedPortal();
+		savePortalButton.setMessage(Text.translatable(KEY + (portal.isPresent() ? "portal.save" : "portal.add")));
+		openPortalButton.active = portal.isPresent() && !portal.get().isOpen();
+		closePortalButton.active = portal.isPresent();
+		removePortalButton.active = portal.isPresent();
+		removePortalButton.setStyle(confirmPortalDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
+		removePortalButton.setMessage(Text.translatable(KEY + (confirmPortalDelete ? "confirm" : "portal.remove")));
+	}
+
+	private void renderPortalForm(DrawContext context) {
+		int row = contentY + 2;
+		label(context, "portal.id", formX, row);
+		label(context, "portal.corner1", formX, row + ROW_STEP);
+		label(context, "portal.corner2", formX, row + 2 * ROW_STEP);
+		label(context, "portal.destination", formX, row + 3 * ROW_STEP);
+		label(context, "portal.dimension", formX, row + 4 * ROW_STEP);
+		Text timeLabel = Text.translatable(KEY + "portal.time");
+		context.drawText(textRenderer, timeLabel, portalTimeField.getX() - 4 - textRenderer.getWidth(timeLabel) - 2,
+			row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		context.drawText(textRenderer, Text.literal("s"), portalTimeField.getX() + portalTimeField.getWidth() + 6,
+			row + 4 * ROW_STEP, UiTheme.TEXT_DIM, false);
+		label(context, "portal.items", formX, row + 5 * ROW_STEP);
+
+		int infoY = portalButtonsBottom + 6;
+		if (infoY + 9 > bodyBottom - 2) {
+			return;
+		}
+		Text info = findSelectedPortal().<Text>map(portal -> {
+			if (!portal.isOpen()) {
+				return Text.translatable(KEY + "portal.info_closed", portal.getClientFilled(), portal.getRequiredItems().size());
+			}
+			return portal.getClientRemaining() > 0
+				? Text.translatable(KEY + "portal.info_open", humanDuration(portal.getClientRemaining()))
+				: Text.translatable(KEY + "portal.info_open_forever");
+		}).orElse(Text.translatable(KEY + "portal.hint"));
+		UiTheme.drawTrimmed(context, textRenderer, info, formX, infoY, formWidth, UiTheme.TEXT_DIM);
+	}
+
 
 	private FlatButton mineButton(int x, int y, int width, String key, Runnable action, FlatButton.Style style) {
 		FlatButton button = addDrawableChild(new FlatButton(x, y, width, FIELD_HEIGHT, Text.translatable(KEY + key),
@@ -1929,6 +2207,7 @@ public class DungeonManagementScreen extends Screen {
 		confirmDungeonDelete = false;
 		confirmSpawnDelete = false;
 		confirmMineDelete = false;
+		confirmPortalDelete = false;
 		confirmCampDelete = false;
 		confirmRouteDelete = false;
 	}
@@ -2261,7 +2540,8 @@ public class DungeonManagementScreen extends Screen {
 		boolean minesSection = spawnView && section == Section.MINES;
 		boolean campsSection = spawnView && section == Section.CAMPS;
 		boolean routesSection = spawnView && section == Section.ROUTES;
-		if (minesSection || campsSection || routesSection) {
+		boolean portalsSection = spawnView && section == Section.PORTALS;
+		if (minesSection || campsSection || routesSection || portalsSection) {
 			for (FlatButton button : spawnSectionButtons) {
 				button.visible = false;
 			}
@@ -2280,7 +2560,10 @@ public class DungeonManagementScreen extends Screen {
 			minesSectionButton.setMessage(sectionLabel("section.mines", dungeon.getMines().size(), minesSectionButton));
 			campsSectionButton.setMessage(sectionLabel("section.camps", dungeon.getCamps().size(), campsSectionButton));
 			routesSectionButton.setMessage(sectionLabel("section.routes", dungeon.getRoutes().size(), routesSectionButton));
+			portalsSectionButton.setMessage(sectionLabel("section.portals", dungeon.getPortals().size(), portalsSectionButton));
 		});
+		portalsSectionButton.setHighlighted(section == Section.PORTALS);
+		updatePortalWidgetStates(portalsSection);
 		routesSectionButton.setHighlighted(section == Section.ROUTES);
 		updateRouteWidgetStates(routesSection);
 		minesSectionButton.setHighlighted(section == Section.MINES);
@@ -2323,7 +2606,8 @@ public class DungeonManagementScreen extends Screen {
 		removeMineButton.active = mine.isPresent();
 		removeMineButton.setStyle(confirmMineDelete ? FlatButton.Style.DANGER : FlatButton.Style.NORMAL);
 		removeMineButton.setMessage(Text.translatable(KEY + (confirmMineDelete ? "confirm" : "mine.remove")));
-		BlockPos[] corners = minesSection ? mineFormCorners() : campsSection ? campFormCorners() : null;
+		BlockPos[] corners = minesSection ? mineFormCorners() : campsSection ? campFormCorners()
+			: portalsSection ? portalFormCorners() : null;
 		SpawnHighlightRenderer.setAreaPreview(corners == null ? null : corners[0], corners == null ? null : corners[1]);
 
 		boolean scalingView = settingsView && !spawnView;
@@ -2453,6 +2737,12 @@ public class DungeonManagementScreen extends Screen {
 			mineList.setItems(dungeon.getMines());
 			mineList.render(context, textRenderer, mouseX, mouseY);
 			renderMineForm(context);
+			return;
+		}
+		if (section == Section.PORTALS) {
+			portalList.setItems(dungeon.getPortals());
+			portalList.render(context, textRenderer, mouseX, mouseY);
+			renderPortalForm(context);
 			return;
 		}
 		if (section == Section.ROUTES) {
@@ -2790,6 +3080,7 @@ public class DungeonManagementScreen extends Screen {
 	private ScrollList<?> currentList() {
 		return switch (section) {
 			case MINES -> mineList;
+			case PORTALS -> portalList;
 			case ROUTES -> routeList;
 			default -> campTree;
 		};

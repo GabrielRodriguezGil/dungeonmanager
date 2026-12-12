@@ -92,7 +92,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 			AnvilCosts.readSync(buf));
 		// Mana crystals are see-through ice-like crystals; their depleted stumps only need cut-out pixels.
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
-			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE);
+			ModBlocks.MANA_CRYSTAL_SMALL, ModBlocks.MANA_CRYSTAL_MEDIUM, ModBlocks.MANA_CRYSTAL_LARGE,
+			ModBlocks.DUNGEON_PORTAL);
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),
 			ModBlocks.DEPLETED_MANA_CRYSTAL_SMALL, ModBlocks.DEPLETED_MANA_CRYSTAL_MEDIUM,
 			ModBlocks.DEPLETED_MANA_CRYSTAL_LARGE);
