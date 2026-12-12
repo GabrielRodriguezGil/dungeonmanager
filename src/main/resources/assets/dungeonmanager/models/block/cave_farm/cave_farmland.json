@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_farmland",
+  "textures": {
+    "dirt": "dungeonmanager:block/cave_farm/cave_farmland_side",
+    "top": "dungeonmanager:block/cave_farm/cave_farmland_top"
+  }
+}

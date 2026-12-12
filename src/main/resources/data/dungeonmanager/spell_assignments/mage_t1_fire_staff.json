@@ -1,0 +1,6 @@
+{
+  "is_proxy": true,
+  "spell_ids": [
+    "spell_engine:use_item"
+  ]
+}

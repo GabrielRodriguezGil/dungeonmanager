@@ -1,0 +1,11 @@
+{
+  "item": "dungeonmanager:tank_t1_hammer",
+  "class": "tank",
+  "tier": 1,
+  "durability": 3000,
+  "stats": {
+    "attack_damage": 3,
+    "attack_speed": -2.8,
+    "max_health": 20
+  }
+}

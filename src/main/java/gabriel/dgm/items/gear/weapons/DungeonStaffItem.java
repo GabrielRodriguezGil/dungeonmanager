@@ -18,6 +18,7 @@ import gabriel.dgm.items.gear.GearDurability;
 import gabriel.dgm.items.gear.GearTooltip;
 import gabriel.dgm.items.gear.stats.GearRegistry;
 import gabriel.dgm.items.gear.stats.GearStats;
+import gabriel.dgm.items.gear.stats.MagicSchool;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.attribute.EntityAttribute;
@@ -42,9 +43,10 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * A staff of the dungeon (fase 29). Right click in the main hand casts a {@link ManaOrbEntity} that bursts on impact:
- * the target it hits takes the caster's spell power ({@link SpellPowerCompat#spellPower}: {@code spell_power:arcane}
- * with spell crits in Prominence, {@link gabriel.dgm.items.gear.stats.ModAttributes#MAGIC_DAMAGE} elsewhere) and every other creature around takes
+ * A staff of the dungeon (fase 29), of one {@link MagicSchool} (arcane, frost or fire since 1.55.0). Right click in the
+ * main hand casts a {@link ManaOrbEntity} of its school that bursts on impact: the target it hits takes the caster's
+ * spell power of that school ({@link SpellPowerCompat#spellPower}: {@code spell_power:<school>} with spell crits in
+ * Prominence, {@link gabriel.dgm.items.gear.stats.ModAttributes#MAGIC_DAMAGE} elsewhere) and every other creature around takes
  * {@link ManaOrbEntity#SPLASH_FACTOR} of it. Then the staff cools down for {@link #COOLDOWN_TICKS}, shortened by spell
  * haste.
  * <p>
@@ -65,9 +67,15 @@ public class DungeonStaffItem extends Item implements GeoItem, DungeonGear {
 
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final Supplier<Object> renderProvider = GeoItem.makeRenderer(this);
+	private final MagicSchool school;
 
-	public DungeonStaffItem(Settings settings) {
+	public DungeonStaffItem(MagicSchool school, Settings settings) {
 		super(settings);
+		this.school = school;
+	}
+
+	public MagicSchool school() {
+		return school;
 	}
 
 	@Override
@@ -135,14 +143,14 @@ public class DungeonStaffItem extends Item implements GeoItem, DungeonGear {
 			return TypedActionResult.pass(stack);
 		}
 		if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) {
-			double power = SpellPowerCompat.spellPower(player);
+			double power = SpellPowerCompat.spellPower(player, school);
 			Vec3d look = player.getRotationVec(1.0F);
-			ManaOrbEntity orb = new ManaOrbEntity(world, player, power);
+			ManaOrbEntity orb = new ManaOrbEntity(world, player, power, school);
 			orb.setPosition(player.getX() + look.x * 0.6D, player.getEyeY() - 0.15D + look.y * 0.6D,
 				player.getZ() + look.z * 0.6D);
 			orb.setVelocity(look.multiply(ManaOrbEntity.SPEED));
 			world.spawnEntity(orb);
-			int cooldown = (int) Math.round(COOLDOWN_TICKS / SpellPowerCompat.haste(player));
+			int cooldown = (int) Math.round(COOLDOWN_TICKS / SpellPowerCompat.haste(player, school));
 			player.getItemCooldownManager().set(this, Math.max(MIN_COOLDOWN_TICKS, cooldown));
 			GearDurability.onRangedShot(serverPlayer, stack);
 			player.incrementStat(Stats.USED.getOrCreateStat(this));

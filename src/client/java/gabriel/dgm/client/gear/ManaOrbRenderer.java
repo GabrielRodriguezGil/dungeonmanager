@@ -10,10 +10,13 @@ import net.minecraft.util.Identifier;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-/** Mana orb of the mage staff (geo/entity/mana_orb.geo.json, fase 29), always drawn full-bright. */
+/**
+ * Orb of a mage staff (geo/entity/&lt;name&gt;.geo.json: mana_orb of fase 29, frost_orb and fire_orb of 1.55.0), always
+ * drawn full-bright.
+ */
 public class ManaOrbRenderer extends GeoEntityRenderer<ManaOrbEntity> {
-	public ManaOrbRenderer(EntityRendererFactory.Context context) {
-		super(context, new DefaultedEntityGeoModel<>(new Identifier(DungeonManager.MOD_ID, "mana_orb")));
+	public ManaOrbRenderer(EntityRendererFactory.Context context, String name) {
+		super(context, new DefaultedEntityGeoModel<>(new Identifier(DungeonManager.MOD_ID, name)));
 		this.shadowRadius = 0.0F;
 	}
 

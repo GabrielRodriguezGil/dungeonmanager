@@ -23,11 +23,12 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 11. [Portales entre pisos](#portales-entre-pisos)
 12. [Mobs](#mobs)
 13. [Loot](#loot)
-14. [Forja de maná y equipo](#forja-de-maná-y-equipo)
-15. [Yunque de maná](#yunque-de-maná)
-16. [Pueblos y NPCs](#pueblos-y-npcs)
-17. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
-18. [Compilar](#compilar)
+14. [Granja de la cueva](#granja-de-la-cueva)
+15. [Forja de maná y equipo](#forja-de-maná-y-equipo)
+16. [Yunque de maná](#yunque-de-maná)
+17. [Pueblos y NPCs](#pueblos-y-npcs)
+18. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
+19. [Compilar](#compilar)
 
 ---
 
@@ -241,6 +242,37 @@ Todo lo que dan los mobs y los cofres de la dungeon es **propio del mod** (nada 
 - **Fragmentos de maná:** de los cristales de las minas y de los cofres de los campamentos de mineros.
 - El color del nombre indica el tipo: partes en blanco, armas en amarillo, tesoros en aguamarina, materiales de boss en morado y núcleos del color de su grado.
 
+## Granja de la cueva
+
+Cultivos, árboles y ganado propios de las cuevas goblin (pisos 1–5). Viven del **maná**, no de la luz: crecen a oscuras. Sirven para decorar los campamentos (huertos y corrales hechos a mano) y para que los jugadores tengan comida y madera; se pueden plantar y criar **en cualquier sitio**, también fuera de la dungeon. Nada aparece solo en el mundo: todo está en la pestaña *Dungeon Manager* del creativo.
+
+**Tierra abonada de cueva.** Los cultivos solo crecen sobre ella. Se fabrica con 4 de tierra alrededor de un fragmento de maná (salen 4). No necesita agua, no se seca y no se pisotea.
+
+| Cultivo | Se planta con | Qué da |
+|---|---|---|
+| Papa ciega | La propia papa | Papas ciegas (crudas o asadas en el horno) |
+| Colmillera | Esporas de colmillera | Colmilleras (para el guiso y para el tragamusgo) y esporas |
+| Espiga pálida | Grano pálido | Espiga (harina → pan pálido; la comen carneros y uros) y grano |
+| Farolillo | El propio fruto | Frutos que se comen; la planta madura da luz suave |
+
+Tienen 4 fases y tardan unos 20 minutos en madurar; el polvo de hueso adelanta una fase.
+
+**Árboles.** Crecen de su brote, sin luz. Dan troncos, tablones y hojas que sirven como los de cualquier madera (palos, mesa de trabajo, cofres, combustible) y se descortezan con el hacha.
+- **Osario:** tronco blanco hueso. Bajo sus hojas cuelgan **racimos de bayas hueso**: clic derecho cuando estén maduros (blancos y grandes) y vuelven a crecer.
+- **Sombrerón:** seta gigante. La espora se planta en tierra o en piedra. Las láminas verdes de debajo del sombrero dan luz.
+- **Llorón del techo:** el brote se planta **debajo de un bloque de piedra** y el árbol crece hacia abajo. De sus hebras (se puede trepar por ellas) cuelgan **lágrimas de maná** que brillan: clic derecho para cogerlas; vuelven a salir.
+
+**Ganado.** Animales pacíficos: no atacan, no cuentan como monstruos y no bloquean la limpieza de un campamento. No aparecen solos ni reaparecen con los spawns: pon los primeros con su huevo generador y después **crían** como los animales normales con su comida favorita.
+
+| Animal | Se cría con | Qué da |
+|---|---|---|
+| Carnero espiral | Espiga pálida | Chuletas, lana espiral y, a veces, un cuerno espiral. Se **esquila** con tijeras (la lana vuelve a crecer). |
+| Uro cornudo | Espiga pálida | Filetes, cuero de uro y, rara vez, un asta de uro. Se **ordeña** con un cubo. |
+| Tragamusgo | Colmillera | Es el que más carne da: lomos y alguna colmillera. |
+| Pavón de maná | Grano pálido | Muslos y plumas de ojo. **Pone huevos de pavón** (solo sirven para cocinar: fritos en el horno). |
+
+**Cocina.** Toda la carne, la papa y el huevo se asan en el horno, el ahumador o la hoguera. Platos: **pan pálido** (3 de harina), **guiso goblin** (lomo de tragamusgo asado, colmillera, papa ciega asada y un cuenco) y **brocheta de uro** (filete de uro asado, fruto de farolillo y un palo). La comida de la cueva alimenta algo más que la normal. Los materiales (lana, cuero, cuernos, plumas) son del mod y se venden en el gremio.
+
 ## Forja de maná y equipo
 
 El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** del servidor en la **forja de maná**, con lo que se consigue en la dungeon.
@@ -263,6 +295,16 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - Es la **recompensa por terminar los pisos 1–5** y está pensado para los pisos 6–10. Todas las piezas piden un **corazón de maná corrupto** del boss del piso 5 y materiales de los pisos 3–5 (sobre todo **colmillos de lobo** de los jinetes, y alguna lanza, ballesta, brasa eterna o pieza del gran goblin minero), además de orejas, colmillos de gran goblin, fragmentos de maná y núcleos turbios. El detalle aparece en la pantalla de la forja.
 - Se pueden encantar, salvo con **Reparación** (Mending) e **Irrompibilidad**: el equipo de la dungeon tiene su propio desgaste.
 - El tooltip indica la clase, los pisos para los que están pensadas, su durabilidad y el bonus del set completo.
+- Viene con dos armas del mismo estilo, que no cuentan para el bonus del set:
+  - **Martillo del Baluarte Goblin**, a una mano. **Casi no hace daño**: no está para matar, sino para acompañar al escudo. Da algo de vida. Con *Better Combat* (Prominence) ataca como una maza.
+  - **Escudo del Baluarte Goblin**, para la **mano izquierda**. Para los golpes como un escudo normal (clic derecho) y, en la mano izquierda, da **armadura y vida**.
+- **Provocar (taunt):** con el escudo en la mano izquierda, pulsa la tecla **Provocar** y todas las criaturas de la dungeon que tengas a **8 bloques** o menos **solo te atacarán a ti durante 10 segundos**. Sale un anillo de chispas que marca el alcance, y cada criatura provocada lleva encima un **escudo rojo con una exclamación** que ven todos los jugadores.
+  - Se recarga en **7 segundos**, así que, si vuelves a provocar a tiempo, puedes tener a los enemigos pegados a ti todo el combate. Mientras se recarga, junto a la barra rápida aparece un icono con los segundos que faltan.
+  - Lo que se desvía hacia ti son los **ataques normales** de las criaturas: golpes cuerpo a cuerpo, flechas, virotes y lo que lancen contra su objetivo. Las **habilidades en área** (golpes al suelo, torbellinos, círculos…) siguen alcanzando a todo el que esté dentro.
+  - Las criaturas que quedan fuera del alcance siguen atacando a quien quieran. Si mueres, sales de la zona o pasas a creativo o espectador, la provocación se acaba.
+  - Solo afecta a las criaturas de la dungeon, nunca a las de Minecraft ni a las de otros mods.
+  - **La tecla no viene asignada:** ve a *Opciones > Controles > Asignación de teclas*, busca la categoría *Dungeon Manager* y asigna una tecla a *Provocar (escudo de tanque)*. Si la pulsas sin el escudo en la mano izquierda o antes de que se recargue, un aviso te lo dice.
+- El martillo y el escudo también se forjan en la forja de maná, con un **corazón de maná corrupto** y materiales de los pisos 3–5: el martillo pide **garrotes goblin** y **colmillos de gran goblin**, y el escudo, **colmillos de lobo** y **colmillos de gran goblin**.
 
 **Set de warrior de los pisos 1–5: Cazador de goblins**
 - Yelmo, coraza, grebas y botas: cota de malla bajo placas de acero claro, pieles de lobo y trofeos de orejas y colmillos, con vetas de maná.
@@ -285,18 +327,28 @@ El equipo de la dungeon no se reparte por comando: lo fabrican los **herreros** 
 - También es la recompensa por terminar los pisos 1–5. El jubón y el arco piden **arcos rotos** de los goblins arqueros.
 
 **Set de mago de los pisos 1–5: Hechicero del cúmulo**
-- Capucha puntiaguda, túnica, faldones y botas: tela azul noche y violeta con runas cian bordadas, hombreras con cristales de maná y una faja con frascos.
+- Capucha puntiaguda, túnica, faldones y botas: tela azul noche y violeta con runas cian bordadas, hombreras con cristales arcanos violetas y una faja con frascos.
 - Es el set **más frágil** de todos: poca vida, poca armadura y poca regeneración. A cambio, cada pieza da **poder mágico**, y con las **4 piezas puestas** sube todavía más.
-- Viene con su arma: el **Bastón del Hechicero del cúmulo**, de madera retorcida con un cristal de maná flotando entre raíces. Con **clic derecho** lanza un **orbe de maná** que vuela recto y **estalla** al chocar: el enemigo alcanzado recibe el golpe entero y los que están a su alrededor (unos 3 bloques), algo menos. Después hay que esperar un segundo y medio para el siguiente.
+- Viene con su arma: el **Bastón del Hechicero del cúmulo**, de madera retorcida con un cristal arcano flotando entre raíces. Con **clic derecho** lanza un **orbe de maná** que vuela recto y **estalla** al chocar: el enemigo alcanzado recibe el golpe entero y los que están a su alrededor (unos 3 bloques), algo menos. Después hay que esperar un segundo y medio para el siguiente.
 - El orbe **no hace daño a otros jugadores ni a sus mascotas**, y no rompe bloques.
 - En Prominence, el poder mágico del set y del bastón es el **poder de hechizo arcano** del modpack: se suma al de tus talentos, joyas y túnicas, puede ser crítico y la celeridad de hechizo acorta la espera entre orbes. Por eso el set también mejora los hechizos arcanos del modpack.
+- En Prominence, el bastón permite usar los **libros de habilidades** del modpack: el clic derecho sigue lanzando el orbe y las habilidades del libro salen con las teclas **2, 3, 4…** (los controles por defecto).
 - Sin Prominence, el poder mágico del set **solo lo aprovecha el bastón del mod**.
 - También es la recompensa por terminar los pisos 1–5. La capucha, la túnica y el bastón piden **gemas del chamán**.
 
+**Sets de mago de hielo y de fuego: Hechicero de escarcha y Hechicero de brasas**
+- Son el mismo set de mago en otra escuela de magia: **mismas piezas, mismas recetas, misma vida, armadura y durabilidad**, y el mismo bonus con las 4 piezas. Se fabrican en la misma forja.
+- **Hechicero de escarcha:** túnica azul escarcha con paneles blancos, cristales de hielo y escarcha en los bajos. Su bastón es de madera helada, con tres púas de hielo y un fragmento de hielo flotando, y lanza un **orbe de escarcha**.
+- **Hechicero de brasas:** túnica granate con paneles color carbón, cristales de brasa y chispas en los bajos. Su bastón es de madera carbonizada con grietas encendidas, con cuernos y una brasa viva flotando, y lanza un **orbe de fuego**.
+- Los orbes vuelan y estallan igual que el de maná y hacen el mismo daño. Solo cambian el aspecto, las partículas y el sonido. No queman ni ralentizan.
+- En Prominence, cada set da el poder de hechizo **de su escuela** (escarcha o fuego), así que también mejora los hechizos de esa escuela del modpack, y su bastón usa ese poder, su crítico y su celeridad. Los tres bastones permiten usar los libros de habilidades.
+- Mezclar piezas de sets distintos no tiene sentido: cada pieza solo suma poder a su escuela, y el bonus pide las 4 del mismo set.
+- Sin Prominence, los tres sets dan el mismo poder mágico y valen igual con cualquiera de los tres bastones.
+
 **Desgaste**
-- El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco.
+- El equipo de la dungeon **se gasta con los golpes**: cada golpe que recibes de un enemigo quita 1 punto a cada pieza que llevas puesta, pegue lo que pegue. Las caídas, el fuego o el hambre no lo gastan, y un golpe parado con el escudo tampoco: ese gasta 1 punto del **escudo**, si es el del Baluarte Goblin.
 - Cada pieza del set de tanque aguanta unos **2500 golpes**, lo suficiente para unos tres pisos; las del warrior, unos **2000**, las del asesino y el ranger, unos **1500**, y las del mago, unos **1200**.
-- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. El arco largo gasta 1 punto por flecha disparada (acierte o no) y aguanta unas **3000**. El bastón gasta 1 punto por orbe lanzado y aguanta unos **2000**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
+- Las **armas** se gastan al pegar: cada golpe que das quita 1 punto (un barrido que alcanza a varios enemigos cuenta como uno). El espadón aguanta unos **3000 golpes**, y las dagas gemelas, unos **6000**, porque pegan mucho más a menudo. El arco largo gasta 1 punto por flecha disparada (acierte o no) y aguanta unas **3000**. El bastón gasta 1 punto por orbe lanzado y aguanta unos **2000**. El martillo del tanque aguanta unos **3000 golpes**, y su escudo, unos **2500 golpes parados**. Lo que le queda a cada pieza se ve en la barra del icono y en el tooltip (*Durabilidad: 2341 / 2500*).
 - Cuando a una pieza le queda menos del 10 %, sale un aviso. **Si llega a 0, se rompe y desaparece**, con todas sus mejoras.
 - Solo se repara en el [yunque de maná](#yunque-de-maná). Ni el yunque normal ni otros métodos de reparación sirven.
 
@@ -328,7 +380,7 @@ Las piezas que salen de la forja se pueden **mejorar** y **reparar** en el **yun
 - Se cobra igual que la mejora (materiales y monedas del inventario, con cambio). Pulsa **Reparar**: el martillo golpea un par de segundos y la pieza queda como nueva. Su nivel no cambia.
 
 **Cómo sube una pieza**
-- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración**, y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño), el ranger, eso mismo y **daño a distancia** (el arco también), y el mago, eso mismo y **poder mágico** (el bastón también). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
+- Cada nivel sube un poco las estadísticas principales de la pieza: el tanque gana **vida, armadura, dureza y regeneración** (su martillo y su escudo también suben la vida y la armadura, pero el daño del martillo no), y el warrior y el asesino, eso mismo y **daño de ataque** (las armas, su daño), el ranger, eso mismo y **daño a distancia** (el arco también), y el mago, eso mismo y **poder mágico** (el bastón también). La velocidad de ataque y de movimiento del asesino no cambian con el nivel. A +10, el set de tanque tiene bastante más aguante que a +0. El bonus del set completo no cambia.
 - Cada nivel es **más caro** que el anterior: más orejas, colmillos y núcleos de maná, y en los últimos niveles trofeos de calaveras, ballestas y núcleos grandes. La coraza y las armas cuestan más que el resto, y el yelmo y las botas, menos.
 - Los niveles **PRI, DUO, TRI, TET y PEN** son los cinco que van después del +10, y cada uno sube el doble que un nivel normal.
 - El nivel se ve en el **nombre** de la pieza (*Yelmo del Baluarte Goblin +4*, *… PRI*) y en el tooltip (*Mejora: +4 / PEN*).

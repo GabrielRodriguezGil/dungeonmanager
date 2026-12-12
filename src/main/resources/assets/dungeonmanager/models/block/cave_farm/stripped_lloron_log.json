@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "dungeonmanager:block/cave_farm/stripped_lloron_log_top",
+    "side": "dungeonmanager:block/cave_farm/stripped_lloron_log"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "dungeonmanager:block/cave_farm/lloron_vine_tip"
+  }
+}

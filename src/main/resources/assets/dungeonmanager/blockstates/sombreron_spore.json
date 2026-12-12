@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "dungeonmanager:block/cave_farm/sombreron_spore"
+    },
+    "stage=1": {
+      "model": "dungeonmanager:block/cave_farm/sombreron_spore"
+    }
+  }
+}

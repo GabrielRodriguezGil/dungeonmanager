@@ -29,10 +29,10 @@ El `README.md` del repo es solo la **guía de uso** para quien monta las dungeon
 - El atajo de teclado de la GUI existe, pero **sin tecla por defecto**.
 - **El servidor es la autoridad.** Todo lo que envía el cliente se valida en el servidor (rangos, permisos, existencia de entidades/dungeons).
 - Los datos se guardan en `<mundo>/dungeon_manager.json` (Gson). Cualquier campo nuevo debe tener un valor por defecto, para que los JSON antiguos se sigan cargando.
-- Los mobs del mod heredan de `DungeonMobEntity`: no aparecen de forma natural, no hacen despawn y se animan con GeckoLib (con las animaciones `idle`, `walk` y `attack`).
+- Los mobs del mod heredan de `DungeonMobEntity`: no aparecen de forma natural, no hacen despawn y se animan con GeckoLib (con las animaciones `idle`, `walk` y `attack`). Excepción: el ganado pacífico de la cueva (`mobs/livestock/`, fase 40) hereda de `AnimalEntity` (sin stats por spawn ni escalado, solo cría, animaciones `idle` y `walk`).
 - **Balance:** los mobs de los pisos 1–5 se equilibran para jugadores de Prominence de nivel 50–65 (200–300+ PV y golpes de ~170). Las stats de vanilla se quedan muy cortas. Los de pisos más profundos parten de más daño base (ver la progresión).
 - Las estadísticas personalizables (vida, daño, etc.) y el escalado por piso solo se aplican a **mobs del namespace `dungeonmanager`**, nunca a mobs vanilla ni de otros mods.
-- Todo el loot de la dungeon es del mod (nada vanilla). Los iconos de los ítems son pixel art de 32×32. GeckoLib se usa para los mobs, la armadura puesta, las armas del mod y los bloques animados (decidido en la fase 25a).
+- Todo el loot de la dungeon es del mod (nada vanilla). Los iconos de los ítems son pixel art de 32×32 (la comida y los materiales de la granja de la cueva se dibujan a 16 px, estilo vanilla, y se guardan duplicados a 32×32). GeckoLib se usa para los mobs, la armadura puesta, las armas del mod y los bloques animados (decidido en la fase 25a).
 
 ## Reglas de compatibilidad (modpack grande)
 
@@ -46,8 +46,8 @@ El `README.md` del repo es solo la **guía de uso** para quien monta las dungeon
 ## Convenciones
 
 - Paquete base `gabriel.dgm`: `command/`, `model/`, `network/`, `storage/`, `items/`, `mobs/`, `blocks/`, `camps/`, `mines/`, `patrols/`. Lo del cliente va en `gabriel.dgm.client`.
-  - `mobs/`: en la raíz solo `ModMobs` y `DungeonMobEntity`. Lo compartido va en `ai/`, `combat/` y `effects/`; cada mob, con sus goals y proyectiles, en `goblin/<mob>/` o `luminar/<mob>/`.
-  - `items/`: en la raíz solo `ModItems` y `ModItemGroup`. El resto en `loot/`, `manacore/` y `gear/` (con `armor/`, `weapons/` y `stats/`).
+  - `mobs/`: en la raíz solo `ModMobs` y `DungeonMobEntity`. Lo compartido va en `ai/`, `combat/` y `effects/`; cada mob, con sus goals y proyectiles, en `goblin/<mob>/` o `luminar/<mob>/`; el ganado pacífico, en `livestock/`.
+  - `items/`: en la raíz solo `ModItems` y `ModItemGroup`. El resto en `loot/`, `manacore/`, `farm/` (comida de la granja de la cueva) y `gear/` (con `armor/`, `weapons/` y `stats/`).
   - `client/mobs/` replica las subcarpetas de `mobs/`: cada renderer va en la de su entidad. Los del equipo van en `client/gear/`.
 - Código e identificadores en inglés. Textos para el jugador: en el código en inglés y con traducción en `assets/dungeonmanager/lang/es_es.json` y `en_us.json`.
 - Commits: `feat:…`, `fix:…`, `refactor:…`, `docs:…`, con descripción en español. Haz commit solo cuando te lo pida. El vault tiene su propio git: no lo confirmes salvo que te lo pida.

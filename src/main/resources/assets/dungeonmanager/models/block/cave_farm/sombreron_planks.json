@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "dungeonmanager:block/cave_farm/sombreron_planks"
+  }
+}

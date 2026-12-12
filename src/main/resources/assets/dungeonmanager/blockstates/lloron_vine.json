@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "tear=false,tip=false": {
+      "model": "dungeonmanager:block/cave_farm/lloron_vine"
+    },
+    "tear=true,tip=false": {
+      "model": "dungeonmanager:block/cave_farm/lloron_vine"
+    },
+    "tear=false,tip=true": {
+      "model": "dungeonmanager:block/cave_farm/lloron_vine_tip"
+    },
+    "tear=true,tip=true": {
+      "model": "dungeonmanager:block/cave_farm/lloron_vine_tip_tear"
+    }
+  }
+}

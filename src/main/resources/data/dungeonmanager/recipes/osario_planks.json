@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "dungeonmanager:osario_logs"
+    }
+  ],
+  "result": {
+    "item": "dungeonmanager:osario_planks",
+    "count": 4
+  }
+}

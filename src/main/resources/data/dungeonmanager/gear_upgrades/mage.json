@@ -6,7 +6,9 @@
     "armor",
     "armor_toughness",
     "health_regen",
-    "magic_damage"
+    "magic_damage",
+    "frost_magic_damage",
+    "fire_magic_damage"
   ],
   "flat_per_level": {},
   "heavy_levels_from": 11,

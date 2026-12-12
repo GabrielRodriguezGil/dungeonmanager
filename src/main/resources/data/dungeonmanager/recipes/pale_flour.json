@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "dungeonmanager:pale_wheat"
+    }
+  ],
+  "result": {
+    "item": "dungeonmanager:pale_flour"
+  }
+}
