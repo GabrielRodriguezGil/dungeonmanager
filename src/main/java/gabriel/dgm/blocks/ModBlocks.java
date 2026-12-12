@@ -217,6 +217,30 @@ public final class ModBlocks {
 			.pistonBehavior(PistonBehavior.DESTROY);
 	}
 
+	/** Frame of a portal between floors (phase 41): unbreakable in survival, like the End portal frame. */
+	public static final Block PORTAL_FRAME = register("portal_frame", new gabriel.dgm.blocks.portal.PortalFrameBlock(
+		AbstractBlock.Settings.create()
+			.mapColor(MapColor.DEEPSLATE_GRAY)
+			.strength(-1.0F, 3_600_000.0F)
+			.sounds(BlockSoundGroup.DEEPSLATE_BRICKS)
+			.luminance(state -> state.get(gabriel.dgm.blocks.portal.PortalFrameBlock.FILLED) ? 7 : 1)
+			.nonOpaque()
+			.dropsNothing()
+			.pistonBehavior(PistonBehavior.BLOCK)));
+
+	/** Surface of an open portal (phase 41): placed and removed by the portal itself, so it has no item. */
+	public static final Block DUNGEON_PORTAL = Registry.register(Registries.BLOCK,
+		new Identifier(DungeonManager.MOD_ID, "dungeon_portal"), new gabriel.dgm.blocks.portal.DungeonPortalBlock(
+			AbstractBlock.Settings.create()
+				.mapColor(MapColor.PURPLE)
+				.noCollision()
+				.strength(-1.0F, 3_600_000.0F)
+				.sounds(BlockSoundGroup.GLASS)
+				.luminance(state -> 11)
+				.dropsNothing()
+				.nonOpaque()
+				.pistonBehavior(PistonBehavior.BLOCK)));
+
 	private static Block register(String name, Block block) {
 		Identifier id = new Identifier(DungeonManager.MOD_ID, name);
 		Registry.register(Registries.BLOCK, id, block);

@@ -104,6 +104,24 @@ public final class DungeonClientNetworking {
 					route.setPoints(DungeonNetworking.readPoints(buf));
 					dungeon.addRoute(route);
 				}
+				int portalCount = Math.min(buf.readVarInt(), gabriel.dgm.portals.PortalManager.MAX_PORTALS_PER_DUNGEON);
+				for (int j = 0; j < portalCount; j++) {
+					gabriel.dgm.model.PortalDefinition portal = new gabriel.dgm.model.PortalDefinition();
+					portal.setId(buf.readString(64));
+					portal.setBounds(readPos(buf), readPos(buf));
+					String destination = buf.readString(256);
+					double x = buf.readDouble();
+					double y = buf.readDouble();
+					double z = buf.readDouble();
+					portal.setDestination(destination, x, y, z, buf.readFloat());
+					String items = buf.readString(DungeonNetworking.EXTRA_BLOCKS_PACKET_LIMIT);
+					portal.setRequiredItems(items.isBlank() ? List.of() : List.of(items.split(",\\s*")));
+					portal.setOpenSeconds(buf.readVarInt());
+					portal.setOpen(buf.readBoolean());
+					int filled = buf.readVarInt();
+					portal.setClientInfo(filled, buf.readVarLong());
+					dungeon.getPortals().add(portal);
+				}
 				dungeons.add(dungeon);
 			}
 
@@ -187,6 +205,26 @@ public final class DungeonClientNetworking {
 		buf.writeVarInt((mode == null ? PatrolRoute.Mode.PING_PONG : mode).ordinal());
 		DungeonNetworking.writePoints(buf, points == null ? List.of() : points);
 		ClientPlayNetworking.send(DungeonNetworking.ROUTE_ACTION, buf);
+	}
+
+	public static void sendPortalAction(String action, String dungeonName, String portalId, String previousId,
+			BlockPos first, BlockPos second, String dimension, double x, double y, double z, float yaw, String items,
+			int openSeconds) {
+		PacketByteBuf buf = PacketByteBufs.create();
+		buf.writeString(action, 32);
+		buf.writeString(dungeonName == null ? "" : dungeonName, 64);
+		buf.writeString(portalId == null ? "" : portalId, 64);
+		buf.writeString(previousId == null ? "" : previousId, 64);
+		DungeonNetworking.writePos(buf, first == null ? BlockPos.ORIGIN : first);
+		DungeonNetworking.writePos(buf, second == null ? BlockPos.ORIGIN : second);
+		buf.writeString(dimension == null ? "" : dimension, 256);
+		buf.writeDouble(x);
+		buf.writeDouble(y);
+		buf.writeDouble(z);
+		buf.writeFloat(yaw);
+		buf.writeString(items == null ? "" : items, DungeonNetworking.EXTRA_BLOCKS_PACKET_LIMIT);
+		buf.writeVarInt(openSeconds);
+		ClientPlayNetworking.send(DungeonNetworking.PORTAL_ACTION, buf);
 	}
 
 	private static BlockPos readPos(PacketByteBuf buf) {

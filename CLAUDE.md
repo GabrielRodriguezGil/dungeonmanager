@@ -59,6 +59,13 @@ El `README.md` del repo es solo la **guía de uso** para quien monta las dungeon
   - Imágenes en `Adjuntos/`. Enlaces con `[[Nota]]`.
 - Si cambia el comportamiento visible del mod, actualiza también el `README.md` (en lenguaje de usuario, sin JSON, NBT, clases ni cifras de IA).
 
+## Ramas (git flow)
+
+- Solo hay dos ramas fijas: `main` y `develop`. Cada fase o trabajo va en su rama `feature/fase-N` (o `feature/<tema>`) creada desde `develop`.
+- **Al terminar cada fase o trabajo, fusiónalo en `develop`**: el usuario ejecuta `./gradlew runClient` desde `develop`, así que todo lo terminado tiene que estar ahí para poder probarlo. No lo dejes solo en la rama de la fase.
+- `develop` → `main` solo después de que el usuario lo haya probado en el juego y lo pida.
+- Si hay otras fases en curso (otras ramas, cambios sin commit), no cambies de rama ni toques su trabajo sin preguntar.
+
 ## Cómo trabajar
 
 - **Usa el modo plan** antes de cualquier cambio que toque más de 2–3 archivos. Presenta el plan y espera a que lo apruebe.
