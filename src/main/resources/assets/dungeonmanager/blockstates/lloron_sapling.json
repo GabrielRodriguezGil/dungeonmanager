@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "dungeonmanager:block/cave_farm/lloron_sapling"
+    },
+    "stage=1": {
+      "model": "dungeonmanager:block/cave_farm/lloron_sapling"
+    }
+  }
+}

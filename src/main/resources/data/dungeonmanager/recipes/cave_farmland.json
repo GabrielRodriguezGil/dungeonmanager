@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " D ",
+    "DSD",
+    " D "
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:dirt"
+    },
+    "S": {
+      "item": "dungeonmanager:mana_shard"
+    }
+  },
+  "result": {
+    "item": "dungeonmanager:cave_farmland",
+    "count": 4
+  }
+}

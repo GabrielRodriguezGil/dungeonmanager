@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dungeonmanager:mana_tear"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "dungeonmanager:lloron_vine",
+          "properties": {
+            "tear": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "dungeonmanager:blocks/lloron_vine"
+}

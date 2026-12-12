@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "dungeonmanager:blind_potato"
+  },
+  "result": "dungeonmanager:baked_blind_potato",
+  "experience": 0.35,
+  "cookingtime": 600
+}

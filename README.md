@@ -22,11 +22,12 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 10. [Minas y cristales de maná](#minas-y-cristales-de-maná)
 11. [Mobs](#mobs)
 12. [Loot](#loot)
-13. [Forja de maná y equipo](#forja-de-maná-y-equipo)
-14. [Yunque de maná](#yunque-de-maná)
-15. [Pueblos y NPCs](#pueblos-y-npcs)
-16. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
-17. [Compilar](#compilar)
+13. [Granja de la cueva](#granja-de-la-cueva)
+14. [Forja de maná y equipo](#forja-de-maná-y-equipo)
+15. [Yunque de maná](#yunque-de-maná)
+16. [Pueblos y NPCs](#pueblos-y-npcs)
+17. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
+18. [Compilar](#compilar)
 
 ---
 
@@ -217,6 +218,37 @@ Todo lo que dan los mobs y los cofres de la dungeon es **propio del mod** (nada 
 - **Tesoros** de los cofres: monedas goblin, anillos robados, cálices, gemas en bruto e ídolos de oro.
 - **Fragmentos de maná:** de los cristales de las minas y de los cofres de los campamentos de mineros.
 - El color del nombre indica el tipo: partes en blanco, armas en amarillo, tesoros en aguamarina, materiales de boss en morado y núcleos del color de su grado.
+
+## Granja de la cueva
+
+Cultivos, árboles y ganado propios de las cuevas goblin (pisos 1–5). Viven del **maná**, no de la luz: crecen a oscuras. Sirven para decorar los campamentos (huertos y corrales hechos a mano) y para que los jugadores tengan comida y madera; se pueden plantar y criar **en cualquier sitio**, también fuera de la dungeon. Nada aparece solo en el mundo: todo está en la pestaña *Dungeon Manager* del creativo.
+
+**Tierra abonada de cueva.** Los cultivos solo crecen sobre ella. Se fabrica con 4 de tierra alrededor de un fragmento de maná (salen 4). No necesita agua, no se seca y no se pisotea.
+
+| Cultivo | Se planta con | Qué da |
+|---|---|---|
+| Papa ciega | La propia papa | Papas ciegas (crudas o asadas en el horno) |
+| Colmillera | Esporas de colmillera | Colmilleras (para el guiso y para el tragamusgo) y esporas |
+| Espiga pálida | Grano pálido | Espiga (harina → pan pálido; la comen carneros y uros) y grano |
+| Farolillo | El propio fruto | Frutos que se comen; la planta madura da luz suave |
+
+Tienen 4 fases y tardan unos 20 minutos en madurar; el polvo de hueso adelanta una fase.
+
+**Árboles.** Crecen de su brote, sin luz. Dan troncos, tablones y hojas que sirven como los de cualquier madera (palos, mesa de trabajo, cofres, combustible) y se descortezan con el hacha.
+- **Osario:** tronco blanco hueso. Bajo sus hojas cuelgan **racimos de bayas hueso**: clic derecho cuando estén maduros (blancos y grandes) y vuelven a crecer.
+- **Sombrerón:** seta gigante. La espora se planta en tierra o en piedra. Las láminas verdes de debajo del sombrero dan luz.
+- **Llorón del techo:** el brote se planta **debajo de un bloque de piedra** y el árbol crece hacia abajo. De sus hebras (se puede trepar por ellas) cuelgan **lágrimas de maná** que brillan: clic derecho para cogerlas; vuelven a salir.
+
+**Ganado.** Animales pacíficos: no atacan, no cuentan como monstruos y no bloquean la limpieza de un campamento. No aparecen solos ni reaparecen con los spawns: pon los primeros con su huevo generador y después **crían** como los animales normales con su comida favorita.
+
+| Animal | Se cría con | Qué da |
+|---|---|---|
+| Carnero espiral | Espiga pálida | Chuletas, lana espiral y, a veces, un cuerno espiral. Se **esquila** con tijeras (la lana vuelve a crecer). |
+| Uro cornudo | Espiga pálida | Filetes, cuero de uro y, rara vez, un asta de uro. Se **ordeña** con un cubo. |
+| Tragamusgo | Colmillera | Es el que más carne da: lomos y alguna colmillera. |
+| Pavón de maná | Grano pálido | Muslos y plumas de ojo. **Pone huevos de pavón** (solo sirven para cocinar: fritos en el horno). |
+
+**Cocina.** Toda la carne, la papa y el huevo se asan en el horno, el ahumador o la hoguera. Platos: **pan pálido** (3 de harina), **guiso goblin** (lomo de tragamusgo asado, colmillera, papa ciega asada y un cuenco) y **brocheta de uro** (filete de uro asado, fruto de farolillo y un palo). La comida de la cueva alimenta algo más que la normal. Los materiales (lana, cuero, cuernos, plumas) son del mod y se venden en el gremio.
 
 ## Forja de maná y equipo
 

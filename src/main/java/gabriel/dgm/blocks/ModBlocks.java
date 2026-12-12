@@ -195,6 +195,7 @@ public final class ModBlocks {
 	}
 
 	public static void register() {
+		gabriel.dgm.blocks.farm.FarmBlocks.register();
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(entries -> {
 			entries.add(MANA_CRYSTAL_SMALL);
 			entries.add(MANA_CRYSTAL_MEDIUM);

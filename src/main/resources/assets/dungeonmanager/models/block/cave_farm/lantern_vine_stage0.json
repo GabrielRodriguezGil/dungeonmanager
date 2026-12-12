@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "dungeonmanager:block/cave_farm/lantern_vine_stage0"
+  }
+}

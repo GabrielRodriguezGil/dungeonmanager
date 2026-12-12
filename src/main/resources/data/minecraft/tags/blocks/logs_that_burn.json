@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#dungeonmanager:osario_logs",
+    "#dungeonmanager:sombreron_logs",
+    "#dungeonmanager:lloron_logs"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "dungeonmanager:mossmaw_loin"
+  },
+  "result": "dungeonmanager:cooked_mossmaw_loin",
+  "experience": 0.35,
+  "cookingtime": 100
+}

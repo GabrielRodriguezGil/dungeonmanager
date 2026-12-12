@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "dungeonmanager:spiral_ram_chop"
+  },
+  "result": "dungeonmanager:cooked_spiral_ram_chop",
+  "experience": 0.35,
+  "cookingtime": 100
+}

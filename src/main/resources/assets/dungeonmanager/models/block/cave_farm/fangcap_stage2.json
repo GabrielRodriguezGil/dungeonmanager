@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "dungeonmanager:block/cave_farm/fangcap_stage2"
+  }
+}

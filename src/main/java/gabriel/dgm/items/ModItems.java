@@ -70,6 +70,7 @@ public class ModItems {
     public static void registerModItems() {
         ManaCoreLootFunction.register();
         LootItems.register();
+        gabriel.dgm.items.farm.FarmItems.register();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
                 .register(entries -> entries.add(SIMPLESWORD));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS)

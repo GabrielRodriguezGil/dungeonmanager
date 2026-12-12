@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "dungeonmanager:cooked_mossmaw_loin"
+    },
+    {
+      "item": "dungeonmanager:fangcap"
+    },
+    {
+      "item": "dungeonmanager:baked_blind_potato"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "item": "dungeonmanager:goblin_stew"
+  }
+}
