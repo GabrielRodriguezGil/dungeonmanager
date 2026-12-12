@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import gabriel.dgm.items.gear.stats.GearRegistry;
 import gabriel.dgm.items.gear.stats.GearStats;
+import gabriel.dgm.items.gear.weapons.DungeonShieldItem;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -17,6 +18,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.MathHelper;
 
@@ -33,7 +35,8 @@ import net.minecraft.util.math.MathHelper;
  * invulnerability window or cancelled by other mods therefore do not wear the gear. Falls, fire or hunger have no
  * attacker and do not count.
  * <p>
- * Weapons (fase 26) wear by 1 per hit dealt instead ({@link #onWeaponHit}).
+ * Weapons (fase 26) wear by 1 per hit dealt instead ({@link #onWeaponHit}); the dungeon shield (fase 39) by 1 per
+ * hit it blocks ({@link #onShieldBlock}).
  * <p>
  * Below {@link #LOW_FRACTION} the player gets a warning once (until repaired); at 0 the piece breaks and is gone,
  * with its upgrade level.
@@ -50,6 +53,8 @@ public final class GearDurability {
 	private static final Map<UUID, Integer> lastRegenTimer = new HashMap<>();
 	/** Server tick of each player's last weapon wear: at most 1 per tick, even if one swing hits several targets. */
 	private static final Map<UUID, Integer> lastWeaponWear = new HashMap<>();
+	/** Server tick of each player's last shield wear (fase 39): at most 1 per tick. */
+	private static final Map<UUID, Integer> lastShieldWear = new HashMap<>();
 
 	private GearDurability() {
 	}
@@ -189,13 +194,37 @@ public final class GearDurability {
 		wear(player, slot, stack, 1);
 	}
 
-	/** {@code ServerLivingEntityEvents.ALLOW_DAMAGE}: notes a hit that may wear the armor. Never cancels it. */
+	/**
+	 * {@code ServerLivingEntityEvents.ALLOW_DAMAGE}: notes a hit that may wear the armor, or wears the dungeon shield
+	 * that blocks it (fase 39). Never cancels it.
+	 */
 	public static boolean onAllowDamage(LivingEntity entity, DamageSource source, float amount) {
-		if (entity instanceof ServerPlayerEntity player && amount > 0.0F && source.getAttacker() != null
-				&& !player.blockedByShield(source)) {
-			pendingHits.add(player.getUuid());
+		if (entity instanceof ServerPlayerEntity player && amount > 0.0F) {
+			if (player.blockedByShield(source)) {
+				onShieldBlock(player);
+			} else if (source.getAttacker() != null) {
+				pendingHits.add(player.getUuid());
+			}
 		}
 		return true;
+	}
+
+	/**
+	 * A hit stopped by the shield the player is raising: a dungeon shield ({@link DungeonShieldItem}) wears by 1, at
+	 * most once per tick (a volley of arrows counts once). Vanilla never damages it: it only wears the vanilla shield.
+	 */
+	private static void onShieldBlock(ServerPlayerEntity player) {
+		ItemStack stack = player.getActiveItem();
+		if (!(stack.getItem() instanceof DungeonShieldItem) || !hasDurability(stack)) {
+			return;
+		}
+		int tick = player.getServer() == null ? 0 : player.getServer().getTicks();
+		Integer previous = lastShieldWear.put(player.getUuid(), tick);
+		if (previous != null && previous == tick) {
+			return;
+		}
+		EquipmentSlot slot = player.getActiveHand() == Hand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+		wear(player, slot, stack, 1);
 	}
 
 	/** End of the server tick: wears the armor of every player whose noted hit really landed. */
@@ -214,6 +243,7 @@ public final class GearDurability {
 		if (server.getTicks() % 200 == 0) {
 			lastRegenTimer.keySet().retainAll(online);
 			lastWeaponWear.keySet().retainAll(online);
+			lastShieldWear.keySet().retainAll(online);
 		}
 	}
 

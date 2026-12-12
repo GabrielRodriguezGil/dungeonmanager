@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dungeonmanager:item/mage_t1_fire_chestplate"
+  }
+}

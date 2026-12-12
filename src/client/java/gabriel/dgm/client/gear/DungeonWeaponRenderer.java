@@ -5,9 +5,11 @@ import java.util.function.Function;
 
 import gabriel.dgm.items.gear.GearItems;
 import gabriel.dgm.items.gear.weapons.DungeonBowItem;
+import gabriel.dgm.items.gear.weapons.DungeonShieldItem;
 import gabriel.dgm.items.gear.weapons.DungeonStaffItem;
 import gabriel.dgm.items.gear.weapons.DungeonWeaponItem;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.BuiltinModelItemRenderer;
@@ -32,8 +34,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * The item model ({@code models/item/<id>.json}) is {@code builtin/entity} with identity transforms for the GUI,
  * ground and frame, so the icon model applies its own ({@code item/generated}) transforms.
  * <p>
- * Generic so that the bows (fase 28, {@link DungeonBowRenderer}) and the staffs (fase 29) share the icon and the
- * registration.
+ * Generic so that the bows (fase 28, {@link DungeonBowRenderer}), the staffs (fase 29) and the shields (fase 39) share
+ * the icon and the registration.
  */
 public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoItemRenderer<T> {
 	private final Identifier iconModel;
@@ -72,7 +74,7 @@ public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoIt
 		ModelLoadingPlugin.register(context -> {
 			for (Item item : GearItems.all()) {
 				if (item instanceof DungeonWeaponItem || item instanceof DungeonBowItem
-						|| item instanceof DungeonStaffItem) {
+						|| item instanceof DungeonStaffItem || item instanceof DungeonShieldItem) {
 					context.addModels(iconModel(Registries.ITEM.getId(item)));
 				}
 			}
@@ -82,6 +84,17 @@ public class DungeonWeaponRenderer<T extends Item & GeoAnimatable> extends GeoIt
 		DungeonBowItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer, DungeonBowRenderer::new);
 		DungeonStaffItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer,
 			id -> new DungeonWeaponRenderer<DungeonStaffItem>(id));
+		DungeonShieldItem.RENDERER_FACTORY = (item, consumer) -> provide(item, consumer,
+			id -> new DungeonWeaponRenderer<DungeonShieldItem>(id));
+		// The vanilla "blocking" predicate only exists for the vanilla shield: the shields of the mod switch to their
+		// _blocking item model (other hand transforms) while raised, as the vanilla one does (fase 39).
+		for (Item item : GearItems.all()) {
+			if (item instanceof DungeonShieldItem) {
+				FabricModelPredicateProviderRegistry.register(item, new Identifier("blocking"),
+					(stack, world, entity, seed) -> entity != null && entity.isUsingItem()
+						&& entity.getActiveItem() == stack ? 1.0F : 0.0F);
+			}
+		}
 	}
 
 	private static void provide(Item item, Consumer<Object> consumer,

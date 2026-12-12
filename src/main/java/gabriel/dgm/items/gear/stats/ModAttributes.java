@@ -55,8 +55,6 @@ public final class ModAttributes {
 
 	/** {@code ranged_weapon:damage} of Ranged Weapon API (talents, jewelry and bows of Prominence). */
 	private static final Identifier EXTERNAL_RANGED_DAMAGE_ID = new Identifier("ranged_weapon", "damage");
-	/** {@code spell_power:arcane} of Spell Power (talents, jewelry, staffs and robes of Prominence). */
-	private static final Identifier EXTERNAL_MAGIC_DAMAGE_ID = new Identifier("spell_power", "arcane");
 
 	private ModAttributes() {
 	}
@@ -81,10 +79,13 @@ public final class ModAttributes {
 		return external != null ? external : RANGED_DAMAGE;
 	}
 
-	/** The arcane spell power of Spell Power ({@code spell_power:arcane}) if that mod is installed (Prominence), or null. */
+	/**
+	 * The spell power of a school of Spell Power ({@code spell_power:arcane}, {@code :frost}, {@code :fire}: talents,
+	 * jewelry, staffs and robes of Prominence) if that mod is installed, or null.
+	 */
 	@Nullable
-	public static EntityAttribute externalMagicDamage() {
-		return Registries.ATTRIBUTE.getOrEmpty(EXTERNAL_MAGIC_DAMAGE_ID).orElse(null);
+	public static EntityAttribute externalMagicDamage(MagicSchool school) {
+		return Registries.ATTRIBUTE.getOrEmpty(new Identifier("spell_power", school.id())).orElse(null);
 	}
 
 	/**
@@ -94,7 +95,16 @@ public final class ModAttributes {
 	 * on the target it hits).
 	 */
 	public static EntityAttribute magicDamage() {
-		EntityAttribute external = externalMagicDamage();
+		return magicDamage(MagicSchool.ARCANE);
+	}
+
+	/**
+	 * The attribute of the magic gear of a school: {@code spell_power:<school>} with Spell Power (the frost and fire
+	 * mage sets add to the same stat as the modpack's frost and fire staffs and robes), {@link #MAGIC_DAMAGE} otherwise
+	 * (all three schools share it).
+	 */
+	public static EntityAttribute magicDamage(MagicSchool school) {
+		EntityAttribute external = externalMagicDamage(school);
 		return external != null ? external : MAGIC_DAMAGE;
 	}
 

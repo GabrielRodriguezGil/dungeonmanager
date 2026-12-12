@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:mage_t1_fire_leggings",
+  "class": "mage",
+  "tier": 1,
+  "durability": 1200,
+  "stats": {
+    "max_health": 18,
+    "armor": 2,
+    "armor_toughness": 0.5,
+    "health_regen": 0.2,
+    "fire_magic_damage": 3
+  }
+}

@@ -315,6 +315,23 @@ public final class ModMobs {
 			.trackingTickInterval(1)
 			.build("mana_orb"));
 
+	/** Frost orb of the frost staff (1.55.0): the mana orb with the look of its school. */
+	public static final EntityType<ManaOrbEntity> FROST_ORB = orbType("frost_orb");
+
+	/** Fire orb of the fire staff (1.55.0): the mana orb with the look of its school. */
+	public static final EntityType<ManaOrbEntity> FIRE_ORB = orbType("fire_orb");
+
+	private static EntityType<ManaOrbEntity> orbType(String name) {
+		return Registry.register(Registries.ENTITY_TYPE, id(name),
+			EntityType.Builder.<ManaOrbEntity>create(ManaOrbEntity::new, SpawnGroup.MISC)
+				.setDimensions(0.5F, 0.5F)
+				.disableSummon()
+				.makeFireImmune()
+				.maxTrackingRange(6)
+				.trackingTickInterval(1)
+				.build(name));
+	}
+
 	private ModMobs() {
 	}
 

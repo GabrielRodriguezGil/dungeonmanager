@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:mage_t1_fire_chestplate",
+  "class": "mage",
+  "tier": 1,
+  "durability": 1200,
+  "stats": {
+    "max_health": 22,
+    "armor": 4,
+    "armor_toughness": 0.5,
+    "health_regen": 0.25,
+    "fire_magic_damage": 3
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "pieces": [
+    "dungeonmanager:mage_t1_frost_helmet",
+    "dungeonmanager:mage_t1_frost_chestplate",
+    "dungeonmanager:mage_t1_frost_leggings",
+    "dungeonmanager:mage_t1_frost_boots"
+  ],
+  "bonus": {
+    "frost_magic_damage": 4
+  }
+}

@@ -8,6 +8,10 @@
 #                tools/generate_item_sprites.py into textures/item/mage_t1_staff_icon.png).
 #   mana orb:    geo/entity/mana_orb.geo.json, textures/entity/mana_orb.png, animations/entity/mana_orb.animation.json
 #                (spin), the projectile of the staff (always drawn full-bright, no glowmask).
+# Since 1.55.0 the same set exists in three schools of magic (SCHOOLS): arcane (mage_t1, the original, its crystals now
+# violet), frost (mage_t1_frost) and fire (mage_t1_fire). Same silhouette, cyan mana runes of the dungeon and hand
+# transforms; each school recolours the cloth, the crystals and the metal, adds a touch on the hems (frost rime,
+# glowing embers) and has its own staff head (roots, ice spikes, charred horns) and orb (mana_orb, frost_orb, fire_orb).
 # Usage (from the project root):  python tools/generate_mage_gear.py
 #
 # Reuses the geometry, texture packing and painters of tools/generate_warrior_gear.py (same GeoArmorRenderer bones
@@ -21,20 +25,6 @@ import generate_warrior_gear as W  # noqa: E402
 from generate_warrior_gear import C, CLEAR, h, mirror, n, ramp, shade, side  # noqa: E402
 
 ROOT = W.ROOT
-GEO = f"{ROOT}/geo/item/armor/mage_t1.geo.json"
-TEX = f"{ROOT}/textures/item/armor/mage_t1.png"
-GLOW = f"{ROOT}/textures/item/armor/mage_t1_glowmask.png"
-ANIM = f"{ROOT}/animations/item/armor/mage_t1.animation.json"
-STAFF = "mage_t1_staff"
-STAFF_GEO = f"{ROOT}/geo/item/{STAFF}.geo.json"
-STAFF_TEX = f"{ROOT}/textures/item/{STAFF}.png"
-STAFF_GLOW = f"{ROOT}/textures/item/{STAFF}_glowmask.png"
-STAFF_ANIM = f"{ROOT}/animations/item/{STAFF}.animation.json"
-STAFF_MODEL = f"{ROOT}/models/item/{STAFF}.json"
-STAFF_ICON_MODEL = f"{ROOT}/models/item/{STAFF}_icon.json"
-ORB_GEO = f"{ROOT}/geo/entity/mana_orb.geo.json"
-ORB_TEX = f"{ROOT}/textures/entity/mana_orb.png"
-ORB_ANIM = f"{ROOT}/animations/entity/mana_orb.animation.json"
 
 W.rng.seed(2929)
 
@@ -50,13 +40,22 @@ WOOD = ramp("#5E4128")           # twisted cave wood
 WOOD_L = ramp("#7A5636")
 BRASS = ramp("#C79A3E")
 SOLE = h("#1A1426")
+SCHOOL = "arcane"                # school being built (see SCHOOLS and use_school)
+FLECK = ramp("#6FE8F0")          # rime (frost) or embers (fire) on the hems
 
 
 # ---------------------------------------------------------------- painters
-def cloth(face, x, y, w, hh, r=NIGHT, hem=False):
-    """Woven robe cloth; with hem=True, a row of glowing runes just above the bottom edge of the sides."""
+def cloth(face, x, y, w, hh, r=None, hem=False):
+    """Woven robe cloth; with hem=True, a row of glowing runes just above the bottom edge of the sides, and the touch
+    of the school on the bottom edge (rime for frost, embers for fire; nothing for arcane)."""
+    r = NIGHT if r is None else r
     if hem and side(face) and hh >= 4 and y == hh - 2 and x % 3 == 1:
         return (n(RUNE[5], 0.03), True)
+    if hem and side(face) and hh >= 4 and y == hh - 1:
+        if SCHOOL == "frost" and (x * 5 + hh) % 3 != 0:
+            return n(FLECK[5 if x % 2 else 6], 0.03)
+        if SCHOOL == "fire" and (x * 7 + hh) % 4 == 0:
+            return (n(FLECK[4 if x % 3 else 5], 0.04), True)
     k = r.index(shade(r, face, x, y, w, hh, rim=False))
     k += 1 if (x + 2 * y) % 5 == 0 else 0
     if (x * 7 + y * 3) % 13 == 0:
@@ -305,8 +304,8 @@ orb_bones = [
 
 
 # ================================================================ animations and item models
-def write_armor_animations():
-    W.write_json(ANIM, {"format_version": "1.8.0", "animations": {"idle": {"loop": True, "animation_length": W.L,
+def armor_animations():
+    return ({"format_version": "1.8.0", "animations": {"idle": {"loop": True, "animation_length": W.L,
         "bones": {
             "helmRunes": {"scale": W.keys(lambda p: [W.pulse(p, 0.04), W.pulse(p, 0.4), W.pulse(p, 0.4)])},
             "helmCrystal": {"scale": W.keys(lambda p: [W.pulse(p, 0.2)] * 3),
@@ -318,8 +317,8 @@ def write_armor_animations():
         }}}})
 
 
-def write_staff_animations():
-    W.write_json(STAFF_ANIM, {"format_version": "1.8.0", "animations": {"idle": {"loop": True,
+def write_staff_animations(staff):
+    W.write_json(f"{ROOT}/animations/item/{staff}.animation.json", {"format_version": "1.8.0", "animations": {"idle": {"loop": True,
         "animation_length": W.L, "bones": {
             "crystal": {"rotation": W.keys(lambda p: [0, 360 * p, 0]),
                         "position": W.keys(lambda p: [0, 0.6 * math.sin(2 * math.pi * p), 0]),
@@ -328,21 +327,21 @@ def write_staff_animations():
         }}}})
 
 
-def write_orb_animations():
-    W.write_json(ORB_ANIM, {"format_version": "1.8.0", "animations": {"spin": {"loop": True,
+def write_orb_animations(orb):
+    W.write_json(f"{ROOT}/animations/entity/{orb}.animation.json", {"format_version": "1.8.0", "animations": {"spin": {"loop": True,
         "animation_length": 1.0, "bones": {
             "orb": {"rotation": {"0.0": [0, 0, 0], "0.5": [90, 180, 0], "1.0": [180, 360, 0]}},
         }}}})
 
 
-def write_staff_models():
+def write_staff_models(staff):
     # builtin/entity: DungeonWeaponRenderer draws the GeckoLib model in the hands and the icon model in the GUI,
     # on the ground and in item frames. The geo model is vertical and centred on the grip, as the greatsword, so the
     # hand transforms are the greatsword's.
-    W.write_json(STAFF_MODEL, {
+    W.write_json(f"{ROOT}/models/item/{staff}.json", {
         "parent": "builtin/entity",
         "gui_light": "front",
-        "textures": {"particle": f"dungeonmanager:item/{STAFF}_icon"},
+        "textures": {"particle": f"dungeonmanager:item/{staff}_icon"},
         "display": {
             "thirdperson_righthand": {"rotation": [0, -90, 10], "translation": [0, 1, 0.5], "scale": [0.7, 0.7, 0.7]},
             "thirdperson_lefthand": {"rotation": [0, 90, -10], "translation": [0, 1, 0.5], "scale": [0.7, 0.7, 0.7]},
@@ -354,18 +353,139 @@ def write_staff_models():
                for m in ("gui", "ground", "fixed")},
         },
     }, indent=2)
-    W.write_json(STAFF_ICON_MODEL, {"parent": "minecraft:item/generated",
-                                    "textures": {"layer0": f"dungeonmanager:item/{STAFF}_icon"}}, indent=2)
+    W.write_json(f"{ROOT}/models/item/{staff}_icon.json", {"parent": "minecraft:item/generated",
+                                    "textures": {"layer0": f"dungeonmanager:item/{staff}_icon"}}, indent=2)
+
+
+# ================================================================ schools (1.55.0)
+def glow_crystal(r):
+    """A crystal of another ramp, as crystal()."""
+    def f(face, x, y, w, hh):
+        if side(face):
+            d = abs(x - (w - 1) / 2) + abs(y - (hh - 1) / 2)
+            return (r[6] if d < 1 else r[5] if d < 2 else r[3], True)
+        return (r[6 if face == "up" else 3], True)
+    return f
+
+
+def frosted(face, x, y, w, hh, r=None):
+    """Frozen wood: rime on the top faces and in uneven drips down the sides."""
+    r = WOOD if r is None else r
+    if face == "up" or (side(face) and y < 1 + (x * 5 + w) % 3):
+        return n(FLECK[5], 0.03)
+    return wood(face, x, y, w, hh, r)
+
+
+def frosted_light(face, x, y, w, hh):
+    return frosted(face, x, y, w, hh, WOOD_L)
+
+
+def charred(face, x, y, w, hh, r=None):
+    """Charred wood with glowing ember cracks."""
+    r = WOOD if r is None else r
+    if side(face) and (y * 3 + x * 5 + y // 3) % 11 == 0:
+        return (n(FLECK[4], 0.05), True)
+    return wood(face, x, y, w, hh, r)
+
+
+def charred_light(face, x, y, w, hh):
+    return charred(face, x, y, w, hh, WOOD_L)
+
+
+def ice(face, x, y, w, hh):
+    """Clear ice: bright tip, bluer root."""
+    return n(ICE[6 if y == 0 else 5 if y < hh / 2 else 3] if side(face) else ICE[6], 0.03)
+
+
+def ice_dark(face, x, y, w, hh):
+    return n(shade(ICE_D, face, x, y, w, hh), 0.03)
+
+
+def ember_tip(face, x, y, w, hh):
+    return (n((HOT if y == 0 else FLECK)[4], 0.04), True)
+
+
+def school_staff_bones():
+    """Staff of the current school: the arcane shaft and grip, and the head of the school."""
+    if SCHOOL == "arcane":
+        return staff_bones
+    shaft_wood = frosted if SCHOOL == "frost" else charred
+    head_wood = frosted_light if SCHOOL == "frost" else charred_light
+    cubes = [
+        C([-1.0, -15.2, -1.0], [2.0, 1.2, 2.0], brass),
+        C([-0.8, -14.0, -0.8], [1.6, 6.0, 1.6], shaft_wood),
+        C([-0.8, -8.2, -0.8], [1.6, 6.0, 1.6], shaft_wood, [0, 0, 4], [0, -8.2, 0]),
+        C([-0.95, -2.6, -0.95], [1.9, 6.6, 1.9], grip),
+        C([-0.8, 4.0, -0.8], [1.6, 6.0, 1.6], shaft_wood, [0, 0, -4], [0, 4.0, 0]),
+        C([-0.85, 9.8, -0.85], [1.7, 5.2, 1.7], shaft_wood),
+        C([-1.3, 13.5, -1.3], [2.6, 1.5, 2.6], head_wood),
+    ]
+    for a in (0, 120, 240):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        if SCHOOL == "frost":                                                 # three ice spikes and an icicle
+            cubes += [C([c * 1.5 - 0.5, 14.4, s * 1.5 - 0.5], [1.0, 3.6, 1.0], ice_dark),
+                      C([c * 2.0 - 0.4, 17.4, s * 2.0 - 0.4], [0.8, 3.4, 0.8], ice),
+                      C([c * 2.2 - 0.22, 20.6, s * 2.2 - 0.22], [0.45, 2.4, 0.45], ice),
+                      C([c * 1.35 - 0.25, 11.6, s * 1.35 - 0.25], [0.5, 2.1, 0.5], ice)]
+        else:                                                                 # three charred horns, lit tips
+            cubes += [C([c * 1.5 - 0.5, 14.2, s * 1.5 - 0.5], [1.0, 2.6, 1.0], charred_light),
+                      C([c * 2.3 - 0.45, 16.2, s * 2.3 - 0.45], [0.9, 2.8, 0.9], charred_light),
+                      C([c * 2.0 - 0.35, 18.8, s * 2.0 - 0.35], [0.7, 2.2, 0.7], charred),
+                      C([c * 1.5 - 0.25, 20.8, s * 1.5 - 0.25], [0.5, 1.4, 0.5], ember_tip)]
+    if SCHOOL == "frost":                                                     # floating ice shard
+        g = crystal
+        gem = [C([-0.9, 16.6, -0.9], [1.8, 4.6, 1.8], g, [0, 45, 0], [0, 18.9, 0]),
+               C([-0.5, 21.1, -0.5], [1.0, 1.5, 1.0], g), C([-0.5, 15.5, -0.5], [1.0, 1.2, 1.0], g),
+               C([-2.0, 18.7, -0.3], [4.0, 0.5, 0.6], g), C([-0.3, 18.7, -2.0], [0.6, 0.5, 4.0], g)]
+    else:                                                                     # floating live ember
+        a, b = crystal, glow_crystal(HOT)
+        gem = [C([-1.2, 16.8, -1.2], [2.4, 2.6, 2.4], a, [0, 45, 0], [0, 18.9, 0]),
+               C([-0.8, 19.2, -0.8], [1.6, 1.6, 1.6], a), C([-0.5, 20.6, -0.2], [1.0, 1.5, 1.0], b),
+               C([-0.2, 22.0, 0.0], [0.5, 1.1, 0.5], b), C([0.9, 20.0, -0.9], [0.5, 0.9, 0.5], b),
+               C([-1.4, 19.6, 0.6], [0.5, 1.1, 0.5], a)]
+    return [("staff", None, [0, 0, 0], cubes), ("runes", "staff", [0, 0, 0], staff_rune_cubes),
+            ("crystal", "staff", [0, 18.9, 0], gem)]
+
+
+# name, suffix of the ids, orb, palette (cloth, crystal, metal, staff wood and grip), the orb's lattice colour
+SCHOOLS = [
+    ("arcane", "", "mana_orb", dict(NIGHT="#2B3470", NIGHT_D="#1B2148", VIOLET="#5C3D96", VIOLET_D="#3E2868",
+                                    CRYSTAL="#B06CF5", BRASS="#C79A3E", WOOD="#5E4128", WOOD_L="#7A5636"), "#6FE8F0"),
+    ("frost", "_frost", "frost_orb", dict(NIGHT="#3E5F86", NIGHT_D="#273E5C", VIOLET="#DCE8F2", VIOLET_D="#9FB6CC",
+                                          CRYSTAL="#8FD8FF", BRASS="#B8C4D0", WOOD="#56606E", WOOD_L="#74818F",
+                                          FLECK="#E6F6FF", ICE="#BFEBFF", ICE_D="#6FB4E0"), "#DFF6FF"),
+    ("fire", "_fire", "fire_orb", dict(NIGHT="#5A1E1C", NIGHT_D="#3A1414", VIOLET="#2E2624", VIOLET_D="#1E1918",
+                                       CRYSTAL="#FF8A2A", BRASS="#C77A2E", WOOD="#3A2A26", WOOD_L="#54392E",
+                                       FLECK="#FF8A2A", HOT="#FFC24A"), "#FF6A1A"),
+]
+ICE = ICE_D = HOT = ramp("#FFFFFF")
+
+
+def use_school(name, palette):
+    global SCHOOL
+    SCHOOL = name
+    for key, value in palette.items():
+        globals()[key] = ramp(value)
 
 
 if __name__ == "__main__":
-    W.build(armor_bones, "mage_t1", GEO, TEX, GLOW, (3, 3.5, [0, 1.5, 0]))
-    write_armor_animations()
-    W.build(staff_bones, STAFF, STAFF_GEO, STAFF_TEX, STAFF_GLOW, (3, 3.5, [0, 0.5, 0]))
-    write_staff_animations()
-    write_staff_models()
-    # The orb is drawn full-bright (ManaOrbRenderer): its glowmask is not needed.
-    orb_glow = f"{ROOT}/textures/entity/mana_orb_glowmask.png"
-    W.build(orb_bones, "mana_orb", ORB_GEO, ORB_TEX, orb_glow, (1, 1, [0, 0.25, 0]), size=32)
-    os.remove(orb_glow)
-    write_orb_animations()
+    rune = RUNE
+    for name, suffix, orb, palette, lattice in SCHOOLS:
+        use_school(name, palette)
+        mat, staff = f"mage_t1{suffix}", f"mage_t1{suffix}_staff"
+        W.build(armor_bones, mat, f"{ROOT}/geo/item/armor/{mat}.geo.json", f"{ROOT}/textures/item/armor/{mat}.png",
+                f"{ROOT}/textures/item/armor/{mat}_glowmask.png", (3, 3.5, [0, 1.5, 0]))
+        W.write_json(f"{ROOT}/animations/item/armor/{mat}.animation.json", armor_animations())
+        W.build(school_staff_bones(), staff, f"{ROOT}/geo/item/{staff}.geo.json", f"{ROOT}/textures/item/{staff}.png",
+                f"{ROOT}/textures/item/{staff}_glowmask.png", (3, 3.5, [0, 0.5, 0]))
+        write_staff_animations(staff)
+        write_staff_models(staff)
+        # The orb is drawn full-bright (ManaOrbRenderer): its glowmask is not needed. Its lattice takes the colour of
+        # the school (the cyan mana runes of the armor stay).
+        RUNE = ramp(lattice)
+        orb_glow = f"{ROOT}/textures/entity/{orb}_glowmask.png"
+        W.build(orb_bones, orb, f"{ROOT}/geo/entity/{orb}.geo.json", f"{ROOT}/textures/entity/{orb}.png", orb_glow,
+                (1, 1, [0, 0.25, 0]), size=32)
+        os.remove(orb_glow)
+        RUNE = rune
+        write_orb_animations(orb)

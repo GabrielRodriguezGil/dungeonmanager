@@ -1,7 +1,8 @@
 # Generates the pixel-art sprites (32x32) of the dungeon loot: the 40 mana cores (4 sizes x 10 grades) and the
 # items of fase 20b (and the later mobs) (body parts, mob weapons, chest treasures), the dungeon gear and the mana forge
 # item (fase 25a), the warrior set and greatsword icons (fase 26), the assassin set and twin blades (fase 27), the
-# ranger set and longbow (fase 28), the mage set and staff (fase 29), plus their item models and lang entries.
+# ranger set and longbow (fase 28), the mage set and staff (fase 29), the tank hammer and shield (fase 39), plus their
+# item models and lang entries.
 #   textures/item/<id>.png (+ .png.mcmeta for the animated Prismatic cores), models/item/<id>.json,
 #   names and lore in lang/es_es.json + lang/en_us.json (added or updated, other keys untouched).
 # Usage (from the project root):  python tools/generate_item_sprites.py
@@ -767,6 +768,43 @@ def tank_t1_boots(s):
     boot(s, 0, 2)
 
 
+# Tank weapons (fase 39): a one-handed war hammer and a shield, same dark iron, fangs and mana veins as the set. The
+# GeckoLib models come from tools/generate_tank_weapons.py.
+def tank_t1_hammer(s):
+    s.part(seg((4, 28), (19, 13), 2.6), WOOD_D, detail=grain((4, 28), (19, 13)))     # haft
+    s.part(seg((4, 28), (10, 22), 3.4), LEATHER, detail=bands((4, 28), (10, 22), 1))  # leather grip
+    s.part(seg((15, 17), (18, 14), 3.4), PLATE_D)                                     # iron collar
+    head = poly([(14.5, 9.5), (22.5, 1.5), (30.5, 9.5), (22.5, 17.5)])                # square head, diagonal
+    s.part(head, PLATE, detail=combine(noise(1, 0.12), rust(0.03)))
+    s.part(poly([(13, 11), (16.5, 7.5), (19, 10), (15.5, 13.5)]), PLATE_D)            # flat striking face
+    s.part(curve([(27, 5), (29.5, 2.5), (30.5, 0.5)], lambda t: 2.6 * (1 - t) + 0.6), IVORY)   # fang spike
+    s.part(curve([(26, 14), (29, 16), (31, 15)], lambda t: 2.2 * (1 - t) + 0.6), IVORY)
+    s.part(seg((18, 13), (27, 4), 1), VEIN, edges=False)                              # mana vein across the head
+    s.dot(22, 9, "#E8FFFF")
+    s.part(poly([(2.5, 26.5), (5, 29), (2.5, 31.5), (0, 29)]), VEIN)                  # pommel crystal
+    s.dot(2, 28, "#E8FFFF")
+    rivets(s, [(20, 5), (25, 10), (19, 12)])
+
+
+def tank_t1_shield(s):
+    plate = poly([(5, 3), (27, 3), (28, 6), (27.5, 18), (23, 26), (16, 30.5), (9, 26), (4.5, 18), (4, 6)])
+    s.part(plate, PLATE_D, detail=noise(1, 0.1))                                      # dark iron rim
+    inner = poly([(7, 5.5), (25, 5.5), (25.5, 8), (25, 17.5), (21, 24), (16, 27.5), (11, 24), (7, 17.5), (6.5, 8)])
+    s.part(inner, PLATE, detail=combine(bands((16, 5), (16, 28), 5, -1), noise(1, 0.1), rust(0.03)))
+    s.part(rect(7, 12, 25, 13), LEATHER, edges=False)                                 # leather band
+    for side in (1, -1):                                                              # great goblin fangs on the top
+        x0 = 16 - side * 9
+        s.part(curve([(x0, 6), (x0 - side * 3, 3), (x0 - side * 3.5, 0)], lambda t: 3.2 * (1 - t) + 0.7),
+               IVORY, detail=noise(1, 0.1))
+    s.part(curve([(16, 16), (12, 20), (11, 23)], 1), VEIN, edges=False)              # mana veins from the boss
+    s.part(curve([(16, 16), (20, 20), (21, 23)], 1), VEIN, edges=False)
+    s.part(seg((16, 7), (16, 12), 1), VEIN, edges=False)
+    s.part(ellipse(16, 15.5, 3.6, 3.6), PLATE_D)                                      # iron boss
+    s.part(ellipse(16, 15.5, 2.2, 2.2), VEIN)                                         # mana core
+    s.dot(15, 14, "#E8FFFF")
+    rivets(s, [(6, 5), (26, 5), (5, 11), (27, 11), (6, 18), (26, 18), (10, 24), (22, 24), (16, 29)])
+
+
 # Warrior set of floors 1-5, "Goblin Hunter" (fase 26): mail under bright steel plates, grey wolf pelts, goblin ear
 # and fang trophies and cyan mana veins. Same palette as the worn armor (tools/generate_warrior_gear.py).
 W_STEEL, W_STEEL_D, MAIL = "#A7AFB9", "#7D8590", "#6B717A"
@@ -1084,7 +1122,7 @@ def ranger_t1_longbow(s):
 # runes, a pointed hood, mana crystal pauldrons, a sash with vials and a twisted wooden staff with a floating mana
 # crystal among its roots (tools/generate_mage_gear.py).
 M_NIGHT, M_NIGHT_D, M_VIOLET, M_VIOLET_D = "#2B3470", "#1B2148", "#5C3D96", "#3E2868"
-M_RUNE, M_CRYSTAL = "#6FE8F0", "#8FD8FF"
+M_RUNE, M_CRYSTAL = "#6FE8F0", "#B06CF5"     # violet arcane crystal since 1.55.0 (it was "#8FD8FF")
 
 
 def m_crystal(s, cx, cy, rx, ry):
@@ -1158,6 +1196,56 @@ def mage_t1_staff(s):
     s.dot(21, 7, M_RUNE)
     s.dot(27, 9, M_RUNE)
     s.dot(24, 3, M_RUNE)
+
+
+# Frost and fire mage sets of floors 1-5 (1.55.0): the arcane pieces with the palette of their school
+# (tools/generate_mage_gear.py SCHOOLS), and a staff head of their own.
+MAGE_SCHOOLS = {
+    "frost": dict(M_NIGHT="#3E5F86", M_NIGHT_D="#273E5C", M_VIOLET="#DCE8F2", M_VIOLET_D="#9FB6CC",
+                  M_CRYSTAL="#8FD8FF", BRASS="#B8C4D0"),
+    "fire": dict(M_NIGHT="#5A1E1C", M_NIGHT_D="#3A1414", M_VIOLET="#2E2624", M_VIOLET_D="#1E1918",
+                 M_CRYSTAL="#FF8A2A", BRASS="#C77A2E"),
+}
+
+
+def in_school(school, draw):
+    """draw(s) with the mage palette of a school (module colours swapped for the call)."""
+    def f(s):
+        old = {k: globals()[k] for k in MAGE_SCHOOLS[school]}
+        globals().update(MAGE_SCHOOLS[school])
+        try:
+            draw(s)
+        finally:
+            globals().update(old)
+    return f
+
+
+def mage_t1_frost_staff(s):
+    # Frozen shaft, three ice spikes and a floating ice shard.
+    a, b = (4, 28), (22, 10)
+    s.part(curve([a, (10, 23), (14, 19), (18, 13), b], 2.6), "#5E6B7A", detail=grain(a, b))
+    s.part(curve([(8, 24), (12, 21.5)], 1), "#BFF2FF", edges=False)
+    for p in ((8, 23), (13, 18), (17, 14)):                                          # rime
+        s.dot(*p, "#E8FAFF")
+    for tip, w in (((19, 3), 2.4), ((29, 13), 2.4), ((28, 3), 2.0)):                  # ice spikes
+        s.part(seg(b, tip, w, 0), "#A9DDF5")
+    s.part(poly([(24, 3), (26.5, 8), (24, 13), (21.5, 8)]), "#8FD8FF")              # ice shard
+    s.dot(23, 6, "#FFFFFF")
+
+
+def mage_t1_fire_staff(s):
+    # Charred shaft with embers, two charred horns and a floating live ember.
+    a, b = (4, 28), (22, 10)
+    s.part(curve([a, (10, 23), (14, 19), (18, 13), b], 2.6), "#3E2C28", detail=grain(a, b))
+    s.part(curve([(8, 24), (12, 21.5)], 1), "#FF8A2A", edges=False)
+    for p in ((10, 22), (14, 18), (18, 14)):                                         # ember cracks
+        s.dot(*p, "#FF8A2A")
+    for tip in ((19, 4), (28, 13)):                                                  # charred horns
+        mid = ((b[0] + tip[0]) / 2 + (-2 if tip[0] < 22 else 2), (b[1] + tip[1]) / 2 + (0 if tip[0] < 22 else 1))
+        s.part(curve([b, mid, tip], lambda t: 1.8 * (1 - t) + 0.8), "#3E2C28")
+        s.dot(*tip, "#FFC24A")
+    s.part(poly([(24, 1), (27, 5), (28, 9), (25, 12), (22, 11), (20.5, 8), (22, 5)]), "#FF8A2A")  # live ember
+    s.part(ellipse(24.2, 8.6, 1.8, 2.3), "#FFD25A", edges=False)
 
 
 def mana_forge(s):
@@ -1256,6 +1344,14 @@ ITEMS = OrderedDict([
                           "Placas remachadas sobre cuero de lobo.", "Riveted plates over wolf leather.")),
     ("tank_t1_boots", (tank_t1_boots, "generated", "Botas del Baluarte Goblin", "Goblin Bulwark Boots",
                        "No retroceden aunque empujen cinco goblins.", "They do not budge, even with five goblins pushing.")),
+    # GeckoLib weapons (model parent None), as the greatsword below: the item models come from
+    # tools/generate_tank_weapons.py.
+    ("tank_t1_hammer", (tank_t1_hammer, None, "Martillo del Baluarte Goblin", "Goblin Bulwark Hammer",
+                        "No está hecho para matar, sino para que te miren a ti.",
+                        "Not made to kill, but to make them look at you.")),
+    ("tank_t1_shield", (tank_t1_shield, None, "Escudo del Baluarte Goblin", "Goblin Bulwark Shield",
+                        "Un golpe contra el borde y toda la tribu se vuelve hacia ti.",
+                        "One blow on the rim and the whole tribe turns to you.")),
     ("warrior_t1_helmet", (warrior_t1_helmet, "generated", "Yelmo del Cazador de goblins", "Goblin Hunter Helm",
                            "Acero claro y una oreja de trofeo por cada campamento.",
                            "Bright steel and one trophy ear for every camp.")),
@@ -1319,6 +1415,36 @@ ITEMS = OrderedDict([
     ("mage_t1_staff", (mage_t1_staff, None, "Bastón del Hechicero del cúmulo", "Cluster Sorcerer Staff",
                        "Raíces de la cueva abrazan un cristal que nunca toca la madera.",
                        "Cave roots cradle a crystal that never touches the wood.")),
+    ("mage_t1_frost_helmet", (in_school("frost", mage_t1_helmet), "generated", "Capucha del Hechicero de escarcha",
+                              "Rime Sorcerer Hood", "La escarcha del borde nunca se derrite del todo.",
+                              "The rime on its brim never quite melts.")),
+    ("mage_t1_frost_chestplate", (in_school("frost", mage_t1_chestplate), "generated",
+                                  "Túnica del Hechicero de escarcha", "Rime Sorcerer Robe",
+                                  "Tejida en la parte más fría de la cueva.", "Woven in the coldest reach of the cave.")),
+    ("mage_t1_frost_leggings", (in_school("frost", mage_t1_leggings), "generated",
+                                "Faldones del Hechicero de escarcha", "Rime Sorcerer Skirts",
+                                "Crujen como nieve recién pisada.", "They crunch like fresh snow underfoot.")),
+    ("mage_t1_frost_boots", (in_school("frost", mage_t1_boots), "generated", "Botas del Hechicero de escarcha",
+                             "Rime Sorcerer Boots", "Dejan huellas de escarcha en la piedra.",
+                             "They leave frosty prints on the stone.")),
+    ("mage_t1_frost_staff", (mage_t1_frost_staff, None, "Bastón del Hechicero de escarcha", "Rime Sorcerer Staff",
+                             "El maná se hiela entre sus púas antes de salir disparado.",
+                             "The mana freezes among its spikes before it flies.")),
+    ("mage_t1_fire_helmet", (in_school("fire", mage_t1_helmet), "generated", "Capucha del Hechicero de brasas",
+                             "Ember Sorcerer Hood", "Huele a humo y a goblin chamuscado.",
+                             "It smells of smoke and singed goblin.")),
+    ("mage_t1_fire_chestplate", (in_school("fire", mage_t1_chestplate), "generated",
+                                 "Túnica del Hechicero de brasas", "Ember Sorcerer Robe",
+                                 "Sus runas arden sin consumir la tela.", "Its runes burn without consuming the cloth.")),
+    ("mage_t1_fire_leggings", (in_school("fire", mage_t1_leggings), "generated", "Faldones del Hechicero de brasas",
+                               "Ember Sorcerer Skirts", "El bajo sigue echando chispas.",
+                               "The hem still throws sparks.")),
+    ("mage_t1_fire_boots", (in_school("fire", mage_t1_boots), "generated", "Botas del Hechicero de brasas",
+                            "Ember Sorcerer Boots", "Calientes incluso en las galerías heladas.",
+                            "Warm even in the frozen galleries.")),
+    ("mage_t1_fire_staff", (mage_t1_fire_staff, None, "Bastón del Hechicero de brasas", "Ember Sorcerer Staff",
+                            "Una brasa del pozo del piromante late entre sus cuernos.",
+                            "An ember from the pyromancer's pit throbs between its horns.")),
     ("mana_forge", (mana_forge, "generated", "Forja de maná", "Mana Forge",
                     "Solo los herreros saben despertar su crisol.", "Only blacksmiths know how to wake its crucible.")),
     ("mana_anvil", (mana_anvil, "generated", "Yunque de maná", "Mana Anvil",

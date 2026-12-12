@@ -3,6 +3,7 @@ package gabriel.dgm.items.gear.weapons;
 import java.util.List;
 
 import gabriel.dgm.DungeonManager;
+import gabriel.dgm.items.gear.stats.MagicSchool;
 import gabriel.dgm.mobs.ModMobs;
 import gabriel.dgm.mobs.goblin.devourer.WanderingSkullEntity;
 import net.minecraft.entity.Entity;
@@ -16,6 +17,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
@@ -38,7 +40,8 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Mana orb of the mage staff ({@code dungeonmanager:mana_orb}, fase 29). Flies straight without gravity and bursts on
+ * Mana orb of the mage staff ({@code dungeonmanager:mana_orb}, fase 29; {@code frost_orb} and {@code fire_orb} of the
+ * frost and fire staffs since 1.55.0: same flight and damage, other look, particles and sounds). Flies straight without gravity and bursts on
  * the first block or creature it touches, or after {@link #MAX_AGE} ticks: the creature it hits takes the spell power
  * fixed when it was cast and every other creature within {@link #SPLASH_RADIUS} takes {@link #SPLASH_FACTOR} of it,
  * once. It never damages its caster, other players, pets of players or armor stands, and breaks no blocks.
@@ -66,10 +69,26 @@ public class ManaOrbEntity extends ProjectileEntity implements GeoEntity {
 		setNoGravity(true);
 	}
 
-	public ManaOrbEntity(World world, LivingEntity caster, double power) {
-		this(ModMobs.MANA_ORB, world);
+	public ManaOrbEntity(World world, LivingEntity caster, double power, MagicSchool school) {
+		this(typeOf(school), world);
 		setOwner(caster);
 		this.power = power;
+	}
+
+	/** The entity type of the orb of a school. */
+	public static EntityType<ManaOrbEntity> typeOf(MagicSchool school) {
+		return switch (school) {
+			case FROST -> ModMobs.FROST_ORB;
+			case FIRE -> ModMobs.FIRE_ORB;
+			default -> ModMobs.MANA_ORB;
+		};
+	}
+
+	/** The school of this orb, from its entity type. */
+	public MagicSchool school() {
+		EntityType<?> type = getType();
+		return type == ModMobs.FROST_ORB ? MagicSchool.FROST : type == ModMobs.FIRE_ORB ? MagicSchool.FIRE
+			: MagicSchool.ARCANE;
 	}
 
 	@Override
@@ -97,9 +116,10 @@ public class ManaOrbEntity extends ProjectileEntity implements GeoEntity {
 		setPosition(getX() + velocity.x, getY() + velocity.y, getZ() + velocity.z);
 		ProjectileUtil.setRotationFromVelocity(this, 1.0F);
 		if (world.isClient) {
-			world.addParticle(ParticleTypes.END_ROD, getX(), getY() + 0.25D, getZ(), 0.0D, 0.0D, 0.0D);
+			MagicSchool school = school();
+			world.addParticle(trail(school), getX(), getY() + 0.25D, getZ(), 0.0D, 0.0D, 0.0D);
 			if (random.nextInt(2) == 0) {
-				world.addParticle(ParticleTypes.WITCH, getX(), getY() + 0.25D, getZ(), 0.0D, 0.0D, 0.0D);
+				world.addParticle(secondary(school), getX(), getY() + 0.25D, getZ(), 0.0D, 0.0D, 0.0D);
 			}
 		}
 	}
@@ -141,14 +161,49 @@ public class ManaOrbEntity extends ProjectileEntity implements GeoEntity {
 				target.damage(source, splash);
 			}
 		}
-		server.spawnParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 30, 0.6D, 0.6D, 0.6D, 0.12D);
-		server.spawnParticles(ParticleTypes.WITCH, center.x, center.y, center.z, 24, 1.2D, 0.6D, 1.2D, 0.05D);
+		MagicSchool school = school();
+		server.spawnParticles(trail(school), center.x, center.y, center.z, 30, 0.6D, 0.6D, 0.6D, 0.12D);
+		server.spawnParticles(secondary(school), center.x, center.y, center.z, 24, 1.2D, 0.6D, 1.2D, 0.05D);
 		server.spawnParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-		server.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK,
-			SoundCategory.PLAYERS, 1.2F, 0.8F);
-		server.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST,
-			SoundCategory.PLAYERS, 0.8F, 1.2F);
+		switch (school) {
+			case FROST -> {
+				server.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_GLASS_BREAK,
+					SoundCategory.PLAYERS, 1.0F, 1.3F);
+				server.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_POWDER_SNOW_BREAK,
+					SoundCategory.PLAYERS, 1.2F, 0.8F);
+			}
+			case FIRE -> {
+				server.playSound(null, center.x, center.y, center.z, SoundEvents.ITEM_FIRECHARGE_USE,
+					SoundCategory.PLAYERS, 1.0F, 0.9F);
+				server.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST,
+					SoundCategory.PLAYERS, 0.7F, 0.8F);
+			}
+			default -> {
+				server.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK,
+					SoundCategory.PLAYERS, 1.2F, 0.8F);
+				server.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST,
+					SoundCategory.PLAYERS, 0.8F, 1.2F);
+			}
+		}
 		discard();
+	}
+
+	/** Main particle of the trail and the burst of a school. */
+	private static ParticleEffect trail(MagicSchool school) {
+		return switch (school) {
+			case FROST -> ParticleTypes.SNOWFLAKE;
+			case FIRE -> ParticleTypes.FLAME;
+			default -> ParticleTypes.END_ROD;
+		};
+	}
+
+	/** Second particle of the trail and the burst of a school. */
+	private static ParticleEffect secondary(MagicSchool school) {
+		return switch (school) {
+			case FROST -> ParticleTypes.ITEM_SNOWBALL;
+			case FIRE -> ParticleTypes.SMALL_FLAME;
+			default -> ParticleTypes.WITCH;
+		};
 	}
 
 	/** Not the caster, nor any player, nor a pet of a player, nor an armor stand. */

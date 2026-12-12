@@ -1,0 +1,13 @@
+{
+  "item": "dungeonmanager:mage_t1_frost_helmet",
+  "class": "mage",
+  "tier": 1,
+  "durability": 1200,
+  "stats": {
+    "max_health": 16,
+    "armor": 2,
+    "armor_toughness": 0.5,
+    "health_regen": 0.15,
+    "frost_magic_damage": 3
+  }
+}

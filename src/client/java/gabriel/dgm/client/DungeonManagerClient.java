@@ -7,6 +7,8 @@ import gabriel.dgm.blocks.ModBlocks;
 import gabriel.dgm.client.gear.DungeonArmorRenderer;
 import gabriel.dgm.client.gear.DungeonWeaponRenderer;
 import gabriel.dgm.client.gear.ManaOrbRenderer;
+import gabriel.dgm.client.gear.TauntClient;
+import gabriel.dgm.client.mobs.combat.TauntMarkRenderer;
 import gabriel.dgm.client.mobs.goblin.GoblinRenderer;
 import gabriel.dgm.client.mobs.goblin.archer.GoblinArcherRenderer;
 import gabriel.dgm.client.mobs.goblin.archer.GoblinArrowRenderer;
@@ -76,7 +78,9 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.SHAMAN_ROOT, ShamanRootRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LUMINAR_ACOLYTE, LuminarAcolyteRenderer::new);
 		EntityRendererRegistry.register(ModMobs.LIGHT_BOLT, LightBoltRenderer::new);
-		EntityRendererRegistry.register(ModMobs.MANA_ORB, ManaOrbRenderer::new);
+		EntityRendererRegistry.register(ModMobs.MANA_ORB, context -> new ManaOrbRenderer(context, "mana_orb"));
+		EntityRendererRegistry.register(ModMobs.FROST_ORB, context -> new ManaOrbRenderer(context, "frost_orb"));
+		EntityRendererRegistry.register(ModMobs.FIRE_ORB, context -> new ManaOrbRenderer(context, "fire_orb"));
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.MANA_FORGE_ENTITY, ManaForgeRenderer::new);
 		HandledScreens.register(ModBlocks.MANA_FORGE_SCREEN, ManaForgeScreen::new);
@@ -84,6 +88,8 @@ public class DungeonManagerClient implements ClientModInitializer {
 		HandledScreens.register(ModBlocks.MANA_ANVIL_SCREEN, ManaAnvilScreen::new);
 		DungeonArmorRenderer.register();
 		DungeonWeaponRenderer.register();
+		TauntClient.register();
+		TauntMarkRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(GearRegistry.SYNC, (client, handler, buf, responseSender) -> {
 			// Parsed on the network thread (the buffer is released afterwards); the copy is swapped atomically.
 			GearRegistry.readSync(buf);
