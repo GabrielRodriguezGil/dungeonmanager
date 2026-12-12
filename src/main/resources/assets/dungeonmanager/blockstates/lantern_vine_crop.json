@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "dungeonmanager:block/cave_farm/lantern_vine_stage0"
+    },
+    "age=1": {
+      "model": "dungeonmanager:block/cave_farm/lantern_vine_stage1"
+    },
+    "age=2": {
+      "model": "dungeonmanager:block/cave_farm/lantern_vine_stage2"
+    },
+    "age=3": {
+      "model": "dungeonmanager:block/cave_farm/lantern_vine_stage3"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "dungeonmanager:block/cave_farm/sombreron_stem_top",
+    "side": "dungeonmanager:block/cave_farm/sombreron_stem"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "dungeonmanager:cooked_aurochs_steak"
+    },
+    {
+      "item": "dungeonmanager:lantern_fruit"
+    },
+    {
+      "item": "minecraft:stick"
+    }
+  ],
+  "result": {
+    "item": "dungeonmanager:aurochs_skewer"
+  }
+}

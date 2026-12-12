@@ -4,6 +4,8 @@ import org.lwjgl.glfw.GLFW;
 
 import gabriel.dgm.blocks.AnvilCosts;
 import gabriel.dgm.blocks.ModBlocks;
+import gabriel.dgm.blocks.farm.FarmBlocks;
+import gabriel.dgm.client.mobs.livestock.LivestockRenderer;
 import gabriel.dgm.client.gear.DungeonArmorRenderer;
 import gabriel.dgm.client.gear.DungeonWeaponRenderer;
 import gabriel.dgm.client.gear.ManaOrbRenderer;
@@ -81,6 +83,10 @@ public class DungeonManagerClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModMobs.MANA_ORB, context -> new ManaOrbRenderer(context, "mana_orb"));
 		EntityRendererRegistry.register(ModMobs.FROST_ORB, context -> new ManaOrbRenderer(context, "frost_orb"));
 		EntityRendererRegistry.register(ModMobs.FIRE_ORB, context -> new ManaOrbRenderer(context, "fire_orb"));
+		EntityRendererRegistry.register(ModMobs.SPIRAL_RAM, ctx -> new LivestockRenderer<>(ctx, "spiral_ram", 0.6F, false));
+		EntityRendererRegistry.register(ModMobs.HORNED_AUROCHS, ctx -> new LivestockRenderer<>(ctx, "horned_aurochs", 0.8F, true));
+		EntityRendererRegistry.register(ModMobs.MOSSMAW, ctx -> new LivestockRenderer<>(ctx, "mossmaw", 0.8F, false));
+		EntityRendererRegistry.register(ModMobs.MANA_PEAFOWL, ctx -> new LivestockRenderer<>(ctx, "mana_peafowl", 0.5F, true));
 		BlockEntityRendererFactories.register(ModBlocks.HOLOGRAM_CLOCK_ENTITY, HologramClockRenderer::new);
 		BlockEntityRendererFactories.register(ModBlocks.MANA_FORGE_ENTITY, ManaForgeRenderer::new);
 		HandledScreens.register(ModBlocks.MANA_FORGE_SCREEN, ManaForgeScreen::new);
@@ -104,6 +110,13 @@ public class DungeonManagerClient implements ClientModInitializer {
 			ModBlocks.DEPLETED_MANA_CRYSTAL_LARGE);
 		// The barbed wire of the spiked barricade has see-through pixels.
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SPIKED_BARRICADE, RenderLayer.getCutout());
+		// Cave farm (fase 40): crops, saplings, berry clusters and strands are cut-out sprites; leaves like vanilla.
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),
+			FarmBlocks.BLIND_POTATO_CROP, FarmBlocks.FANGCAP_CROP, FarmBlocks.PALE_WHEAT_CROP, FarmBlocks.LANTERN_VINE_CROP,
+			FarmBlocks.OSARIO_SAPLING, FarmBlocks.SOMBRERON_SPORE, FarmBlocks.LLORON_SAPLING, FarmBlocks.BONE_BERRY_POD,
+			FarmBlocks.LLORON_VINE);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutoutMipped(),
+			FarmBlocks.OSARIO_LEAVES, FarmBlocks.LLORON_LEAVES);
 		dungeonScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.dungeonmanager.open_gui",
 			InputUtil.Type.KEYSYM,

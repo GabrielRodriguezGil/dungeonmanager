@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "dungeonmanager:block/cave_farm/bone_berry_pod_stage2"
+  }
+}

@@ -24,6 +24,10 @@ import gabriel.dgm.mobs.goblin.shaman.ShamanRootEntity;
 import gabriel.dgm.mobs.goblin.wolfrider.GoblinWolfRiderEntity;
 import gabriel.dgm.mobs.luminar.acolyte.LightBoltEntity;
 import gabriel.dgm.mobs.luminar.acolyte.LuminarAcolyteEntity;
+import gabriel.dgm.mobs.livestock.HornedAurochsEntity;
+import gabriel.dgm.mobs.livestock.ManaPeafowlEntity;
+import gabriel.dgm.mobs.livestock.MossmawEntity;
+import gabriel.dgm.mobs.livestock.SpiralRamEntity;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -332,6 +336,48 @@ public final class ModMobs {
 				.build(name));
 	}
 
+	// Peaceful livestock of the goblin cave (fase 40). MISC group: they never spawn naturally nor count against the
+	// vanilla animal cap; they come from spawn eggs and then breed.
+	public static final EntityType<SpiralRamEntity> SPIRAL_RAM = Registry.register(Registries.ENTITY_TYPE,
+		id("spiral_ram"),
+		EntityType.Builder.create(SpiralRamEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.9F, 1.3F)
+			.maxTrackingRange(10)
+			.build("spiral_ram"));
+
+	public static final Item SPIRAL_RAM_SPAWN_EGG = Registry.register(Registries.ITEM, id("spiral_ram_spawn_egg"),
+		new SpawnEggItem(SPIRAL_RAM, 0xEDE4CF, 0x3A3330, new FabricItemSettings()));
+
+	public static final EntityType<HornedAurochsEntity> HORNED_AUROCHS = Registry.register(Registries.ENTITY_TYPE,
+		id("horned_aurochs"),
+		EntityType.Builder.create(HornedAurochsEntity::new, SpawnGroup.MISC)
+			.setDimensions(1.2F, 1.6F)
+			.maxTrackingRange(10)
+			.build("horned_aurochs"));
+
+	public static final Item HORNED_AUROCHS_SPAWN_EGG = Registry.register(Registries.ITEM, id("horned_aurochs_spawn_egg"),
+		new SpawnEggItem(HORNED_AUROCHS, 0x8A4A2A, 0xECE3CC, new FabricItemSettings()));
+
+	public static final EntityType<MossmawEntity> MOSSMAW = Registry.register(Registries.ENTITY_TYPE,
+		id("mossmaw"),
+		EntityType.Builder.create(MossmawEntity::new, SpawnGroup.MISC)
+			.setDimensions(1.2F, 1.15F)
+			.maxTrackingRange(10)
+			.build("mossmaw"));
+
+	public static final Item MOSSMAW_SPAWN_EGG = Registry.register(Registries.ITEM, id("mossmaw_spawn_egg"),
+		new SpawnEggItem(MOSSMAW, 0x5C6066, 0x557530, new FabricItemSettings()));
+
+	public static final EntityType<ManaPeafowlEntity> MANA_PEAFOWL = Registry.register(Registries.ENTITY_TYPE,
+		id("mana_peafowl"),
+		EntityType.Builder.create(ManaPeafowlEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.7F, 1.2F)
+			.maxTrackingRange(10)
+			.build("mana_peafowl"));
+
+	public static final Item MANA_PEAFOWL_SPAWN_EGG = Registry.register(Registries.ITEM, id("mana_peafowl_spawn_egg"),
+		new SpawnEggItem(MANA_PEAFOWL, 0x7A4A2A, 0x7FF5C4, new FabricItemSettings()));
+
 	private ModMobs() {
 	}
 
@@ -355,6 +401,10 @@ public final class ModMobs {
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_SHAMAN, GoblinShamanEntity.createGoblinShamanAttributes());
 		FabricDefaultAttributeRegistry.register(LUMINAR_ACOLYTE, LuminarAcolyteEntity.createLuminarAcolyteAttributes());
+		FabricDefaultAttributeRegistry.register(SPIRAL_RAM, SpiralRamEntity.createSpiralRamAttributes());
+		FabricDefaultAttributeRegistry.register(HORNED_AUROCHS, HornedAurochsEntity.createHornedAurochsAttributes());
+		FabricDefaultAttributeRegistry.register(MOSSMAW, MossmawEntity.createMossmawAttributes());
+		FabricDefaultAttributeRegistry.register(MANA_PEAFOWL, ManaPeafowlEntity.createManaPeafowlAttributes());
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
 			entries.add(GOBLIN_SPAWN_EGG);
 			entries.add(GOBLIN_ARCHER_SPAWN_EGG);
@@ -368,6 +418,10 @@ public final class ModMobs {
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);
 			entries.add(LUMINAR_ACOLYTE_SPAWN_EGG);
+			entries.add(SPIRAL_RAM_SPAWN_EGG);
+			entries.add(HORNED_AUROCHS_SPAWN_EGG);
+			entries.add(MOSSMAW_SPAWN_EGG);
+			entries.add(MANA_PEAFOWL_SPAWN_EGG);
 		});
 	}
 

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "dungeonmanager:peafowl_drumstick"
+  },
+  "result": "dungeonmanager:cooked_peafowl_drumstick",
+  "experience": 0.35,
+  "cookingtime": 600
+}

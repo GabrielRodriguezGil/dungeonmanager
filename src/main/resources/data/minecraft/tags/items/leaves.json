@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "dungeonmanager:osario_leaves",
+    "dungeonmanager:sombreron_cap",
+    "dungeonmanager:sombreron_gills",
+    "dungeonmanager:lloron_leaves"
+  ]
+}

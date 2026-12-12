@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "dungeonmanager:lloron_logs"
+    }
+  ],
+  "result": {
+    "item": "dungeonmanager:lloron_planks",
+    "count": 4
+  }
+}

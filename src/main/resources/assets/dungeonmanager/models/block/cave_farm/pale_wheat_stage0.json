@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "dungeonmanager:block/cave_farm/pale_wheat_stage0"
+  }
+}

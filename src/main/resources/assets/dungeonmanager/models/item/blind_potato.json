@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dungeonmanager:item/cave_farm/blind_potato"
+  }
+}
