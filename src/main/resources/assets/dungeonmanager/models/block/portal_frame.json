@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/end_portal_frame",
+  "textures": {
+    "particle": "dungeonmanager:block/portal_frame_side",
+    "bottom": "dungeonmanager:block/portal_frame_bottom",
+    "top": "dungeonmanager:block/portal_frame_top",
+    "side": "dungeonmanager:block/portal_frame_side"
+  }
+}

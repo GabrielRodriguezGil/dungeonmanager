@@ -20,14 +20,15 @@ Está pensado para el servidor del modpack *Prominence II RPG: Hasturian Era 3.9
 8. [Cofre de campamento y reloj holográfico](#cofre-de-campamento-y-reloj-holográfico)
 9. [Rutas de patrulla](#rutas-de-patrulla)
 10. [Minas y cristales de maná](#minas-y-cristales-de-maná)
-11. [Mobs](#mobs)
-12. [Loot](#loot)
-13. [Granja de la cueva](#granja-de-la-cueva)
-14. [Forja de maná y equipo](#forja-de-maná-y-equipo)
-15. [Yunque de maná](#yunque-de-maná)
-16. [Pueblos y NPCs](#pueblos-y-npcs)
-17. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
-18. [Compilar](#compilar)
+11. [Portales entre pisos](#portales-entre-pisos)
+12. [Mobs](#mobs)
+13. [Loot](#loot)
+14. [Granja de la cueva](#granja-de-la-cueva)
+15. [Forja de maná y equipo](#forja-de-maná-y-equipo)
+16. [Yunque de maná](#yunque-de-maná)
+17. [Pueblos y NPCs](#pueblos-y-npcs)
+18. [Datos y copias de seguridad](#datos-y-copias-de-seguridad)
+19. [Compilar](#compilar)
 
 ---
 
@@ -183,6 +184,28 @@ Una **mina** es una zona de la dungeon cuyas menas vuelven a salir un tiempo des
 **Cristales de maná:** la mena propia del mod, en tres tamaños (pequeño, mediano y una aguja grande de 2 bloques). Brillan en la oscuridad y, con un pico de hierro o mejor, sueltan **fragmentos de maná** (Fortuna da más). Dentro de una mina, al picarlos queda un cristal apagado que vuelve a brillar con el tiempo.
 
 **Bloque de cristal de maná:** un cubo macizo del color de los cristales, que brilla un poco. Es **solo decoración**: no es una mena, las minas no lo reconocen y al picarlo se suelta a sí mismo (no da fragmentos). Está en la pestaña *Dungeon Manager* del creativo, junto a los cristales.
+
+## Portales entre pisos
+
+Un **portal** lleva al siguiente piso, como el del End: hay que encajar unas ofrendas en sus marcos para abrirlo.
+
+```text
+1. Construye el portal (en creativo): deja un hueco libre (el área) y pon
+   "Marcos de portal de la dungeon" pegados a él, uno por ofrenda.
+2. /dungeon → tu dungeon → Portales → +
+3. Área 1 y Área 2: las esquinas del hueco. Destino: ve a la entrada del piso
+   siguiente y pulsa "Aquí" (guarda también la dimensión y hacia dónde miras).
+4. Ítems: las ofrendas que piden los marcos (por defecto, oreja de goblin,
+   gran colmillo de goblin e ídolo de goblin dorado). Abierto: cuántos segundos
+   se queda abierto (por defecto 10 min; 0 = hasta que lo cierres) → Añadir.
+```
+
+- Los jugadores encajan cada ofrenda con click derecho en un marco y **se gasta**. Mientras el portal siga cerrado, se puede recuperar con la mano vacía. Al hacer click con otra cosa, te dice qué falta.
+- Al encajar la última ofrenda, el portal se abre con un sonido y un remolino morado. Quien entra aparece en el destino.
+- Mientras está abierto lo puede cruzar cualquiera. Al acabar el tiempo se cierra y los marcos se vacían: el siguiente grupo tendrá que traer otras ofrendas.
+- **Volver:** pon otro portal en la entrada del piso siguiente sin ítems. Un portal sin ofrendas está **siempre abierto**.
+- Desde la interfaz puedes **Abrir** (para probar), **Cerrar** (lo cierra y vacía los marcos) o **Eliminar** un portal. Al guardar cambios en un portal, también se cierra.
+- Los marcos no se pueden romper en supervivencia.
 
 ## Mobs
 
