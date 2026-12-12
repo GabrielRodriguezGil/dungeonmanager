@@ -63,6 +63,7 @@ public final class ManaDamage {
 		Map.entry("goblin_miner", 0.20F),
 		Map.entry("great_goblin_miner", 0.35F),
 		Map.entry("goblin_shaman", 0.20F),
+		Map.entry("chitine", 0.30F),
 		Map.entry("luminar_acolyte", 0.20F));
 
 	private ManaDamage() {

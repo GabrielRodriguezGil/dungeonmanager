@@ -24,6 +24,7 @@ public final class LootItems {
 	public static final LoreItem GOBLIN_EAR = part("goblin_ear");
 	public static final LoreItem GREAT_GOBLIN_FANG = part("great_goblin_fang");
 	public static final LoreItem WOLF_FANG = part("wolf_fang");
+	public static final LoreItem CHITINE_SILK = part("chitine_silk");
 	public static final LoreItem SKULL_TROPHY = part("skull_trophy");
 
 	// Weapons and tools of the mobs

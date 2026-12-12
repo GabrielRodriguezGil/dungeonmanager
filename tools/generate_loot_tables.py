@@ -62,6 +62,7 @@ MOBS = {
     "goblin_pyromancer": ["tiny", EAR, ("eternal_ember", 0.08)],      # floor 2+
     "goblin_wolf_rider": ["small", EAR, pool([item("wolf_fang", (1, 2), looting=1)]),  # floor 3-5 corridor elite
                           ("goblin_spear", 0.08)],
+    "chitine": ["small", pool([item("chitine_silk", (1, 2), looting=1)])],  # floor 5, camps of its own
     "goblin_miner": ["tiny", EAR, ("chipped_pickaxe", 0.05)],
     "goblin_shaman": ["tiny", EAR, ("shaman_gem", 0.05)],
     "great_goblin": ["small", FANG, ("goblin_club", 0.10)],

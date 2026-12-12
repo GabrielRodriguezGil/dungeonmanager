@@ -27,6 +27,7 @@ public final class GuildCatalog {
 		put(m, "goblin_ear", 600, 512);
 		put(m, "great_goblin_fang", 2_500, 128);
 		put(m, "wolf_fang", 2_500, 128);
+		put(m, "chitine_silk", 2_500, 128);
 		put(m, "skull_trophy", 20_000, 16);
 		// Mob weapons and trophies
 		put(m, "rusty_dagger", 5_000, 32);
