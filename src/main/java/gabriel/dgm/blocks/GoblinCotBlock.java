@@ -29,7 +29,7 @@ import net.minecraft.world.WorldAccess;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Straw cot of the goblin camps (fase 32): a one-block bed. Right click sleeps like a vanilla bed (only at night,
+ * Straw cot of the goblin camps (fase 32) and silk nest of the chitine ones (fase 43): a one-block bed. Right click sleeps like a vanilla bed (only at night,
  * not with monsters around), so the night passes if everyone sleeps, but it does NOT set the respawn point
  * (decided by Gabriel: respawning inside the dungeon would break it).
  * <p>
@@ -77,7 +77,7 @@ public class GoblinCotBlock extends BedBlock {
 			return ActionResult.CONSUME;
 		}
 		if (!world.getDimension().bedWorks()) {
-			player.sendMessage(Text.translatable("block.dungeonmanager.goblin_cot.cannot_sleep"), true);
+			player.sendMessage(Text.translatable(getTranslationKey() + ".cannot_sleep"), true);
 			return ActionResult.SUCCESS;
 		}
 		if (state.get(OCCUPIED)) {

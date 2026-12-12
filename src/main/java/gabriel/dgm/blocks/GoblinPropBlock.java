@@ -14,6 +14,7 @@ import net.minecraft.world.BlockView;
 
 /**
  * Decoration of the goblin camps that fits in one block (fase 32): stool, table, stew pot, loot sack, bone pile.
+ * Also used by the chitine camps (fase 43).
  * Purely decorative and rotatable: its front faces whoever places it. The shapes are given for the north facing.
  * Creative only and unbreakable in survival, like the other camp blocks (see {@link ModBlocks}).
  */
