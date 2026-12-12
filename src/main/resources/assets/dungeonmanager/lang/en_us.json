@@ -25,6 +25,17 @@
   "death.attack.dungeonmanager.goblin_wolf_rider_charge": "%1$s was run down by %2$s's wolf",
   "death.attack.dungeonmanager.goblin_wolf_rider_charge.item": "%1$s was run down by %2$s's wolf using %3$s",
   "effect.dungeonmanager.pack_fury": "Pack Fury",
+  "entity.dungeonmanager.chitine": "Chitine",
+  "item.dungeonmanager.chitine_spawn_egg": "Chitine Spawn Egg",
+  "entity.dungeonmanager.chitine_dagger": "Chitine Dagger",
+  "death.attack.dungeonmanager.chitine_slash": "%1$s was stabbed by %2$s",
+  "death.attack.dungeonmanager.chitine_slash.item": "%1$s was stabbed by %2$s using %3$s",
+  "death.attack.dungeonmanager.chitine_flurry": "%1$s was torn apart by the four arms of %2$s",
+  "death.attack.dungeonmanager.chitine_flurry.item": "%1$s was torn apart by the four arms of %2$s using %3$s",
+  "death.attack.dungeonmanager.chitine_bleed": "%1$s bled out from the cuts of %2$s",
+  "death.attack.dungeonmanager.chitine_bleed.item": "%1$s bled out from the cuts of %2$s using %3$s",
+  "death.attack.dungeonmanager.chitine_dagger": "%1$s was hit by a dagger from %2$s",
+  "death.attack.dungeonmanager.chitine_dagger.item": "%1$s was hit by a dagger from %2$s using %3$s",
   "entity.dungeonmanager.pyromancer_fireball": "Pyromancer Fireball",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball": "%1$s was incinerated by %2$s",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball.item": "%1$s was incinerated by %2$s using %3$s",
@@ -1234,5 +1245,7 @@
   "item.dungeonmanager.spiral_ram_spawn_egg": "Spiral Ram Spawn Egg",
   "item.dungeonmanager.horned_aurochs_spawn_egg": "Horned Aurochs Spawn Egg",
   "item.dungeonmanager.mossmaw_spawn_egg": "Mossmaw Spawn Egg",
-  "item.dungeonmanager.mana_peafowl_spawn_egg": "Mana Peafowl Spawn Egg"
+  "item.dungeonmanager.mana_peafowl_spawn_egg": "Mana Peafowl Spawn Egg",
+  "item.dungeonmanager.chitine_silk": "Chitine Silk",
+  "item.dungeonmanager.chitine_silk.lore": "Thin as a hair. Whoever felt it around an ankle never got to run."
 }

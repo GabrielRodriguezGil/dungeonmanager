@@ -25,6 +25,17 @@
   "death.attack.dungeonmanager.goblin_wolf_rider_charge": "%1$s fue arrollado por el lobo de %2$s",
   "death.attack.dungeonmanager.goblin_wolf_rider_charge.item": "%1$s fue arrollado por el lobo de %2$s con %3$s",
   "effect.dungeonmanager.pack_fury": "Furia de manada",
+  "entity.dungeonmanager.chitine": "Chitine",
+  "item.dungeonmanager.chitine_spawn_egg": "Huevo generador de chitine",
+  "entity.dungeonmanager.chitine_dagger": "Daga de chitine",
+  "death.attack.dungeonmanager.chitine_slash": "%1$s fue acuchillado por %2$s",
+  "death.attack.dungeonmanager.chitine_slash.item": "%1$s fue acuchillado por %2$s con %3$s",
+  "death.attack.dungeonmanager.chitine_flurry": "%1$s fue despedazado por los cuatro brazos de %2$s",
+  "death.attack.dungeonmanager.chitine_flurry.item": "%1$s fue despedazado por los cuatro brazos de %2$s con %3$s",
+  "death.attack.dungeonmanager.chitine_bleed": "%1$s se desangró por los cortes de %2$s",
+  "death.attack.dungeonmanager.chitine_bleed.item": "%1$s se desangró por los cortes de %2$s con %3$s",
+  "death.attack.dungeonmanager.chitine_dagger": "%1$s fue alcanzado por una daga de %2$s",
+  "death.attack.dungeonmanager.chitine_dagger.item": "%1$s fue alcanzado por una daga de %2$s con %3$s",
   "entity.dungeonmanager.pyromancer_fireball": "Bola de fuego de piromante",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball": "%1$s fue calcinado por %2$s",
   "death.attack.dungeonmanager.goblin_pyromancer_fireball.item": "%1$s fue calcinado por %2$s con %3$s",
@@ -1234,5 +1245,7 @@
   "item.dungeonmanager.spiral_ram_spawn_egg": "Huevo generador de carnero espiral",
   "item.dungeonmanager.horned_aurochs_spawn_egg": "Huevo generador de uro cornudo",
   "item.dungeonmanager.mossmaw_spawn_egg": "Huevo generador de tragamusgo",
-  "item.dungeonmanager.mana_peafowl_spawn_egg": "Huevo generador de pavón de maná"
+  "item.dungeonmanager.mana_peafowl_spawn_egg": "Huevo generador de pavón de maná",
+  "item.dungeonmanager.chitine_silk": "Seda de chitine",
+  "item.dungeonmanager.chitine_silk.lore": "Fina como un cabello. Quien la sintió en el tobillo ya no llegó a correr."
 }

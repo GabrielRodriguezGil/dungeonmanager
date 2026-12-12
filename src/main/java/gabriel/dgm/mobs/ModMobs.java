@@ -2,6 +2,8 @@ package gabriel.dgm.mobs;
 
 import gabriel.dgm.DungeonManager;
 import gabriel.dgm.items.gear.weapons.ManaOrbEntity;
+import gabriel.dgm.mobs.chitine.ChitineDaggerEntity;
+import gabriel.dgm.mobs.chitine.ChitineEntity;
 import gabriel.dgm.mobs.goblin.GoblinEntity;
 import gabriel.dgm.mobs.goblin.archer.GoblinArcherEntity;
 import gabriel.dgm.mobs.goblin.archer.GoblinArrowEntity;
@@ -285,6 +287,27 @@ public final class ModMobs {
 			.trackingTickInterval(20)
 			.build("goblin_bolt"));
 
+	/** Four-armed cave creature of floor 5 (fase 42): silk ambushes and thrown daggers, in big camps of its own kind. */
+	public static final EntityType<ChitineEntity> CHITINE = Registry.register(Registries.ENTITY_TYPE,
+		id("chitine"),
+		EntityType.Builder.create(ChitineEntity::new, SpawnGroup.MONSTER)
+			.setDimensions(0.7F, 1.75F)
+			.maxTrackingRange(8)
+			.build("chitine"));
+
+	public static final Item CHITINE_SPAWN_EGG = Registry.register(Registries.ITEM, id("chitine_spawn_egg"),
+		new SpawnEggItem(CHITINE, 0x3A3A40, 0xE3DCC6, new FabricItemSettings()));
+
+	/** Dagger thrown by chitines. Not summonable and without attributes. */
+	public static final EntityType<ChitineDaggerEntity> CHITINE_DAGGER = Registry.register(Registries.ENTITY_TYPE,
+		id("chitine_dagger"),
+		EntityType.Builder.<ChitineDaggerEntity>create(ChitineDaggerEntity::new, SpawnGroup.MISC)
+			.setDimensions(0.4F, 0.4F)
+			.disableSummon()
+			.maxTrackingRange(6)
+			.trackingTickInterval(20)
+			.build("chitine_dagger"));
+
 	/** "Acólito de la Luz": ranged caster of the Luminar small dungeon. */
 	public static final EntityType<LuminarAcolyteEntity> LUMINAR_ACOLYTE = Registry.register(Registries.ENTITY_TYPE,
 		id("luminar_acolyte"),
@@ -400,6 +423,7 @@ public final class ModMobs {
 		FabricDefaultAttributeRegistry.register(GREAT_GOBLIN_MINER,
 			GreatGoblinMinerEntity.createGreatGoblinMinerAttributes());
 		FabricDefaultAttributeRegistry.register(GOBLIN_SHAMAN, GoblinShamanEntity.createGoblinShamanAttributes());
+		FabricDefaultAttributeRegistry.register(CHITINE, ChitineEntity.createChitineAttributes());
 		FabricDefaultAttributeRegistry.register(LUMINAR_ACOLYTE, LuminarAcolyteEntity.createLuminarAcolyteAttributes());
 		FabricDefaultAttributeRegistry.register(SPIRAL_RAM, SpiralRamEntity.createSpiralRamAttributes());
 		FabricDefaultAttributeRegistry.register(HORNED_AUROCHS, HornedAurochsEntity.createHornedAurochsAttributes());
@@ -417,6 +441,7 @@ public final class ModMobs {
 			entries.add(GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GREAT_GOBLIN_MINER_SPAWN_EGG);
 			entries.add(GOBLIN_SHAMAN_SPAWN_EGG);
+			entries.add(CHITINE_SPAWN_EGG);
 			entries.add(LUMINAR_ACOLYTE_SPAWN_EGG);
 			entries.add(SPIRAL_RAM_SPAWN_EGG);
 			entries.add(HORNED_AUROCHS_SPAWN_EGG);

@@ -97,10 +97,14 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 		return until == null || target.getWorld().getTime() >= until;
 	}
 
-	private static void markRooted(PlayerEntity player) {
-		long now = player.getWorld().getTime();
+	/**
+	 * Starts the immunity of a target held for {@code rootTicks}. Also used by the other mobs that root (the chitine's
+	 * silk), so different mobs cannot chain it either. Server only.
+	 */
+	public static void markRooted(LivingEntity target, int rootTicks) {
+		long now = target.getWorld().getTime();
 		IMMUNE_UNTIL.values().removeIf(until -> until <= now);
-		IMMUNE_UNTIL.put(player.getUuid(), now + ROOT_TICKS + IMMUNITY_TICKS);
+		IMMUNE_UNTIL.put(target.getUuid(), now + rootTicks + IMMUNITY_TICKS);
 	}
 
 	@Override
@@ -133,7 +137,7 @@ public class ShamanRootEntity extends Entity implements GeoEntity {
 			if (canRoot(player)) {
 				player.addStatusEffect(new StatusEffectInstance(ModEffects.ROOTED, ROOT_TICKS, 0, false, false, true),
 					attacker);
-				markRooted(player);
+				markRooted(player, ROOT_TICKS);
 			}
 			// The brambles of the Goblin Devourer are a row of roots 1.5 blocks apart: a player standing between two
 			// of them would be hit twice by one attack (and wear the armor twice). One hit per player and row.

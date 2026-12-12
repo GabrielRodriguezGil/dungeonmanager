@@ -526,6 +526,21 @@ def wolf_fang(s):
     s.dot(18, 6, "#FFFFFF")
 
 
+def chitine_silk(s):
+    """A hank of bone-white silk, twisted and tied in the middle, with a loose thread."""
+    silk, silk_d = "#DEDACC", "#B4AE9E"
+    for cx, cy in ((20.5, 9.5), (11.5, 21.5)):
+        s.part(ellipse(cx, cy, 8.5, 6.5), silk)
+        for k in (0.78, 0.5):                                                         # wound strands
+            s.part(ellipse(cx, cy, 8.5 * k, 6.5 * k) - ellipse(cx, cy, 8.5 * k - 1.1, 6.5 * k - 1.1), silk_d,
+                   edges=False, spec=False)
+        s.part(ellipse(cx, cy, 2.2, 1.4), "#5E5A58", edges=False)                     # hole of the loop
+    s.part(seg((12.5, 12), (19.5, 19), 5), "#4A4850", detail=bands((12.5, 12), (19.5, 19), 2, 1))  # chitin tie
+    s.part(curve([(19, 23), (25, 23), (24, 28), (29, 28)], 1), silk, edges=False)     # loose thread
+    for p in [(16, 6), (15, 7), (7, 18), (6, 19)]:                                    # sheen
+        s.dot(*p, "#FFFFFF")
+
+
 def skull(s, cx, cy, sc=1.0):
     s.part(ellipse(cx, cy, 5 * sc, 4.4 * sc), "#E4D9BC", detail=noise(1, 0.1))
     s.part(rect(int(cx - 3 * sc), int(cy + 3 * sc), int(cx + 2 * sc), int(cy + 5 * sc)), BONE)
@@ -1292,6 +1307,9 @@ ITEMS = OrderedDict([
     ("wolf_fang", (wolf_fang, "generated", "Colmillo de lobo", "Wolf Fang",
                    "Arrancado del lobo gris de un jinete goblin.",
                    "Torn from a goblin rider's grey wolf.")),
+    ("chitine_silk", (chitine_silk, "generated", "Seda de chitine", "Chitine Silk",
+                      "Fina como un cabello. Quien la sintió en el tobillo ya no llegó a correr.",
+                      "Thin as a hair. Whoever felt it around an ankle never got to run.")),
     ("skull_trophy", (skull_trophy, "handheld", "Trofeo de calaveras", "Skull Trophy",
                       "El Berserker colgaba aquí a sus rivales.", "The Berserker hung its rivals here.")),
     ("rusty_dagger", (rusty_dagger, "handheld", "Daga oxidada", "Rusty Dagger",
