@@ -22,7 +22,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 
-/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the decorative block of mana crystal, the camp chest, the hologram clock, the mana forge, the mana anvil, the spiked barricade and the goblin camp props. */
+/** Blocks of the mod: the mana crystals (ores of the regenerating mines), their depleted versions, the decorative block of mana crystal, the camp chest, the hologram clock, the mana forge, the mana anvil, the spiked barricade and the goblin and chitine camp props. */
 public final class ModBlocks {
 	// Depleted crystals: broken, dull stumps left in a mine while the crystal regenerates. They drop nothing.
 	public static final Block DEPLETED_MANA_CRYSTAL_SMALL = register("depleted_mana_crystal_small",
@@ -146,6 +146,36 @@ public final class ModBlocks {
 	public static final Block GOBLIN_BONE_PILE = register("goblin_bone_pile", new GoblinPropBlock(
 		propSettings(MapColor.PALE_YELLOW, BlockSoundGroup.BONE).noCollision(),
 		box(1, 0, 1, 15, 4, 15), VoxelShapes.empty()));
+
+	// Chitine camp props (fase 43): same block classes and rules as the goblin ones. In the tall ones and the rack-like
+	// ones only the solid part collides (the threads, legs and bobbins around it do not).
+	public static final Block CHITINE_IDOL = register("chitine_idol", new GoblinTallPropBlock(
+		propSettings(MapColor.DEEPSLATE_GRAY, BlockSoundGroup.STONE).luminance(state -> 7),
+		box(0.5, 0, 0.5, 15.5, 16, 15.5), VoxelShapes.union(box(1, 0, 1, 15, 2, 15), box(4.5, 0, 4.5, 11.5, 16, 11.5)),
+		box(0.5, 0, 2.5, 15.5, 11, 11.5), box(4, 0, 4, 12, 11, 12)));
+	public static final Block CHITINE_COCOON = register("chitine_cocoon", new GoblinTallPropBlock(
+		propSettings(MapColor.WHITE_GRAY, BlockSoundGroup.WOOL),
+		box(0.5, 0, 0.5, 15, 16, 15.5), box(4, 0, 4, 12, 16, 12),
+		box(2.5, 0, 4, 12, 16, 12), box(4, 0, 4, 12, 13, 12)));
+	public static final Block CHITINE_EGG_SACK = register("chitine_egg_sack", new GoblinPropBlock(
+		propSettings(MapColor.PALE_YELLOW, BlockSoundGroup.WOOL).luminance(state -> 3),
+		box(1, 0, 1, 15, 10, 15), box(2, 0, 2, 14, 8, 14)));
+	public static final Block CHITINE_SILK_NEST = register("chitine_silk_nest", new GoblinCotBlock(
+		propSettings(MapColor.WHITE_GRAY, BlockSoundGroup.WOOL),
+		box(0, 0, 0, 16, 5.5, 16), box(0, 0, 0, 16, 4, 16)));
+	public static final Block CHITINE_LOOM = register("chitine_loom", new GoblinPropBlock(
+		propSettings(MapColor.SPRUCE_BROWN, BlockSoundGroup.WOOD),
+		box(0.5, 0, 1.5, 15, 15, 13.5), box(0.5, 0, 9, 15, 15, 13.5)));
+	public static final Block CHITINE_DAGGER_RACK = register("chitine_dagger_rack", new GoblinPropBlock(
+		propSettings(MapColor.SPRUCE_BROWN, BlockSoundGroup.WOOD),
+		box(0.5, 0, 3.5, 15.5, 14, 11), box(0.5, 0, 7.5, 15.5, 14, 11)));
+	public static final Block CHITINE_LARDER = register("chitine_larder", new GoblinTallPropBlock(
+		propSettings(MapColor.SPRUCE_BROWN, BlockSoundGroup.WOOD),
+		box(1, 0, 2.5, 15, 16, 14.5), box(4, 0, 5, 12, 16, 11),
+		box(2, 0, 5.5, 14, 15, 11.5), box(4, 0, 5.5, 12, 15, 11)));
+	public static final Block CHITINE_WRAPPED_REMAINS = register("chitine_wrapped_remains", new GoblinPropBlock(
+		propSettings(MapColor.WHITE_GRAY, BlockSoundGroup.BONE).noCollision(),
+		box(0.5, 0, 1, 15.5, 3.5, 15), VoxelShapes.empty()));
 
 	private ModBlocks() {
 	}

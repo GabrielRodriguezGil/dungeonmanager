@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"dungeonmanager:block/chitine_props/chitine_loom"},"facing=east":{"model":"dungeonmanager:block/chitine_props/chitine_loom","y":90},"facing=south":{"model":"dungeonmanager:block/chitine_props/chitine_loom","y":180},"facing=west":{"model":"dungeonmanager:block/chitine_props/chitine_loom","y":270}}}
